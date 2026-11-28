@@ -88,6 +88,7 @@ describe('BaseApiClient', () => {
             const status = await client.getStatus();
             expect(status.healthy).toBe(false);
             expect((status as { healthy: false; reason: string }).reason).toBe('Temporarily disabled due to errors');
+            expect(disabledManagerForTest.isDisabled).toHaveBeenCalledOnce();
         });
     });
 
