@@ -18,11 +18,9 @@ jobs:
         timeout-minutes: 5
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
               with:
-                  node-version: '24.x'
-                  cache: 'npm'
-            - run: npm ci --ignore-scripts
+                  persist-credentials: false
+            - uses: $/.github/actions/setup
             - run: npm run type-check
 
     lint-and-audit:
@@ -30,16 +28,22 @@ jobs:
         timeout-minutes: 10
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
             - name: Lint workflows
               uses: raven-actions/actionlint@3d39aea434753780c3b3d4a1a31c854b4dbf49d7 # v2.2.0
               with:
                   version: '1.7.12'
                   pyflakes: false
-            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
+            - name: Audit workflows
+              uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
               with:
-                  node-version: '24.x'
-                  cache: 'npm'
-            - run: npm ci --ignore-scripts
+                  # Keep this false: true switches zizmor to SARIF mode, where
+                  # findings stop using failure exit codes and no longer block
+                  # the job.
+                  advanced-security: false
+                  version: '1.33.1'
+            - uses: $/.github/actions/setup
             - run: npm run audit
             - run: npm run lint
             - run: npm run format:check
@@ -49,6 +53,8 @@ jobs:
         timeout-minutes: 5
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
             - name: Check documentation links
               uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
               with:
@@ -62,11 +68,9 @@ jobs:
         timeout-minutes: 10
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
               with:
-                  node-version: '24.x'
-                  cache: 'npm'
-            - run: npm ci --ignore-scripts
+                  persist-credentials: false
+            - uses: $/.github/actions/setup
             - run: npm rebuild sharp
             - run: npm run build
             - name: Lint Firefox extension
@@ -78,11 +82,9 @@ jobs:
         timeout-minutes: 10
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
               with:
-                  node-version: '24.x'
-                  cache: 'npm'
-            - run: npm ci --ignore-scripts
+                  persist-credentials: false
+            - uses: $/.github/actions/setup
             - run: npm run test:unit
 
     test-ui:
@@ -90,11 +92,9 @@ jobs:
         timeout-minutes: 10
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
               with:
-                  node-version: '24.x'
-                  cache: 'npm'
-            - run: npm ci --ignore-scripts
+                  persist-credentials: false
+            - uses: $/.github/actions/setup
             - run: npm run test:ui
 
     test-coverage:
@@ -102,11 +102,9 @@ jobs:
         timeout-minutes: 10
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
               with:
-                  node-version: '24.x'
-                  cache: 'npm'
-            - run: npm ci --ignore-scripts
+                  persist-credentials: false
+            - uses: $/.github/actions/setup
             - run: npm run test:coverage
             - name: Upload coverage results
               uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
