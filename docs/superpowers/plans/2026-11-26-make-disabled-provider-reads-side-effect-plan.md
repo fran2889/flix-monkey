@@ -29,7 +29,7 @@
 - A shipped marker that is a boolean rather than a string: it must read as healthy and must keep the non-string branch of the new reader covered. Pinned by the boolean row of Task 2's `it.each`.
 - A corrupted marker such as `'abc'` or `'Infinity'`: the provider must become usable again without a manual reset. Pinned by the malformed rows of Task 2's `it.each`.
 - An expired marker: the read must perform no storage write at all. Pinned by `expect(mockAdapter.storageSet).not.toHaveBeenCalled()` on every row of Task 2's `it.each`.
-- An ungated `fetch()` call on a disabled provider: it proceeds, because the client no longer checks, and only `getStatus()` can stop it. Pinned by `performs no disabled check of its own` in Task 3.
+- An ungated `fetch()` call on a disabled provider: it proceeds, because the client no longer checks, and only `getStatus()` can stop it. Deliberately unpinned: returning a check there would be an intentional decision, so no test asserts its absence.
 - One lookup, one health check: the manager must call `getStatus()` exactly once. Pinned by `checks provider health once per lookup` in Task 3.
 
 Deliberately not pinned: the one-millisecond boundary where `expiry === Date.now()` reads healthy. Spec Decision 10 accepts this, so reviewers check that the comparison stays `>` rather than `>=`.
@@ -173,6 +173,8 @@ Do not commit yet. The spec's Process section pins one code commit covering Task
 
 - Consumes: `DisabledClientsManager.isDisabled()` from Task 2, `ApiClientManager.#fetch()`'s unchanged `getStatus()` gate, and the existing `deps`, `mockDisabledManager`, and `buildTitle()` test helpers.
 - Produces: `ApiClient.fetch(displayTitle, imdbId?)` and `BaseApiClient.fetch(...)` performing no disabled check; `BaseApiClient.getStatus()` as the only caller of `#isDisabled()`; `#isDisabled()` placed after `getStatus()`.
+
+**Follow-up:** the fetch-level test in Step 1 was removed after review. Returning a check to `fetch()` would be an intentional decision, so no regression test asserts its absence.
 
 - [x] **Step 1: Write the failing test**
 

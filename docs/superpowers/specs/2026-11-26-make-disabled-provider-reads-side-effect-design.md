@@ -182,7 +182,7 @@ User-observable change: a provider whose marker was corrupted becomes usable aga
 8. **The Agregarr test `does not fetch when the client is disabled` is deleted** (`tests/unit/core/api/agregarr-api-client.test.ts:490`). It only proved the leading check being removed, and the manager-level test `skips an unhealthy client and does not cache the result` already proves a disabled provider is never fetched. Its intent moves to two counting assertions, described under Testing.
    Alternatives rejected: keep it and stub `getStatus` on the instance (proves a contract the client no longer has); pin the read count only through the manager with a real client and adapter (heavier, and the manager test already uses a stub client).
 
-9. **The read-count chain is proven in both links, and the base-client status test needs a new assertion to do it.** `tests/unit/core/api/base-api-client.test.ts` status tests assert the result but never count calls, so "one read per lookup" is only half proven by the new fetch test. The existing disabled-status test gains `expect(disabledManagerForTest.isDisabled).toHaveBeenCalledOnce()`, which is legitimate because it is the same behavior the test already proves, now pinned. This corrects an assumption in the brainstorm result that those tests already counted.
+9. **The read-count chain is pinned at both links, but the fetch-level absence is intentionally unpinned.** The manager test proves one `getStatus()` per lookup, and the existing disabled-status test gains `expect(disabledManagerForTest.isDisabled).toHaveBeenCalledOnce()` to prove one `isDisabled()` per `getStatus()`. No test asserts that `fetch()` does not call `isDisabled()`: returning a check there would be a deliberate decision, and a call-absence assertion would only encode that decision as a test.
 
 10. **The exact-millisecond boundary is not tested.** Pinning `expiry > Date.now()` versus `<=` needs a pinned clock, and mixing `vi.useFakeTimers()` with the file's relative `Date.now() +- 5000` cases costs more than the assertion is worth. The comparison is documented in JSDoc and in this record. The alternative, one `it.each` with `vi.useFakeTimers()` and `vi.setSystemTime()` plus restore in `afterEach` per the deterministic-time spec, is available if review asks for it.
 
@@ -201,18 +201,17 @@ Four test files change. Names below are the behaviors the tests prove.
 
 `tests/unit/core/api/base-api-client.test.ts`:
 
-- New test in `describe('fetch')`: `performs no disabled check of its own`. Build a fresh `DisabledClientsManager` stub with `isDisabled: vi.fn().mockResolvedValue(true)`, the value that would short-circuit if the check were still present, and pass it as `deps.disabledManager`. Stub `search` to resolve `undefined` or resolve a `Title` so no network is involved, run `fetch`, and assert `expect(disabledManagerForTest.isDisabled).not.toHaveBeenCalled()`. The file-level `mockDisabledManager` is shared and already exercised by the status tests, so the fresh spy is required.
-- Existing `returns an unhealthy status when the client is disabled` gains `expect(disabledManagerForTest.isDisabled).toHaveBeenCalledOnce()` (Decision 9).
+- Existing `returns an unhealthy status when the client is disabled` gains `expect(disabledManagerForTest.isDisabled).toHaveBeenCalledOnce()` (Decision 9). No test asserts that `fetch()` skips `isDisabled()`; that absence is intentionally unpinned.
 
 `tests/unit/core/api-manager.test.ts`:
 
-- New test in `describe('fetching')`: `checks provider health once per lookup`. Stub a healthy client whose `fetch` resolves a `Title`, await `manager.getData(...)`, and assert `expect(mockClient.getStatus).toHaveBeenCalledOnce()`. With the base-client test above, this closes the chain: one `getStatus()` per lookup, one `isDisabled()` per `getStatus()`.
+- New test in `describe('fetching')`: `checks provider health once per lookup`. Stub a healthy client whose `fetch` resolves a `Title`, await `manager.getData(...)`, and assert `expect(mockClient.getStatus).toHaveBeenCalledOnce()`. With the status assertion above, this pins one `getStatus()` per lookup and one `isDisabled()` per `getStatus()`.
 
 `tests/unit/core/api/agregarr-api-client.test.ts`:
 
 - Delete `does not fetch when the client is disabled` (`:490`, inside `describe('override handling')`). Nothing else in the file depends on it; `DisabledClientsManager` stays imported for the other cases.
 
-Expected effect: `disabled-clients` goes from 7 `it` blocks to 5 with 3 extra parameterized cases; `base-api-client` gains one test and one assertion; `api-manager` gains one test; `agregarr` loses one.
+Expected effect: `disabled-clients` goes from 7 `it` blocks to 5 with 3 extra parameterized cases; `base-api-client` gains one assertion; `api-manager` gains one test; `agregarr` loses one.
 
 Verification, in order, as the repo's pre-PR check:
 
