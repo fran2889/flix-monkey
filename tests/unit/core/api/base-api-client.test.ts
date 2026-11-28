@@ -105,6 +105,7 @@ describe('BaseApiClient', () => {
             const result = await client.fetch('Some Title');
 
             expect(result).toBeUndefined();
+            expect(client.search).toHaveBeenCalledOnce();
             expect(disabledManagerForTest.isDisabled).not.toHaveBeenCalled();
         });
         it('rejects when the fetch fails', async () => {
