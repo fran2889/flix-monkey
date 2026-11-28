@@ -1,6 +1,6 @@
 # ESLint size guardrails: parameter count and complexity
 
-Status: draft for approval. Date: 2026-10-24.
+Status: approved. Date: 2026-10-24.
 
 ## Intent
 
