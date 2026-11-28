@@ -2,9 +2,9 @@
 
 **Issue:** [#317 Make disabled-provider reads side-effect free](https://github.com/fran2889/flix-monkey/issues/317)
 **Date:** 2026-11-23
-**Status:** proposed
-**Branch:** `fix/disabled-provider-reads-release` placeholder; use `fix/disabled-provider-reads`
-**PR title:** `fix(api): make disabled-provider reads side-effect free`
+**Status:** Implemented
+**Branch:** `fix/side-effect-free-reads`
+**PR title:** `fix(core): make disabled-provider reads side-effect free`
 
 ## Intent
 
@@ -182,7 +182,7 @@ User-observable change: a provider whose marker was corrupted becomes usable aga
 8. **The Agregarr test `does not fetch when the client is disabled` is deleted** (`tests/unit/core/api/agregarr-api-client.test.ts:490`). It only proved the leading check being removed, and the manager-level test `skips an unhealthy client and does not cache the result` already proves a disabled provider is never fetched. Its intent moves to two counting assertions, described under Testing.
    Alternatives rejected: keep it and stub `getStatus` on the instance (proves a contract the client no longer has); pin the read count only through the manager with a real client and adapter (heavier, and the manager test already uses a stub client).
 
-9. **The read-count chain is proven in both links, and the base-client status test needs a new assertion to do it.** `tests/unit/core/api/base-api-client.test.ts` status tests assert the result but never count calls, so "one read per lookup" is only half proven by the new fetch test. The existing disabled-status test gains `expect(mockDisabledManagerForTest.isDisabled).toHaveBeenCalledOnce()`, which is legitimate because it is the same behavior the test already proves, now pinned. This corrects an assumption in the brainstorm result that those tests already counted.
+9. **The read-count chain is proven in both links, and the base-client status test needs a new assertion to do it.** `tests/unit/core/api/base-api-client.test.ts` status tests assert the result but never count calls, so "one read per lookup" is only half proven by the new fetch test. The existing disabled-status test gains `expect(disabledManagerForTest.isDisabled).toHaveBeenCalledOnce()`, which is legitimate because it is the same behavior the test already proves, now pinned. This corrects an assumption in the brainstorm result that those tests already counted.
 
 10. **The exact-millisecond boundary is not tested.** Pinning `expiry > Date.now()` versus `<=` needs a pinned clock, and mixing `vi.useFakeTimers()` with the file's relative `Date.now() +- 5000` cases costs more than the assertion is worth. The comparison is documented in JSDoc and in this record. The alternative, one `it.each` with `vi.useFakeTimers()` and `vi.setSystemTime()` plus restore in `afterEach` per the deterministic-time spec, is available if review asks for it.
 
@@ -196,13 +196,13 @@ Four test files change. Names below are the behaviors the tests prove.
 
 `tests/unit/core/disabled-clients.test.ts` (7 `it` blocks today): collapse the present, expired, and absent cases plus the new malformed cases into one `it.each` in the top-level `DisabledClientsManager` describe. Each case asserts the boolean and, for every case, `expect(mockAdapter.storageSet).not.toHaveBeenCalled()`. `beforeEach` already builds a fresh adapter and manager, so the spy is clean per case.
 
-- `it.each`: a missing marker, `'0'`, an unexpired marker, an expired marker, `'abc'`, `'12abc'`, `'Infinity'`, and a stored `true` all read as expected and write nothing. Titles interpolate, for example `reports %s as %s without writing to storage`.
+- `it.each`: a missing marker, `'0'`, an unexpired marker, an expired marker, `'abc'`, `'12abc'`, `'Infinity'`, and a stored `true` all read as expected and write nothing. Titles interpolate, for example `reports $label as $expected without writing to storage`.
 - Keep `disables a source and stores its expiry`, `resets all disabled clients and returns their names`, `resets every client in ApiSource order`, and `stops at the first storage error during reset` unchanged. All four still hold: they assert one `storageSet` per genuinely disabled source and never asserted a write from the read.
 
 `tests/unit/core/api/base-api-client.test.ts`:
 
 - New test in `describe('fetch')`: `performs no disabled check of its own`. Build a fresh `DisabledClientsManager` stub with `isDisabled: vi.fn().mockResolvedValue(true)`, the value that would short-circuit if the check were still present, and pass it as `deps.disabledManager`. Stub `search` to resolve `undefined` or resolve a `Title` so no network is involved, run `fetch`, and assert `expect(disabledManagerForTest.isDisabled).not.toHaveBeenCalled()`. The file-level `mockDisabledManager` is shared and already exercised by the status tests, so the fresh spy is required.
-- Existing `returns an unhealthy status when the client is disabled` gains `expect(mockDisabledManagerForTest.isDisabled).toHaveBeenCalledOnce()` (Decision 9).
+- Existing `returns an unhealthy status when the client is disabled` gains `expect(disabledManagerForTest.isDisabled).toHaveBeenCalledOnce()` (Decision 9).
 
 `tests/unit/core/api-manager.test.ts`:
 
@@ -234,7 +234,7 @@ No README or doc-link change, so `lychee` and the doc-links gate are unaffected.
 
 ## Process
 
-1. Write this document to `docs/superpowers/specs/2026-11-23-disabled-provider-reads-design.md`, using the actual commit date in the filename, and commit it first: `git -c user.name=... -c user.email=... commit -m "docs(specs): record the disabled-provider reads design"`. Note: the scope matches the changed directory's final name, and the doc commit lands on the same branch as the fix.
-2. Implement the two production files and the four test files in one commit: `fix(api): make disabled-provider reads side-effect free`. Scope `api` because the dominant behavior change is in the provider health path, matching recent history for this area; the brainstorm considered `core` (where `disabled-clients.ts` lives) and `api-clients` (the earlier #55 title) and settled on `api`.
-3. Branch name `fix/disabled-provider-reads`, 3 words, prefix matching the title type.
+1. Write this document to `docs/superpowers/specs/2026-11-26-make-disabled-provider-reads-side-effect-design.md`, using the actual commit date in the filename, and commit it first: `git -c user.name=... -c user.email=... commit -m "docs(specs): record the disabled-provider reads design"`. Note: the scope matches the changed directory's final name, and the doc commit lands on the same branch as the fix.
+2. Implement the two production files and the four test files in one commit: `fix(core): make disabled-provider reads side-effect free`. Scope `core` because the dominant behavior change is in `src/core/disabled-clients.ts`, matching the PR title.
+3. Branch name `fix/side-effect-free-reads`, 4 words, prefix matching the title type.
 4. The PR body restates the problem and the three behaviors in its own words rather than citing this document, per the repo's issue and PR body rule, within the 1000-character cap.
