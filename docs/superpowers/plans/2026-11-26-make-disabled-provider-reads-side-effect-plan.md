@@ -48,19 +48,19 @@ Deliberately not pinned: the one-millisecond boundary where `expiry === Date.now
 - Consumes: nothing.
 - Produces: the branch that Tasks 2 to 4 commit onto.
 
-- [ ] **Step 1: Confirm the branch**
+- [x] **Step 1: Confirm the branch**
 
 Run: `git branch --show-current && git status --porcelain`
 
 Expected: the branch is `issue-317-make-disabled-provider-reads-side-effect` (or another working name) and the only entry in `git status` is the new plan file. If the branch is not already `fix/disabled-provider-reads`, run `git switch -c fix/disabled-provider-reads`.
 
-- [ ] **Step 2: Confirm the spec is committed**
+- [x] **Step 2: Confirm the spec is committed**
 
 Run: `git log --oneline -1 -- docs/superpowers/specs/2026-11-26-make-disabled-provider-reads-side-effect-design.md`
 
 If that command prints a commit, the spec is already on the branch and Step 3 commits only the plan. If it prints nothing, commit both the spec and the plan in Step 3. Keep the existing filename; the spec's own Process section names a different date and is superseded by the file on disk.
 
-- [ ] **Step 3: Commit the design record**
+- [x] **Step 3: Commit the design record**
 
 ```bash
 git add docs/superpowers/specs/2026-11-26-make-disabled-provider-reads-side-effect-design.md docs/superpowers/plans/2026-11-26-make-disabled-provider-reads-side-effect.md
@@ -286,7 +286,7 @@ Expected: PASS. Then run `npm test`.
 
 Expected: PASS with no failures and no new warnings. `tests/unit/core/api/omdb-api-client.test.ts` and `tests/unit/core/api/xmdb-api-client.test.ts` stay green because their disabled cases go through `getStatus()`, which is unchanged.
 
-- [ ] **Step 7: Commit Tasks 2 and 3 together**
+- [x] **Step 7: Commit Tasks 2 and 3 together**
 
 ```bash
 npm run lint:fix && npm run format
@@ -315,13 +315,13 @@ Run: `npm run type-check && npm run lint && npm run format:check && npm run buil
 
 Expected: every command exits 0, and the coverage report prints no threshold failure for branches, statements, or functions at 90. If `format:check` fails, run `npm run format`, re-run the gate from the start, and amend the code commit with the same author flags. `lychee` and the doc-links job are unaffected because no Markdown link changed.
 
-- [ ] **Step 2: Confirm the branch state**
+- [x] **Step 2: Confirm the branch state**
 
 Run: `git log --oneline origin/main..HEAD && git status --porcelain`
 
 Expected: exactly two commits, `docs(specs): record the disabled-provider reads design` and `fix(api): make disabled-provider reads side-effect free`, and a clean working tree.
 
-- [ ] **Step 3: Push and open the pull request**
+- [x] **Step 3: Push and open the pull request**
 
 ```bash
 git push -u origin fix/disabled-provider-reads
@@ -339,6 +339,6 @@ A corrupted marker now reads healthy, so the provider recovers without a manual 
 
 Do not cite the spec, this plan, or any review note in the body.
 
-- [ ] **Step 4: Report**
+- [x] **Step 4: Report**
 
 If the environment has no authenticated `gh`, stop after the push and report the branch name, the two commit subjects, and the prepared PR body. Otherwise report the PR URL.
