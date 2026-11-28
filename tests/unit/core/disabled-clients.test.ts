@@ -6,7 +6,6 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { ApiSource } from '../../../src/core/constants';
 import { DisabledClientsManager } from '../../../src/core/disabled-clients';
-import type { StorageValue } from '../../../src/platform/adapter';
 import type { MockPlatformAdapter } from '../../mocks/adapter';
 import { buildMockAdapter } from '../../mocks/adapter';
 
@@ -30,7 +29,7 @@ describe('DisabledClientsManager', () => {
         { label: 'a negative marker', stored: '-5', expected: false },
         { label: 'a boolean marker', stored: true, expected: false },
     ])('reports $label as $expected without writing to storage', async ({ stored, expected }) => {
-        mockAdapter.storageGet.mockResolvedValue(stored as StorageValue | undefined);
+        mockAdapter.storageGet.mockResolvedValue(stored);
 
         expect(await manager.isDisabled('xmdb')).toBe(expected);
         expect(mockAdapter.storageSet).not.toHaveBeenCalled();
