@@ -16,4 +16,4 @@ Add "## Breaking Changes" or "## Notes" only when needed.
 
 ## Test Plan
 
-- [ ] Manual: <behavior to verify> on <service> with <target>
+- [ ] Manual: `behavior to verify` on `service` with `target`
