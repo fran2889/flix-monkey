@@ -56,9 +56,10 @@ rules.
   `Resolves #123` so the issue closes when the pull request merges. Do not point at
   "previous work" or "remaining changes", and give the context in the body instead
   of naming another document.
-- Keep the body short. Roughly 30 lines is plenty for an issue and 20 for a pull
-  request; write at length only when the problem is genuinely complex. Pasted
-  diagnostics, headings, and the bug form's fixed fields do not count.
+- Keep the body short. Stay under roughly 1500 characters for an issue and 1000
+  for a pull request; write at length only when the problem is genuinely
+  complex. Pasted diagnostics, headings, and the bug form's fixed fields do not
+  count.
 - In a Markdown template, omit a section that does not apply instead of leaving it
   empty.
 - Issues state acceptance criteria as plain `-` bullets: what must be true, not
