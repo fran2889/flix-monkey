@@ -11,7 +11,7 @@ body:
       id: description
       attributes:
           label: Description
-          description: What goes wrong, and where?
+          description: What goes wrong?
       validations:
           required: true
     - type: textarea
