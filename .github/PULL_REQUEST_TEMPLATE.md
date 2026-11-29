@@ -5,8 +5,9 @@ More than three, split the pull request.
 CI owns formatting, lint, type-check, audit, doc links, workflow linting and
 security scanning, build, and the test suites: leave them out of the body. Run
 `npm run check` or `npm run check:full` locally instead.
-Test Plan: one box per manual check, written as the behavior to verify. Tick a
-box after that check passes; delete the section when no manual check applies.
+Test Plan: one box per manual check, written as the behavior to verify. Name the
+service and target when the check runs on them. Tick a box after that check
+passes; delete the section when no manual check applies.
 Add "## Breaking Changes" or "## Notes" only when needed.
 -->
 
@@ -16,4 +17,4 @@ Add "## Breaking Changes" or "## Notes" only when needed.
 
 ## Test Plan
 
-- [ ] Manual: `behavior to verify` on `service` with `target`
+- [ ] Manual: <behavior to verify>
