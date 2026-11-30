@@ -38,6 +38,19 @@ jobs:
               with:
                   config-file: release-please-config.json
                   token: ${{ steps.app-token.outputs.token }}
+
+            # release_created is true only in the creating run; the tag must
+            # name this commit.
+            - name: Verify the release commit
+              if: ${{ steps.release.outputs.release_created }}
+              env:
+                  RELEASE_SHA: ${{ steps.release.outputs.sha }}
+              run: |
+                  if [ "$RELEASE_SHA" != "$GITHUB_SHA" ]; then
+                      echo "Tag points at $RELEASE_SHA, checkout is $GITHUB_SHA" >&2
+                      exit 1
+                  fi
+
             - name: Install dependencies
               if: ${{ steps.release.outputs.release_created }}
               run: npm ci --ignore-scripts
