@@ -13,6 +13,7 @@ import {
     requiredString,
 } from '../parse-utils';
 import { Title } from '../title';
+import { FlixMonkeyError } from '../utils/index';
 import { type ApiClientDeps, BaseApiClient } from './base-api-client';
 import { mapXmdbTitleType } from './title-type-mappers';
 
@@ -138,9 +139,9 @@ export class XmdbApiClient extends BaseApiClient {
     }
 }
 
-/** Reads the HTTP status carried by a platform adapter request failure. */
+/** Checks whether a platform adapter request failure carries the given HTTP status. */
 function hasHttpStatus(error: unknown, status: number): boolean {
-    return typeof error === 'object' && error !== null && 'status' in error && error.status === status;
+    return error instanceof FlixMonkeyError && error.status === status;
 }
 
 function parseXmdbSearchResponse(raw: unknown): XmdbSearchResponse {

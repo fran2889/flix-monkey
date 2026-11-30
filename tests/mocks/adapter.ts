@@ -5,6 +5,7 @@
 import type { Mock } from 'vitest';
 import { vi } from 'vitest';
 
+import { FlixMonkeyError } from '../../src/core/utils/index';
 import { type HttpFetchOptions, PlatformAdapter, type StorageValue } from '../../src/platform/adapter';
 
 // Type for mockable storage methods - compatible with both PlatformAdapter and vi.Mock
@@ -224,8 +225,7 @@ buildMockAdapter.httpNetworkError = (): MockPlatformAdapter => {
 
 // Parametrized presets
 buildMockAdapter.withHttpError = (status: number, message: string): MockPlatformAdapter => {
-    const error = new Error(message);
-    (error as { status?: number }).status = status;
+    const error = new FlixMonkeyError(message, undefined, status);
     return buildMockAdapter().withHttpFetchRejectingWith(error).build();
 };
 
