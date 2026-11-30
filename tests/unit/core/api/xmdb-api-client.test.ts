@@ -159,6 +159,28 @@ describe('XmdbApiClient', () => {
             expect(logger.info).toHaveBeenCalledWith('No XMDb details found for "nonexistent" (ID: tt0000000)');
             expect(logger.warn).not.toHaveBeenCalled();
         });
+        it('returns undefined and logs info when the details request returns 404', async () => {
+            const adapter = buildMockAdapter.withHttpError(404, 'HTTP 404');
+            const logger = buildLogger().build();
+            const client = new XmdbApiClient({ ...deps, adapter, logger });
+
+            const result = await client.getDetails(
+                buildTitle().withImdbId('tt0000000').withDisplayTitle('nonexistent').build()
+            );
+
+            expect(result).toBeUndefined();
+            expect(logger.info).toHaveBeenCalledTimes(1);
+            expect(logger.info).toHaveBeenCalledWith('No XMDb details found for "nonexistent" (ID: tt0000000)');
+            expect(logger.warn).not.toHaveBeenCalled();
+        });
+        it('rethrows a non-404 details error', async () => {
+            const adapter = buildMockAdapter.withHttpError(500, 'HTTP 500');
+            const client = new XmdbApiClient({ ...deps, adapter });
+
+            await expect(
+                client.getDetails(buildTitle().withImdbId('tt1').withDisplayTitle('Test').build())
+            ).rejects.toThrow('HTTP 500');
+        });
         it('returns undefined without fetching when the title has no IMDb ID', async () => {
             const adapter = buildMockAdapter().build();
             const client = new XmdbApiClient({ ...deps, adapter });

@@ -112,12 +112,22 @@ export class XmdbApiClient extends BaseApiClient {
         this.logger.debug(`Fetching XMDb details for ID: ${id} ("${searchTitle.displayTitle}")`);
         const apiKey = this.config.get('xmdbApiKey');
         const detailsParams = new URLSearchParams({ apiKey });
-        const details = await this.fetchParsed(
-            `https://xmdbapi.com/api/v1/movies/${id}?${detailsParams}`,
-            1,
-            parseXmdbDetailsResponse,
-            `XMDb details for "${searchTitle.displayTitle}" (ID: ${id})`
-        );
+        let details: XmdbDetailsResponse | undefined;
+        try {
+            details = await this.fetchParsed(
+                `https://xmdbapi.com/api/v1/movies/${id}?${detailsParams}`,
+                1,
+                parseXmdbDetailsResponse,
+                `XMDb details for "${searchTitle.displayTitle}" (ID: ${id})`
+            );
+        } catch (error: unknown) {
+            // XMDb answers 404 for an IMDb ID it cannot resolve. That is a
+            // per-title not-found, not a client failure, so it must not disable
+            // the provider through ApiClientManager's 4xx handling.
+            if (!hasHttpStatus(error, 404)) throw error;
+            this.logger.info(`No XMDb details found for "${searchTitle.displayTitle}" (ID: ${id})`);
+            return undefined;
+        }
         if (!details) return undefined;
         if (details.status === 'not-found') {
             const message = details.error ? `: ${details.error}` : '';
@@ -126,6 +136,11 @@ export class XmdbApiClient extends BaseApiClient {
         }
         return titleFromDetailsResponse(searchTitle, details);
     }
+}
+
+/** Reads the HTTP status carried by a platform adapter request failure. */
+function hasHttpStatus(error: unknown, status: number): boolean {
+    return typeof error === 'object' && error !== null && 'status' in error && error.status === status;
 }
 
 function parseXmdbSearchResponse(raw: unknown): XmdbSearchResponse {
