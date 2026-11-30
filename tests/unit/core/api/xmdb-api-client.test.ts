@@ -173,13 +173,13 @@ describe('XmdbApiClient', () => {
             expect(logger.info).toHaveBeenCalledWith('No XMDb details found for "nonexistent" (ID: tt0000000)');
             expect(logger.warn).not.toHaveBeenCalled();
         });
-        it('rethrows a non-404 details error', async () => {
-            const adapter = buildMockAdapter.withHttpError(500, 'HTTP 500');
+        it.each([400, 401, 403, 429, 500])('rethrows when the details request fails with HTTP %i', async status => {
+            const adapter = buildMockAdapter.withHttpError(status, `HTTP ${status}`);
             const client = new XmdbApiClient({ ...deps, adapter });
 
             await expect(
                 client.getDetails(buildTitle().withImdbId('tt1').withDisplayTitle('Test').build())
-            ).rejects.toThrow('HTTP 500');
+            ).rejects.toThrow(`HTTP ${status}`);
         });
         it('returns undefined without fetching when the title has no IMDb ID', async () => {
             const adapter = buildMockAdapter().build();
