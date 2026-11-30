@@ -144,7 +144,6 @@ describe('API clients integration', () => {
             const client = new XmdbApiClient(clientDeps());
             const result = await client.fetch(TITLE);
             assertNonNullTitle(result);
-            assertNonNullTitle(result);
             expectCommonTitleFields(result, ApiSource.XMDB, common);
             expectPercentageRating(result.mcRating, 'XMDB Metacritic');
             expect(result.rtRating).toBeUndefined();
@@ -153,7 +152,6 @@ describe('API clients integration', () => {
         it('OMDb returns IMDb and Metacritic ratings', async () => {
             const client = new OmdbApiClient(clientDeps());
             const result = await client.fetch(TITLE);
-            assertNonNullTitle(result);
             assertNonNullTitle(result);
             expectCommonTitleFields(result, ApiSource.OMDB, common);
             // OMDb currently returns no Rotten Tomatoes data, so the rating stays
@@ -165,7 +163,6 @@ describe('API clients integration', () => {
         it('Agregarr returns the IMDb rating without RT or Metacritic ratings', async () => {
             const client = new AgregarrApiClient(clientDeps());
             const result = await client.fetch(TITLE);
-            assertNonNullTitle(result);
             assertNonNullTitle(result);
             expectCommonTitleFields(result, ApiSource.AGREGARR, commonAgregarr);
             expect(result.rtRating).toBeUndefined();
