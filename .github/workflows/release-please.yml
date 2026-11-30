@@ -20,11 +20,6 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   persist-credentials: false
-            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-              with:
-                  node-version-file: .nvmrc
-                  # A release build must not read a cache a pull request can write.
-                  package-manager-cache: false
             - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
               id: app-token
               with:
@@ -51,9 +46,11 @@ jobs:
                       exit 1
                   fi
 
-            - name: Install dependencies
+            - uses: $/.github/actions/setup
               if: ${{ steps.release.outputs.release_created }}
-              run: npm ci --ignore-scripts
+              with:
+                  # A release build must not read a cache a pull request can write.
+                  cache: 'false'
             - name: Rebuild native dependencies
               if: ${{ steps.release.outputs.release_created }}
               run: npm rebuild sharp
