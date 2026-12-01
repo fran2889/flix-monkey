@@ -16,6 +16,8 @@ jobs:
     release-please:
         runs-on: ubuntu-latest
         timeout-minutes: 10
+        # A release build must not read a cache a pull request can write.
+        cache-mode: none
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -48,9 +50,6 @@ jobs:
 
             - uses: $/.github/actions/setup
               if: ${{ steps.release.outputs.release_created }}
-              with:
-                  # A release build must not read a cache a pull request can write.
-                  cache: 'false'
             - name: Rebuild native dependencies
               if: ${{ steps.release.outputs.release_created }}
               run: npm rebuild sharp
