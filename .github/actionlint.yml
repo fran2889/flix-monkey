@@ -1,6 +1,4 @@
-# actionlint 1.7.12 predates GitHub's $/ self-repository syntax and cache-mode.
-# These ignores cover only those two tokens, so a misspelled path or key still
-# reports a different message; zizmor's self-repository audit stays enabled.
+# actionlint 1.7.12 predates $/ and cache-mode; both ignores match only those errors.
 paths:
     .github/workflows/**/*.yml:
         ignore:
