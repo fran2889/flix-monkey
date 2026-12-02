@@ -105,7 +105,8 @@ export class XmdbApiClient extends BaseApiClient {
      * Fetches detailed ratings and metadata from XMDb API.
      *
      * @param searchTitle - Title from search results with IMDb ID.
-     * @returns Title with ratings and metadata, or undefined when no IMDb ID is available or the request fails.
+     * @returns Title with ratings and metadata, or undefined when no IMDb ID is
+     *   available or XMDb has no details for the ID. Other request failures propagate.
      */
     async getDetails(searchTitle: Title): Promise<Title | undefined> {
         const id = searchTitle.imdbId;
@@ -139,7 +140,6 @@ export class XmdbApiClient extends BaseApiClient {
     }
 }
 
-/** Checks whether a platform adapter request failure carries the given HTTP status. */
 function hasHttpStatus(error: unknown, status: number): boolean {
     return error instanceof FlixMonkeyError && error.status === status;
 }

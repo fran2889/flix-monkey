@@ -195,9 +195,10 @@ export abstract class BaseApiClient implements ApiClient {
      *
      * Implementations take identity fields from the details response when it
      * carries them. A provider that cannot look up details without an IMDb ID,
-     * or whose details request fails, returns undefined; callers treat that as
-     * no match. OMDb may return the search title unchanged when it already has
-     * full details.
+     * or that reports the ID as unknown, returns undefined; callers treat that
+     * as no match. Other request failures propagate to the caller, which decides
+     * whether to disable the provider. OMDb may return the search title
+     * unchanged when it already has full details.
      *
      * @param _searchTitle - Title returned by search().
      * @returns A Title with ratings and details populated, or undefined.
