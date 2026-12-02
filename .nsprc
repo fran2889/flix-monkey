@@ -1,4 +1,4 @@
-'GHSA-fc5q-39xc-vjpf':
+'GHSA-ghv9-86vm-4v8m':
     active: true
-    notes: 'picomatch ReDoS in <=4.0.7; no patched release yet. Refs #311.'
-    expiry: '2026-12-02T23:59:59Z'
+    notes: 'cross-spawn 7.0.6; 7.1.2 fixes it but is inside the 5-day min-release-age window until 2026-12-04. Bump then.'
+    expiry: '2026-12-05T23:59:59Z'
