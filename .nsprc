@@ -1,4 +1,4 @@
 'GHSA-ghv9-86vm-4v8m':
     active: true
-    notes: 'cross-spawn 7.0.6; 7.1.2 fixes it but is inside the 5-day min-release-age window until 2026-12-04. Bump then.'
+    notes: 'cross-spawn 7.0.6; 7.1.0+ fixes it but is inside the 5-day min-release-age window until 2026-12-04. Bump then. Refs #375.'
     expiry: '2026-12-05T23:59:59Z'
