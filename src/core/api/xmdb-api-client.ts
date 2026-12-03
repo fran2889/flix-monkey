@@ -13,6 +13,7 @@ import {
     requiredString,
 } from '../parse-utils';
 import { Title } from '../title';
+import { FlixMonkeyError } from '../utils/index';
 import { type ApiClientDeps, BaseApiClient } from './base-api-client';
 import { mapXmdbTitleType } from './title-type-mappers';
 
@@ -104,7 +105,8 @@ export class XmdbApiClient extends BaseApiClient {
      * Fetches detailed ratings and metadata from XMDb API.
      *
      * @param searchTitle - Title from search results with IMDb ID.
-     * @returns Title with ratings and metadata, or undefined when no IMDb ID is available or the request fails.
+     * @returns Title with ratings and metadata, or undefined when no IMDb ID is
+     *   available or XMDb has no details for the ID. Other request failures propagate.
      */
     async getDetails(searchTitle: Title): Promise<Title | undefined> {
         const id = searchTitle.imdbId;
@@ -112,12 +114,20 @@ export class XmdbApiClient extends BaseApiClient {
         this.logger.debug(`Fetching XMDb details for ID: ${id} ("${searchTitle.displayTitle}")`);
         const apiKey = this.config.get('xmdbApiKey');
         const detailsParams = new URLSearchParams({ apiKey });
-        const details = await this.fetchParsed(
-            `https://xmdbapi.com/api/v1/movies/${id}?${detailsParams}`,
-            1,
-            parseXmdbDetailsResponse,
-            `XMDb details for "${searchTitle.displayTitle}" (ID: ${id})`
-        );
+        let details: XmdbDetailsResponse | undefined;
+        try {
+            details = await this.fetchParsed(
+                `https://xmdbapi.com/api/v1/movies/${id}?${detailsParams}`,
+                1,
+                parseXmdbDetailsResponse,
+                `XMDb details for "${searchTitle.displayTitle}" (ID: ${id})`
+            );
+        } catch (error: unknown) {
+            // XMDb's 404 means an unknown ID, not a client failure, so do not let it disable the provider.
+            if (!hasHttpStatus(error, 404)) throw error;
+            this.logger.info(`No XMDb details found for "${searchTitle.displayTitle}" (ID: ${id})`);
+            return undefined;
+        }
         if (!details) return undefined;
         if (details.status === 'not-found') {
             const message = details.error ? `: ${details.error}` : '';
@@ -126,6 +136,10 @@ export class XmdbApiClient extends BaseApiClient {
         }
         return titleFromDetailsResponse(searchTitle, details);
     }
+}
+
+function hasHttpStatus(error: unknown, status: number): boolean {
+    return error instanceof FlixMonkeyError && error.status === status;
 }
 
 function parseXmdbSearchResponse(raw: unknown): XmdbSearchResponse {
