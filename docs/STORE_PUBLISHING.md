@@ -14,17 +14,19 @@ can be published.
 The published artifacts are:
 
 - Chrome: `FlixMonkey-v<version>-chrome.zip`
-- Firefox: `FlixMonkey-v<version>-firefox.xpi` and `FlixMonkey-v<version>-source.zip`
+- Firefox: `FlixMonkey-v<version>-firefox.xpi` and
+  `FlixMonkey-v<version>-source.zip`
 - Userscript: `FlixMonkey.user.js`, synced to Greasy Fork from the same release
 
 ## Overview
 
 The `Publish to Stores` workflow is triggered manually via `workflow_dispatch`
-and requires a tag input. It downloads the pre-built artifacts from the specified
-GitHub Release and publishes the Chrome and Firefox builds. It also checks that
-the Greasy Fork listing serves the same version. The listing itself is updated by
-the repository's GitHub `release` webhook, not by this workflow. No code is built
-during this workflow; it only handles the store upload and verification process.
+and requires a tag input. It downloads the pre-built artifacts from the
+specified GitHub Release and publishes the Chrome and Firefox builds. It also
+checks that the Greasy Fork listing serves the same version. The listing itself
+is updated by the repository's GitHub `release` webhook, not by this workflow.
+No code is built during this workflow; it only handles the store upload and
+verification process.
 
 ## Publishing Environment
 
@@ -57,8 +59,8 @@ To obtain the OAuth2 credentials:
    **Chrome Web Store API**.
 2. Configure the OAuth consent screen, then create an OAuth2 client of type
    **Desktop app**. Record the client ID and secret.
-3. Mint a refresh token by completing the consent flow once. The simplest
-   path is the helper documented by `chrome-webstore-upload`:
+3. Mint a refresh token by completing the consent flow once. The simplest path
+   is the helper documented by `chrome-webstore-upload`:
    <https://github.com/fregante/chrome-webstore-upload-keys>
 
 Run this CLI tool to generate the required refresh token:
@@ -77,11 +79,11 @@ npx chrome-webstore-upload-keys
 | `AMO_JWT_SECRET` | API secret (JWT secret) from addons.mozilla.org. |
 
 Generate `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` at
-<https://addons.mozilla.org/developers/addon/api/key/> (Manage API Keys).
-The add-on's stable ID is set in
+<https://addons.mozilla.org/developers/addon/api/key/> (Manage API Keys). The
+add-on's stable ID is set in
 [`src/targets/firefox/manifest.json`](../src/targets/firefox/manifest.json) as
-`browser_specific_settings.gecko.id` (`flixmonkey@fran`); AMO uses it to
-match version updates to the listing.
+`browser_specific_settings.gecko.id` (`flixmonkey@fran`); AMO uses it to match
+version updates to the listing.
 
 ## Required Environment Variables
 
@@ -115,8 +117,8 @@ Greasy Fork is updated by a repository webhook, not by the publish workflow.
 2. Copy the numeric script ID from the listing URL
    (`https://greasyfork.org/en/scripts/<id>-...`) and store it as the repository
    variable `GREASYFORK_SCRIPT_ID`.
-3. Open <https://greasyfork.org/en/users/webhook-info>, note the payload URL, and
-   generate the webhook secret.
+3. Open <https://greasyfork.org/en/users/webhook-info>, note the payload URL,
+   and generate the webhook secret.
 4. In the GitHub repository, open **Settings** > **Webhooks** > **Add webhook**.
    Set the payload URL, the content type `application/json`, and the generated
    secret. Choose **Let me select individual events**, uncheck **Pushes**, and
@@ -130,7 +132,8 @@ Store reviewers can reproduce the published artifacts from the source code.
 ### Firefox Add-ons (AMO)
 
 The published add-on is the `.xpi` attached to the matching GitHub Release; the
-accompanying `FlixMonkey-v<version>-source.zip` is this repository at the release tag.
+accompanying `FlixMonkey-v<version>-source.zip` is this repository at the
+release tag.
 
 The submitted code is bundled by Rollup, so AMO requires the human-readable
 source. To reproduce `dist/firefox/` from the accompanying source archive:
@@ -184,19 +187,19 @@ build the assets.
 If the run fails before the release is published, the draft can be left with
 missing or partial assets. Roll forward instead:
 
-1. Delete only the draft GitHub Release:
-   `gh release delete vX.Y.Z --yes`. Do not pass `--cleanup-tag`.
+1. Delete only the draft GitHub Release: `gh release delete vX.Y.Z --yes`. Do
+   not pass `--cleanup-tag`.
 2. Fix the problem on `main` with a commit that increments the release-please
    version; a commit that does not bump it will not open the next release PR.
-   See [release-please: releasable
-   units](https://github.com/googleapis/release-please#release-please-bot-does-not-create-a-release-pr-why).
+   See
+   [release-please: releasable units](https://github.com/googleapis/release-please#release-please-bot-does-not-create-a-release-pr-why).
 3. Merge the next release PR when it appears. It bumps to the next version.
 
 The release-please config sets `force-tag-creation`, so the tag exists while the
 release is a draft. The `Protect release tags` ruleset makes every `v*` tag
 immutable: it cannot be deleted or moved. release-please uses the tag to find
-the previous release ([how release-please determines the previous
-release](https://github.com/googleapis/release-please/blob/main/docs/troubleshooting.md#how-does-release-please-determine-the-previous-release)),
+the previous release
+([how release-please determines the previous release](https://github.com/googleapis/release-please/blob/main/docs/troubleshooting.md#how-does-release-please-determine-the-previous-release)),
 so the next release covers only newer commits. Do not change the tag ruleset.
 
 If the build and asset upload succeeded and only the final publish failed, the
@@ -238,7 +241,8 @@ the `main` branch. This ensures store listings stay in sync with the repository.
 
 **Manual Updates:** To manually trigger a description update:
 
-1. Navigate to **Actions** > **Update Store Description** in the GitHub repository
+1. Navigate to **Actions** > **Update Store Description** in the GitHub
+   repository
 2. Click **Run workflow**
 
 Uses the AMO credentials documented in

@@ -1,14 +1,12 @@
 # Automated Store Publishing: Design
 
-**Date:** 2026-06-20
-**Status:** Implemented
-**Branch:** `ci/publish-to-stores`
+**Date:** 2026-06-20 **Status:** Implemented **Branch:** `ci/publish-to-stores`
 
 ## Goal
 
-Publish a selected FlixMonkey release to the **Chrome Web Store** and
-**Firefox Add-ons (AMO)**, extending the existing release pipeline. Both store
-listings already exist, so this automates **version updates**, not first-time
+Publish a selected FlixMonkey release to the **Chrome Web Store** and **Firefox
+Add-ons (AMO)**, extending the existing release pipeline. Both store listings
+already exist, so this automates **version updates**, not first-time
 submissions. Publishing is a **manual deployment**: a maintainer triggers the
 workflow for a specific release tag, CI uploads that version and submits it for
 review. Reviews are then handled by each store on its own schedule. Decoupling
@@ -32,7 +30,8 @@ Out of scope:
 
 - First-time store submissions (already done manually).
 - Userscript distribution (already attached to the GitHub Release; not a store).
-- Auto-rollback (stores do not support it; fix forward with a new patch release).
+- Auto-rollback (stores do not support it; fix forward with a new patch
+  release).
 
 ## Trigger Mechanism
 
@@ -73,14 +72,14 @@ Both publish jobs share a prelude:
 4. `gh release download <tag>` to fetch the artifacts already attached to the
    GitHub Release into `dist/`.
 
-The publish jobs **do not rebuild**. release-please is the single place artifacts
-are produced (see below); publishing only downloads those artifacts and uploads
-them to the stores. This guarantees the published Chrome package is byte-for-byte
-the artifact that was released, tested, and inspected, with no rebuild drift. For
-Firefox the _submitted_ package content is byte-for-byte the released `.xpi` (AMO
-re-signs server-side, so the final signed `.xpi` is never byte-identical to any
-input regardless of how it is produced). All third-party actions are pinned to
-commit SHAs, matching the existing workflows.
+The publish jobs **do not rebuild**. release-please is the single place
+artifacts are produced (see below); publishing only downloads those artifacts
+and uploads them to the stores. This guarantees the published Chrome package is
+byte-for-byte the artifact that was released, tested, and inspected, with no
+rebuild drift. For Firefox the _submitted_ package content is byte-for-byte the
+released `.xpi` (AMO re-signs server-side, so the final signed `.xpi` is never
+byte-identical to any input regardless of how it is produced). All third-party
+actions are pinned to commit SHAs, matching the existing workflows.
 
 A successful release-please run is therefore a **hard prerequisite**: only tags
 whose Release carries the expected artifacts can be published. Tags cut before
@@ -106,9 +105,9 @@ useful to run locally (inspect what is submitted to AMO).
 - Download the Chrome zip from the Release:
   `gh release download <tag> --pattern 'FlixMonkey-*-chrome.zip' --dir dist`.
 - Upload it directly (the CLI's `--source` accepts a zip file):
-  `npx chrome-webstore-upload --source dist/FlixMonkey-<tag>-chrome.zip`. With no
-  subcommand the CLI both uploads and publishes (the `upload` subcommand uploads
-  only; there is no `--auto-publish` flag).
+  `npx chrome-webstore-upload --source dist/FlixMonkey-<tag>-chrome.zip`. With
+  no subcommand the CLI both uploads and publishes (the `upload` subcommand
+  uploads only; there is no `--auto-publish` flag).
 - Credentials passed as environment variables from the `CHROME_*` secrets.
 - `chrome-webstore-upload-cli` is pinned as a devDependency; the command is
   inlined in the workflow (CI-only, runs next to its env/secrets) rather than
@@ -118,11 +117,11 @@ useful to run locally (inspect what is submitted to AMO).
 
 - Download the Firefox `.xpi` and the source archive from the Release:
   `gh release download <tag> --pattern 'FlixMonkey-*-firefox.xpi' --pattern 'FlixMonkey-*-source.zip' --dir dist`.
-- Unzip the released `.xpi` into `dist/firefox/` so its content can be resubmitted
-  unchanged (`web-ext sign` takes a `--source-dir`, not a prebuilt package; it
-  re-zips for upload but the submitted content is byte-for-byte the released
-  `.xpi`). AMO requires source for listed add-ons that ship a build step, hence
-  the attached `FlixMonkey-<tag>-source.zip`.
+- Unzip the released `.xpi` into `dist/firefox/` so its content can be
+  resubmitted unchanged (`web-ext sign` takes a `--source-dir`, not a prebuilt
+  package; it re-zips for upload but the submitted content is byte-for-byte the
+  released `.xpi`). AMO requires source for listed add-ons that ship a build
+  step, hence the attached `FlixMonkey-<tag>-source.zip`.
 - Submit to AMO's **listed** channel, inlined in the workflow:
   `npx web-ext sign --source-dir dist/firefox --channel listed --upload-source-code dist/FlixMonkey-<tag>-source.zip --approval-timeout 0`,
   using `AMO_JWT_ISSUER` / `AMO_JWT_SECRET` (mapped to `WEB_EXT_API_KEY` /
@@ -132,9 +131,8 @@ The `--upload-source-code` flag is how the pinned `web-ext` (v10) attaches the
 source archive to the AMO submission (confirmed against `web-ext sign --help`).
 
 **Add-on ID:** AMO requires a stable add-on ID for version updates. Verify
-`src/targets/firefox/manifest.json` sets
-`browser_specific_settings.gecko.id`; if missing, it must be added (this is a
-prerequisite for automated updates).
+`src/targets/firefox/manifest.json` sets `browser_specific_settings.gecko.id`;
+if missing, it must be added (this is a prerequisite for automated updates).
 
 ## Secrets and Credential Setup
 
@@ -148,8 +146,8 @@ Repository secrets: `CHROME_EXTENSION_ID`, `CHROME_CLIENT_ID`,
 1. Create (or reuse) a Google Cloud project and enable the **Chrome Web Store
    API**.
 2. Create an OAuth2 **Desktop app** client; record the client ID and secret.
-3. Run the one-time consent flow to mint a **refresh token** (documented commands
-   to be included in the implementation docs).
+3. Run the one-time consent flow to mint a **refresh token** (documented
+   commands to be included in the implementation docs).
 4. `CHROME_EXTENSION_ID` is the existing item's ID from the Web Store dashboard.
 
 ### Firefox AMO
@@ -164,10 +162,10 @@ Repository secrets: `AMO_JWT_ISSUER`, `AMO_JWT_SECRET`.
 
 - Each store job is independent and re-runnable; failures surface per-job.
 - **Duplicate version:** store APIs reject re-uploading an existing version. The
-  jobs do not add a guard for this: a re-run after a store already has the version
-  fails loudly. Because the two jobs are independent and individually re-runnable,
-  the fix is to re-run only the job that did not complete; a genuine duplicate
-  surfaces as a clear failure.
+  jobs do not add a guard for this: a re-run after a store already has the
+  version fails loudly. Because the two jobs are independent and individually
+  re-runnable, the fix is to re-run only the job that did not complete; a
+  genuine duplicate surfaces as a clear failure.
 - **No auto-rollback:** stores do not support it. A bad release is fixed by
   cutting a new patch version.
 
@@ -188,8 +186,8 @@ Repository secrets: `AMO_JWT_ISSUER`, `AMO_JWT_SECRET`.
   download Release artifacts and upload to the stores; no rebuild. Store-publish
   commands inlined (no `publish:*` npm scripts).
 - `.github/workflows/release-please.yml`: add `npm run package:source` after the
-  build and include `dist/FlixMonkey-v<version>-source.zip` in the `gh release upload`, so
-  the Release carries all four artifacts.
+  build and include `dist/FlixMonkey-v<version>-source.zip` in the
+  `gh release upload`, so the Release carries all four artifacts.
 - `package.json`: keep `package:source`; pin `chrome-webstore-upload-cli` and
   `web-ext` as devDependencies. No `publish:chrome` / `publish:firefox` scripts.
 - `src/targets/firefox/manifest.json`: ensure `gecko.id` is set (if missing).

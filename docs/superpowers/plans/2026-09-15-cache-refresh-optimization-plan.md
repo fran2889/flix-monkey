@@ -1,22 +1,31 @@
 /**
 
 - SPDX-FileCopyrightText: 2026 Fran
-- SPDX-License-Identifier: GPL-3.0-only
-  */
+- SPDX-License-Identifier: GPL-3.0-only */
 
 # Cache Refresh Optimization Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Optimize cache refresh by pulling `displayTitle` and `imdbId` to the top level of cache entries, enabling short-circuit fetches that skip the search step when cache is expired but `imdbId` is available.
+**Goal:** Optimize cache refresh by pulling `displayTitle` and `imdbId` to the
+top level of cache entries, enabling short-circuit fetches that skip the search
+step when cache is expired but `imdbId` is available.
 
-**Architecture:** Introduce a `CacheEntry` class that separates cache metadata (`displayTitle`, `imdbId`) from API data (Title without `displayTitle`). Modify `ApiClientManager` to use the short-circuit path when expired entries have an `imdbId`. Update `BaseApiClient.fetch()` to accept optional `imdbId` parameter. Add migration to transform existing cache entries.
+**Architecture:** Introduce a `CacheEntry` class that separates cache metadata
+(`displayTitle`, `imdbId`) from API data (Title without `displayTitle`). Modify
+`ApiClientManager` to use the short-circuit path when expired entries have an
+`imdbId`. Update `BaseApiClient.fetch()` to accept optional `imdbId` parameter.
+Add migration to transform existing cache entries.
 
 **Tech Stack:** JavaScript ES2022, Vitest, existing FlixMonkey codebase patterns
 
 ## Global Constraints
 
-- Follow existing code style: ES modules, JSDoc for boundaries, private fields with `#` syntax
+- Follow existing code style: ES modules, JSDoc for boundaries, private fields
+  with `#` syntax
 - License header required on all new/modified files in `src/` and `tests/`
 - Conventional Commits format for all commits
 - Maintain backward compatibility through migration
@@ -31,7 +40,8 @@
 - `src/core/title.js` - Add `toCacheJSON()` and `fromCacheJSON()` static method
 - `src/core/cache.js` - Add `CacheEntry` class, update `read()` and `write()`
 - `src/core/api-manager.js` - Update `getData()` to handle new cache flow
-- `src/core/api-clients.js` - Update `BaseApiClient.fetch()` signature, update `OMDbApiClient.getDetails()`
+- `src/core/api-clients.js` - Update `BaseApiClient.fetch()` signature, update
+  `OMDbApiClient.getDetails()`
 - `src/core/migrations.js` - Add new migration version
 
 ### Files to Add
@@ -50,7 +60,8 @@
 **Interfaces:**
 
 - Produces: `Title.toCacheJSON()` - returns plain object without `displayTitle`
-- Produces: `Title.fromCacheJSON(obj, displayTitle)` - static, returns Title instance
+- Produces: `Title.fromCacheJSON(obj, displayTitle)` - static, returns Title
+  instance
 
 - [x] **Step 1: Write the failing tests for toCacheJSON**
 
@@ -112,8 +123,8 @@ describe('Title serialization', () => {
 
 - [x] **Step 2: Run test to verify it fails**
 
-Run: `npx vitest tests/unit/core/title.test.js -t "serialization" -v`
-Expected: FAIL with "toCacheJSON is not a function"
+Run: `npx vitest tests/unit/core/title.test.js -t "serialization" -v` Expected:
+FAIL with "toCacheJSON is not a function"
 
 - [x] **Step 3: Implement toCacheJSON and fromCacheJSON in Title**
 
@@ -144,8 +155,8 @@ Expected: FAIL with "toCacheJSON is not a function"
 
 - [x] **Step 4: Run tests to verify they pass**
 
-Run: `npx vitest tests/unit/core/title.test.js -t "serialization" -v`
-Expected: PASS (3 tests)
+Run: `npx vitest tests/unit/core/title.test.js -t "serialization" -v` Expected:
+PASS (3 tests)
 
 - [x] **Step 5: Commit**
 
@@ -180,7 +191,12 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 
 describe('CacheEntry class', () => {
     it('should store displayTitle and imdbId at top level', async () => {
-        const title = new Title({ displayTitle: 'Test', apiTitle: 'Test', imdbId: 'tt123', year: 2024 });
+        const title = new Title({
+            displayTitle: 'Test',
+            apiTitle: 'Test',
+            imdbId: 'tt123',
+            year: 2024,
+        });
         adapter.storageSet.mockResolvedValue(null);
         await cacheManager.write('Test', title);
         const call = adapter.storageSet.mock.calls[0];
@@ -254,8 +270,8 @@ describe('CacheEntry class', () => {
 
 - [x] **Step 2: Run tests to verify they fail**
 
-Run: `npx vitest tests/unit/core/cache.test.js -t "CacheEntry" -v`
-Expected: FAIL with type errors (CacheEntry not defined)
+Run: `npx vitest tests/unit/core/cache.test.js -t "CacheEntry" -v` Expected:
+FAIL with type errors (CacheEntry not defined)
 
 - [x] **Step 3: Implement CacheEntry class and update CacheManager**
 
@@ -322,7 +338,12 @@ class CacheEntry {
      */
     static fromJSON(raw) {
         const obj = JSON.parse(raw);
-        return new CacheEntry(obj.displayTitle, obj.imdbId, obj.data, obj.expires);
+        return new CacheEntry(
+            obj.displayTitle,
+            obj.imdbId,
+            obj.data,
+            obj.expires
+        );
     }
 
     /**
@@ -373,11 +394,18 @@ export class CacheManager {
             const titleObj = entry.getTitle();
             // For non-expired entries, validate against active source
             if (!entry.isExpired) {
-                if (!titleObj || (!titleObj.hasRating && titleObj.source !== activeSource)) return null;
+                if (
+                    !titleObj ||
+                    (!titleObj.hasRating && titleObj.source !== activeSource)
+                )
+                    return null;
             }
             return entry;
         } catch {
-            this.#logger.warn('Cache entry corrupt, treating as miss', { key, displayTitle });
+            this.#logger.warn('Cache entry corrupt, treating as miss', {
+                key,
+                displayTitle,
+            });
             return null;
         }
     }
@@ -409,9 +437,12 @@ export class CacheManager {
     }
 
     #calculateTtl(titleObj) {
-        const getTtlMs = days => (days === CACHE_TTL_INFINITE ? Infinity : days * DAYS_TO_MS);
-        if (!titleObj.hasRating) return getTtlMs(this.#config.getInt('cacheTtlNoRating'));
-        if (!titleObj.year) return getTtlMs(this.#config.getInt('cacheTtlRatedNewYear'));
+        const getTtlMs = days =>
+            days === CACHE_TTL_INFINITE ? Infinity : days * DAYS_TO_MS;
+        if (!titleObj.hasRating)
+            return getTtlMs(this.#config.getInt('cacheTtlNoRating'));
+        if (!titleObj.year)
+            return getTtlMs(this.#config.getInt('cacheTtlRatedNewYear'));
         const currentYear = new Date().getFullYear();
         const isOldRelease = currentYear - titleObj.year > 1;
         const ttlDays = isOldRelease
@@ -424,7 +455,9 @@ export class CacheManager {
         const keys = await this.#adapter.storageGetKeys(this.#prefix);
         const count = keys.length;
         await Promise.all(keys.map(key => this.#adapter.storageDelete(key)));
-        this.#logger.debug(`Cache cleared: removed ${count} entr${count === 1 ? 'y' : 'ies'}`);
+        this.#logger.debug(
+            `Cache cleared: removed ${count} entr${count === 1 ? 'y' : 'ies'}`
+        );
     }
 }
 
@@ -433,12 +466,13 @@ export { CacheEntry };
 
 - [x] **Step 4: Run tests to verify they pass**
 
-Run: `npx vitest tests/unit/core/cache.test.js -t "CacheEntry" -v`
-Expected: PASS (4 tests)
+Run: `npx vitest tests/unit/core/cache.test.js -t "CacheEntry" -v` Expected:
+PASS (4 tests)
 
 - [x] **Step 5: Update existing cache tests to work with new return type**
 
-Some existing tests in `cache.test.js` expect `read()` to return a `Title` directly. Update these to work with `CacheEntry`:
+Some existing tests in `cache.test.js` expect `read()` to return a `Title`
+directly. Update these to work with `CacheEntry`:
 
 ```javascript
 // In tests/unit/core/cache.test.js - update existing tests
@@ -447,10 +481,19 @@ Some existing tests in `cache.test.js` expect `read()` to return a `Title` direc
 // Change tests that expect Title to use entry.getTitle()
 
 it('should return valid entry for non-expired cache', async () => {
-    const titleData = { displayTitle: 'Test Title', year: 2026, imdbRating: '8.0' };
+    const titleData = {
+        displayTitle: 'Test Title',
+        year: 2026,
+        imdbRating: '8.0',
+    };
     const titleObj = new Title(titleData);
     // Write new format
-    const entry = new CacheEntry('Test Title', null, titleObj.toCacheJSON(), Date.now() + 10000);
+    const entry = new CacheEntry(
+        'Test Title',
+        null,
+        titleObj.toCacheJSON(),
+        Date.now() + 10000
+    );
     adapter.storageGet.mockResolvedValue(JSON.stringify(entry));
     const result = await cacheManager.read('Test Title', 'agregarr');
     expect(result).not.toBeNull();
@@ -465,7 +508,12 @@ it('should return null for expired cache', async () => {
     vi.setSystemTime(now);
     const titleData = { displayTitle: 'Old Title', year: 2020 };
     const titleObj = new Title(titleData);
-    const entry = new CacheEntry('Old Title', null, titleObj.toCacheJSON(), now - 1000);
+    const entry = new CacheEntry(
+        'Old Title',
+        null,
+        titleObj.toCacheJSON(),
+        now - 1000
+    );
     adapter.storageGet.mockResolvedValue(JSON.stringify(entry));
     const result = await cacheManager.read('Old Title', 'agregarr');
     expect(result).not.toBeNull();
@@ -475,11 +523,17 @@ it('should return null for expired cache', async () => {
 
 // Update: store indefinite TTL test
 it('should store indefinite TTL as null in storage', async () => {
-    const titleData = { displayTitle: 'Indefinite Title', hasRating: true, year: 1900 };
+    const titleData = {
+        displayTitle: 'Indefinite Title',
+        hasRating: true,
+        year: 1900,
+    };
     const titleObj = new Title(titleData);
     config.getInt = vi.fn().mockReturnValue(-1);
     await cacheManager.write('Indefinite Title', titleObj);
-    const setCall = adapter.storageSet.mock.calls.find(call => call[0] === 'fmc:indefinite_title');
+    const setCall = adapter.storageSet.mock.calls.find(
+        call => call[0] === 'fmc:indefinite_title'
+    );
     const entry = JSON.parse(setCall[1]);
     expect(entry.expires).toBeNull();
 });
@@ -487,8 +541,7 @@ it('should store indefinite TTL as null in storage', async () => {
 
 - [x] **Step 6: Run all cache tests to verify they pass**
 
-Run: `npx vitest tests/unit/core/cache.test.js -v`
-Expected: PASS (all tests)
+Run: `npx vitest tests/unit/core/cache.test.js -v` Expected: PASS (all tests)
 
 - [x] **Step 7: Commit**
 
@@ -532,9 +585,18 @@ describe('ApiClientManager cache refresh optimization', () => {
         const mockClient = {
             source: 'agregarr',
             getStatus: vi.fn().mockResolvedValue({ healthy: true }),
-            fetch: vi.fn().mockResolvedValue(new Title({ apiTitle: 'Cached Movie', imdbId: 'tt123' })),
+            fetch: vi
+                .fn()
+                .mockResolvedValue(
+                    new Title({ apiTitle: 'Cached Movie', imdbId: 'tt123' })
+                ),
         };
-        const manager = new ApiClientManager(mockCache, {}, mockClient, createMockLogger());
+        const manager = new ApiClientManager(
+            mockCache,
+            {},
+            mockClient,
+            createMockLogger()
+        );
         await manager.getData('Cached Movie');
         expect(mockClient.fetch).toHaveBeenCalledWith('Cached Movie', 'tt123');
     });
@@ -550,9 +612,16 @@ describe('ApiClientManager cache refresh optimization', () => {
         const mockClient = {
             source: 'agregarr',
             getStatus: vi.fn().mockResolvedValue({ healthy: true }),
-            fetch: vi.fn().mockResolvedValue(new Title({ apiTitle: 'No ID Movie' })),
+            fetch: vi
+                .fn()
+                .mockResolvedValue(new Title({ apiTitle: 'No ID Movie' })),
         };
-        const manager = new ApiClientManager(mockCache, {}, mockClient, createMockLogger());
+        const manager = new ApiClientManager(
+            mockCache,
+            {},
+            mockClient,
+            createMockLogger()
+        );
         await manager.getData('No ID Movie');
         expect(mockClient.fetch).toHaveBeenCalledWith('No ID Movie');
         expect(mockClient.fetch).not.toHaveBeenCalledWith('No ID Movie', null);
@@ -577,7 +646,12 @@ describe('ApiClientManager cache refresh optimization', () => {
             getStatus: vi.fn(),
             fetch: vi.fn(),
         };
-        const manager = new ApiClientManager(mockCache, {}, mockClient, createMockLogger());
+        const manager = new ApiClientManager(
+            mockCache,
+            {},
+            mockClient,
+            createMockLogger()
+        );
         const result = await manager.getData('Fresh Movie');
         expect(result).toEqual(titleObj);
         expect(mockClient.fetch).not.toHaveBeenCalled();
@@ -630,7 +704,10 @@ export class ApiClientManager {
         // Cache hit: non-expired entry with valid title
         if (entry && !entry.isExpired) {
             const titleObj = entry.getTitle();
-            if (titleObj && (titleObj.hasRating || titleObj.source === source)) {
+            if (
+                titleObj &&
+                (titleObj.hasRating || titleObj.source === source)
+            ) {
                 return titleObj;
             }
             return Title.notFound(displayTitle, source);
@@ -654,21 +731,31 @@ export class ApiClientManager {
         try {
             const data = await this.#client.fetch(displayTitle);
             if (!data) {
-                const notFound = Title.notFound(displayTitle, this.#client.source);
+                const notFound = Title.notFound(
+                    displayTitle,
+                    this.#client.source
+                );
                 await this.#cache.write(displayTitle, notFound);
                 return notFound;
             }
             await this.#cache.write(displayTitle, data);
-            this.#logger.debug(`Successfully retrieved ratings for "${displayTitle}" from ${data.source}`);
+            this.#logger.debug(
+                `Successfully retrieved ratings for "${displayTitle}" from ${data.source}`
+            );
             return data;
         } catch (err) {
-            const isHttpError = Number.isInteger(err.status) && err.status >= 400;
+            const isHttpError =
+                Number.isInteger(err.status) && err.status >= 400;
             if (isHttpError && err.status < 500) {
                 await this.#client.disable();
             }
             this.#logger[isHttpError ? 'error' : 'warn'](
                 `Failed to fetch ratings for "${displayTitle}": ${err.message}`,
-                { url: err.url ?? null, status: err.status ?? null, body: err.body ?? null }
+                {
+                    url: err.url ?? null,
+                    status: err.status ?? null,
+                    body: err.body ?? null,
+                }
             );
             return Title.notFound(displayTitle, this.#client.source);
         }
@@ -683,21 +770,31 @@ export class ApiClientManager {
         try {
             const data = await this.#client.fetch(displayTitle, imdbId);
             if (!data) {
-                const notFound = Title.notFound(displayTitle, this.#client.source);
+                const notFound = Title.notFound(
+                    displayTitle,
+                    this.#client.source
+                );
                 await this.#cache.write(displayTitle, notFound);
                 return notFound;
             }
             await this.#cache.write(displayTitle, data);
-            this.#logger.debug(`Refreshed ratings for "${displayTitle}" from ${data.source}`);
+            this.#logger.debug(
+                `Refreshed ratings for "${displayTitle}" from ${data.source}`
+            );
             return data;
         } catch (err) {
-            const isHttpError = Number.isInteger(err.status) && err.status >= 400;
+            const isHttpError =
+                Number.isInteger(err.status) && err.status >= 400;
             if (isHttpError && err.status < 500) {
                 await this.#client.disable();
             }
             this.#logger[isHttpError ? 'error' : 'warn'](
                 `Failed to refresh ratings for "${displayTitle}": ${err.message}`,
-                { url: err.url ?? null, status: err.status ?? null, body: err.body ?? null }
+                {
+                    url: err.url ?? null,
+                    status: err.status ?? null,
+                    body: err.body ?? null,
+                }
             );
             return Title.notFound(displayTitle, this.#client.source);
         }
@@ -706,7 +803,9 @@ export class ApiClientManager {
     async resetDisabledClients() {
         const reenabled = await this.#disabledManager.resetAll();
         if (reenabled.length > 0) {
-            this.#logger.info(`Re-enabled API clients: ${reenabled.join(', ')}`);
+            this.#logger.info(
+                `Re-enabled API clients: ${reenabled.join(', ')}`
+            );
         } else {
             this.#logger.info('No disabled API clients found to re-enable');
         }
@@ -721,8 +820,8 @@ export class ApiClientManager {
 
 - [x] **Step 4: Run tests to verify they pass**
 
-Run: `npx vitest tests/unit/core/api-manager.test.js -v`
-Expected: PASS (all tests)
+Run: `npx vitest tests/unit/core/api-manager.test.js -v` Expected: PASS (all
+tests)
 
 - [x] **Step 5: Commit**
 
@@ -745,8 +844,10 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 
 **Interfaces:**
 
-- Produces: `BaseApiClient.fetch(displayTitle, imdbId?)` - optional imdbId parameter
-- Produces: `OMDbApiClient.getDetails()` - handles minimal Title with only imdbId
+- Produces: `BaseApiClient.fetch(displayTitle, imdbId?)` - optional imdbId
+  parameter
+- Produces: `OMDbApiClient.getDetails()` - handles minimal Title with only
+  imdbId
 
 - [x] **Step 1: Write the failing tests for short-circuit fetch**
 
@@ -772,7 +873,10 @@ describe('BaseApiClient short-circuit fetch', () => {
             storageGet: vi.fn(),
             storageSet: vi.fn(),
         });
-        disabledManager = { isDisabled: vi.fn().mockResolvedValue(false), disable: vi.fn() };
+        disabledManager = {
+            isDisabled: vi.fn().mockResolvedValue(false),
+            disable: vi.fn(),
+        };
         config = createConfig({});
         logger = createMockLogger();
     });
@@ -782,7 +886,14 @@ describe('BaseApiClient short-circuit fetch', () => {
             searchCalled = false;
             getDetailsCalled = false;
             constructor() {
-                super(new RequestQueue(0, null, adapter), 'test', disabledManager, adapter, config, logger);
+                super(
+                    new RequestQueue(0, null, adapter),
+                    'test',
+                    disabledManager,
+                    adapter,
+                    config,
+                    logger
+                );
             }
             async search() {
                 this.searchCalled = true;
@@ -805,7 +916,14 @@ describe('BaseApiClient short-circuit fetch', () => {
             searchCalled = false;
             getDetailsCalled = false;
             constructor() {
-                super(new RequestQueue(0, null, adapter), 'test', disabledManager, adapter, config, logger);
+                super(
+                    new RequestQueue(0, null, adapter),
+                    'test',
+                    disabledManager,
+                    adapter,
+                    config,
+                    logger
+                );
             }
             async search(displayTitle) {
                 this.searchCalled = true;
@@ -839,11 +957,22 @@ describe('OMDbApiClient getDetails with minimal Title', () => {
         adapter.httpFetch = mockFetch;
         config.get = vi.fn().mockReturnValue('test-api-key');
 
-        const client = new OmdApiClient(disabledManager, adapter, config, logger);
-        const minimalTitle = new Title({ displayTitle: 'Test', imdbId: 'tt1234567' });
+        const client = new OmdApiClient(
+            disabledManager,
+            adapter,
+            config,
+            logger
+        );
+        const minimalTitle = new Title({
+            displayTitle: 'Test',
+            imdbId: 'tt1234567',
+        });
         const result = await client.getDetails(minimalTitle);
 
-        expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining('i=tt1234567'), expect.anything());
+        expect(mockFetch).toHaveBeenCalledWith(
+            expect.stringContaining('i=tt1234567'),
+            expect.anything()
+        );
         expect(result.imdbId).toBe('tt1234567');
         expect(result.imdbRating).toBe(8.5);
     });
@@ -932,8 +1061,8 @@ Expected: FAIL - fetch doesn't accept imdbId parameter yet
 
 - [x] **Step 5: Run tests to verify they pass**
 
-Run: `npx vitest tests/unit/core/api-clients.test.js -v`
-Expected: PASS (all tests including new ones)
+Run: `npx vitest tests/unit/core/api-clients.test.js -v` Expected: PASS (all
+tests including new ones)
 
 - [x] **Step 6: Commit**
 
@@ -999,13 +1128,17 @@ const MIGRATIONS = [
                     const imdbId = titleData?.imdbId ?? null;
 
                     if (displayTitle === null) {
-                        logger?.warn('Skipping migration: no displayTitle in entry', { key });
+                        logger?.warn(
+                            'Skipping migration: no displayTitle in entry',
+                            { key }
+                        );
                         continue;
                     }
 
                     // Create new format: extract displayTitle and imdbId to top level
                     // Remove displayTitle from data
-                    const { displayTitle: _, ...dataWithoutDisplayTitle } = titleData;
+                    const { displayTitle: _, ...dataWithoutDisplayTitle } =
+                        titleData;
 
                     const newEntry = {
                         displayTitle,
@@ -1017,11 +1150,16 @@ const MIGRATIONS = [
                     await adapter.storageSet(key, JSON.stringify(newEntry));
                     migrated++;
                 } catch (err) {
-                    logger?.error('Failed to migrate cache entry', { key, error: err.message });
+                    logger?.error('Failed to migrate cache entry', {
+                        key,
+                        error: err.message,
+                    });
                 }
             }
 
-            logger?.info(`Migrated ${migrated} cache entries to version 2 format`);
+            logger?.info(
+                `Migrated ${migrated} cache entries to version 2 format`
+            );
             return migrated;
         },
         async recover(adapter, logger) {
@@ -1078,7 +1216,8 @@ describe('Cache format migration (version 2)', () => {
         };
 
         adapter.storageGet.mockImplementation(key => {
-            if (key === 'fmc:legacy_movie') return Promise.resolve(JSON.stringify(legacyEntry));
+            if (key === 'fmc:legacy_movie')
+                return Promise.resolve(JSON.stringify(legacyEntry));
             return Promise.resolve(null);
         });
         adapter.storageGetKeys.mockResolvedValue(['fmc:legacy_movie']);
@@ -1116,7 +1255,8 @@ describe('Cache format migration (version 2)', () => {
         };
 
         adapter.storageGet.mockImplementation(key => {
-            if (key === 'fmc:new_format_movie') return Promise.resolve(JSON.stringify(newFormatEntry));
+            if (key === 'fmc:new_format_movie')
+                return Promise.resolve(JSON.stringify(newFormatEntry));
             return Promise.resolve(null);
         });
         adapter.storageGetKeys.mockResolvedValue(['fmc:new_format_movie']);
@@ -1135,7 +1275,8 @@ describe('Cache format migration (version 2)', () => {
         };
 
         adapter.storageGet.mockImplementation(key => {
-            if (key === 'fmc:bad_entry') return Promise.resolve(JSON.stringify(badEntry));
+            if (key === 'fmc:bad_entry')
+                return Promise.resolve(JSON.stringify(badEntry));
             return Promise.resolve(null);
         });
         adapter.storageGetKeys.mockResolvedValue(['fmc:bad_entry']);
@@ -1151,8 +1292,8 @@ describe('Cache format migration (version 2)', () => {
 
 - [x] **Step 3: Run tests to verify they pass**
 
-Run: `npx vitest tests/unit/core/migrations.test.js -v`
-Expected: PASS (all migration tests)
+Run: `npx vitest tests/unit/core/migrations.test.js -v` Expected: PASS (all
+migration tests)
 
 - [x] **Step 4: Commit**
 
@@ -1178,23 +1319,20 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 
 - [x] **Step 1: Run full unit test suite**
 
-Run: `npm test`
-Expected: PASS (all existing and new tests)
+Run: `npm test` Expected: PASS (all existing and new tests)
 
 - [x] **Step 2: Run linting**
 
-Run: `npm run lint`
-Expected: PASS (no lint errors)
+Run: `npm run lint` Expected: PASS (no lint errors)
 
 - [x] **Step 3: Run formatting check**
 
-Run: `npm run format:check`
-Expected: PASS
+Run: `npm run format:check` Expected: PASS
 
 - [x] **Step 4: Build all targets**
 
-Run: `npm run build`
-Expected: All three targets (userscript, firefox, chrome) build successfully
+Run: `npm run build` Expected: All three targets (userscript, firefox, chrome)
+build successfully
 
 - [x] **Step 5: Commit final integration**
 
@@ -1223,18 +1361,23 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 
 **2. Placeholder scan:** No TBDs, TODOs, or incomplete steps found
 
-**3. Type consistency:** All method signatures and property names are consistent across tasks
+**3. Type consistency:** All method signatures and property names are consistent
+across tasks
 
-**4. Dependencies:** Tasks are ordered correctly - each consumes interfaces from previous tasks
+**4. Dependencies:** Tasks are ordered correctly - each consumes interfaces from
+previous tasks
 
 ---
 
-**Plan complete and saved to `docs/superpowers/plans/2026-09-15-cache-refresh-optimization-plan.md`.**
+**Plan complete and saved to
+`docs/superpowers/plans/2026-09-15-cache-refresh-optimization-plan.md`.**
 
 **Two execution options:**
 
-**1. Subagent-Driven (recommended)** - I dispatch a fresh subagent per task, review between tasks, fast iteration
+**1. Subagent-Driven (recommended)** - I dispatch a fresh subagent per task,
+review between tasks, fast iteration
 
-**2. Inline Execution** - Execute tasks in this session using executing-plans, batch execution with checkpoints
+**2. Inline Execution** - Execute tasks in this session using executing-plans,
+batch execution with checkpoints
 
 **Which approach?**

@@ -3,20 +3,25 @@
 **Date**: 2026-10-08  
 **Author**: fran  
 **Status:** Implemented  
-**Related**: `docs/superpowers/plans/2026-10-08-typescript-migration.md` (tracking)
+**Related**: `docs/superpowers/plans/2026-10-08-typescript-migration.md`
+(tracking)
 
 ---
 
 ## Summary
 
-Migrate flix-monkey from JavaScript (ES2022 modules) to TypeScript to achieve type safety and compile-time error checking while maintaining 100% functional parity across all distribution targets (userscript, Chrome Extension, Firefox Extension).
+Migrate flix-monkey from JavaScript (ES2022 modules) to TypeScript to achieve
+type safety and compile-time error checking while maintaining 100% functional
+parity across all distribution targets (userscript, Chrome Extension, Firefox
+Extension).
 
 ---
 
 ## Goals
 
 1. **Type Safety**: Catch type-related bugs at compile time rather than runtime
-2. **Developer Experience**: Improve IDE support, refactoring confidence, and code navigation
+2. **Developer Experience**: Improve IDE support, refactoring confidence, and
+   code navigation
 3. **Zero Functional Change**: Maintain identical behavior across all targets
 4. **Test Coverage**: All existing tests must pass after migration
 
@@ -46,7 +51,9 @@ Migrate flix-monkey from JavaScript (ES2022 modules) to TypeScript to achieve ty
 
 ### Approach: Hybrid Incremental Migration
 
-TypeScript and JavaScript will coexist during the migration period. Rollup will compile `.ts` files while passing `.js` files through unchanged. This allows for gradual, safe migration with minimal risk.
+TypeScript and JavaScript will coexist during the migration period. Rollup will
+compile `.ts` files while passing `.js` files through unchanged. This allows for
+gradual, safe migration with minimal risk.
 
 **Why this approach:**
 
@@ -76,7 +83,8 @@ Each migration unit consists of:
 - Test file: `tests/.../file.test.js` → `file.test.ts`
 - Mock file (if exists): `tests/mocks/file.js` → `file.ts`
 
-All three are migrated and committed together to maintain test coverage and type consistency.
+All three are migrated and committed together to maintain test coverage and type
+consistency.
 
 ---
 
@@ -152,8 +160,10 @@ All three are migrated and committed together to maintain test coverage and type
 ### Core Principles
 
 1. **Use `null`, not `undefined`**: All optional or missing values use `null`
-2. **Explicit Returns**: All code paths must explicitly return (no implicit `undefined`)
-3. **Strict Optional Properties**: Optional properties (`?`) accept only absence, not `undefined`
+2. **Explicit Returns**: All code paths must explicitly return (no implicit
+   `undefined`)
+3. **Strict Optional Properties**: Optional properties (`?`) accept only
+   absence, not `undefined`
 4. **No Type Assertions**: Minimize `as` casts; prefer proper types
 
 ### Migration Patterns
@@ -219,7 +229,9 @@ class Config {
 }
 ```
 
-Type checking runs as a separate script for local development and as an explicit step in CI workflows. CI runs `npm run type-check`, `npm run build`, and `npm run test` as independent steps. This ensures:
+Type checking runs as a separate script for local development and as an explicit
+step in CI workflows. CI runs `npm run type-check`, `npm run build`, and
+`npm run test` as independent steps. This ensures:
 
 - Fast feedback during development (`npm run type-check`)
 - Clear visibility: Type errors appear as a distinct CI failure
@@ -261,7 +273,8 @@ git checkout HEAD~1 -- src/path/to/file.ts tests/path/to/file.test.ts
 
 ### Full Rollback
 
-A pre-migration branch (`pre-typescript-migration`) will be created before starting. To fully rollback:
+A pre-migration branch (`pre-typescript-migration`) will be created before
+starting. To fully rollback:
 
 ```bash
 git checkout pre-typescript-migration
@@ -285,7 +298,9 @@ After any rollback:
 
 ## Migration Tracking
 
-The implementation plan at `docs/superpowers/plans/2026-10-08-typescript-migration.md` tracks the migration and contains:
+The implementation plan at
+`docs/superpowers/plans/2026-10-08-typescript-migration.md` tracks the migration
+and contains:
 
 - Phase-by-phase checklist of all files to migrate
 - Current status of each file
@@ -350,9 +365,11 @@ npx tsc --noEmit
 
 ## Open Questions
 
-1. ~~Should we add a `npm run type-check` script to package.json?~~ **Decided: Yes, added as separate script integrated into CI**
+1. ~~Should we add a `npm run type-check` script to package.json?~~ **Decided:
+   Yes, added as separate script integrated into CI**
 2. Do we need to update any GitHub Actions workflows for TypeScript?
-3. ~~Should we add type checking to the CI pipeline?~~ **Decided: Yes, integrated into CI via the type-check script**
+3. ~~Should we add type checking to the CI pipeline?~~ **Decided: Yes,
+   integrated into CI via the type-check script**
 
 ---
 

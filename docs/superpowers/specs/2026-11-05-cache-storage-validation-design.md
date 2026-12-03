@@ -4,8 +4,8 @@
 
 **Status:** accepted
 
-**Revision:** 2026-11-05, the cached title payload is rebuilt with the API parser
-pattern instead of being validated in place and cast at hydration time. A
+**Revision:** 2026-11-05, the cached title payload is rebuilt with the API
+parser pattern instead of being validated in place and cast at hydration time. A
 second revision makes the cache read log the parser failure before deleting the
 entry. The cache parser, cache read, and revision 2 approaches below reflect the
 revisions.
@@ -53,8 +53,8 @@ failed.
   fields, wrong-typed fields, and legacy shapes.
 - Log the parser failure that rejected a cache entry, naming the failing field
   or the JSON syntax error.
-- Never throw from the cache read path, including when deleting an invalid
-  entry fails.
+- Never throw from the cache read path, including when deleting an invalid entry
+  fails.
 - Validate every `StorageValue` crossing the WebExtension storage and content
   bootstrap boundaries.
 - Reuse the existing field readers from one core-level parser module.
@@ -112,9 +112,9 @@ failed.
    uses the same shape as the API parsers: read the known fields into a fresh
    typed object. The compiler enforces the `TitleData` shape, the hydration
    assertion disappears, and unknown keys are dropped rather than rejected.
-2. **Rebuild the payload but keep the entry's payload as `unknown`.** The
-   parser becomes consistent, but `Title.fromCacheJSON` still asserts the type
-   during hydration, so the second validation boundary remains. Rejected.
+2. **Rebuild the payload but keep the entry's payload as `unknown`.** The parser
+   becomes consistent, but `Title.fromCacheJSON` still asserts the type during
+   hydration, so the second validation boundary remains. Rejected.
 3. **Store a hydrated `Title` on the entry.** This removes lazy hydration, but
    pushes expiry and serialization into one object with no benefit over the
    first approach. Rejected.
@@ -129,8 +129,8 @@ failed.
 2. **Return a discriminated result from the parser.** A result object avoids
    exceptions but adds an exported shape and branching for the only production
    caller. Rejected as more code for the same behavior.
-3. **Inject the logger into the cache entry.** Rejected: a storage parser
-   should not own logging, and it does not know the storage key.
+3. **Inject the logger into the cache entry.** Rejected: a storage parser should
+   not own logging, and it does not know the storage key.
 
 ## Decisions
 
@@ -141,9 +141,10 @@ failed.
 - **Finite numbers.** Tighten `optionalNumber` to reject non-finite numbers as
   well as wrong types. This matches the cache's expiry rule and adds one shared
   test.
-- **Storage guard.** Export `isStorageValue(value: unknown): value is
-StorageValue` from `src/platform/adapter.ts`. A storage value is a string or a
-  boolean; everything else is absent as far as the adapter is concerned.
+- **Storage guard.** Export
+  `isStorageValue(value: unknown): value is StorageValue` from
+  `src/platform/adapter.ts`. A storage value is a string or a boolean;
+  everything else is absent as far as the adapter is concerned.
 - **WebExtension reads.** `storageGet` returns the value only when
   `isStorageValue` accepts it, otherwise `undefined`. `storageGetAll` builds a
   new record containing only valid values.
@@ -160,21 +161,21 @@ StorageValue` from `src/platform/adapter.ts`. A storage value is a string or a
   keeping a stale value. Visual setting keys still trigger `redecorate`.
 - **Cache parser.** `CacheEntry.fromJSON(raw: unknown): CacheEntry` throws
   `ParseError` for a non-string storage value. It calls the local
-  `parseCacheEntry` that uses `assertRecord`, `requiredString`, `optionalString`,
-  and `optionalNumber`, and lets `JSON.parse`'s `SyntaxError` and the parser's
-  `ParseError` propagate. Any other error also propagates.
+  `parseCacheEntry` that uses `assertRecord`, `requiredString`,
+  `optionalString`, and `optionalNumber`, and lets `JSON.parse`'s `SyntaxError`
+  and the parser's `ParseError` propagate. Any other error also propagates.
 - **Cache entry shape.** The parser requires a non-array object. Unknown keys
   are ignored, matching the API parsers. `displayTitle` must be a non-empty
   string, `imdbId` a string or null, `expires` a finite number or null, and
   `data` a present, non-array object.
 - **Payload error label.** `assertRecord` accepts an optional label, and the
-  cache parser passes `data`, so a non-object payload logs `expected an object
-at "data"` rather than an anonymous message. API callers keep the unlabelled
-  message.
+  cache parser passes `data`, so a non-object payload logs
+  `expected an object at "data"` rather than an anonymous message. API callers
+  keep the unlabelled message.
 - **Title payload parser.** A module-level `parseTitleData(raw): TitleData`
   rebuilds a fresh payload from the known keys, using the reader return values
-  so the compiler enforces the `TitleData` shape. Optional string fields must
-  be strings or null; optional numeric fields must be finite numbers or null.
+  so the compiler enforces the `TitleData` shape. Optional string fields must be
+  strings or null; optional numeric fields must be finite numbers or null.
   Unknown keys, including a legacy nested `displayTitle` or `rating` field, are
   dropped. Legacy string ratings still miss. A legacy payload with only unknown
   keys becomes empty `TitleData`; `ApiClientManager` already refuses to serve a
@@ -186,32 +187,30 @@ at "data"` rather than an anonymous message. API callers keep the unlabelled
   `Title` normalization stay unchanged.
 - **Cache read.** `CacheManager.read` treats `undefined` as a plain miss. It
   catches only `ParseError` and `SyntaxError` from the parser, logs the existing
-  `Cache entry corrupt, treating as miss` warning with `{ key, displayTitle,
-error }`, deletes the key best-effort, and returns `undefined`. Any other
-  error propagates. A failed delete is logged at debug level and does not
-  throw.
+  `Cache entry corrupt, treating as miss` warning with
+  `{ key, displayTitle, error }`, deletes the key best-effort, and returns
+  `undefined`. Any other error propagates. A failed delete is logged at debug
+  level and does not throw.
 - **Entry limit.** An entry with no `data` is invalid. Cache hits always have a
-  serialized `Title` payload, including the empty object written for a
-  not-found title.
+  serialized `Title` payload, including the empty object written for a not-found
+  title.
 - **Tests.** Cover truncated JSON, non-object JSON, missing `displayTitle`,
   wrong-typed entry and title fields, the existing legacy null entry, invalid
   storage values, and a failing delete during read. Assert the logged error
   names the failing field or is a `SyntaxError`. Replace the cache test that
   asserts an unknown `rating` field is a miss with one that asserts the payload
   is rebuilt from the known keys. Cover the removed `Title.fromCacheJSON` cases
-  in the cache parser tests. Update cache mock presets and `ApiClientManager` tests
-  that pass `undefined` data to pass empty `TitleData` instead. Replace the two
-  cache tests that currently use a string rating with numeric ratings so they
-  continue to test successful reads; the wrong-type cases cover rejection.
+  in the cache parser tests. Update cache mock presets and `ApiClientManager`
+  tests that pass `undefined` data to pass empty `TitleData` instead. Replace
+  the two cache tests that currently use a string rating with numeric ratings so
+  they continue to test successful reads; the wrong-type cases cover rejection.
 
 ## Verification
 
 - `npm run type-check`, `npm run lint`, `npm run format:check`, and `npm test`
   pass.
-- `npx eslint src/core/cache/cache-entry.ts src/core/cache/cache-manager.ts
-src/platform/webextension.ts src/targets/extension/content.ts --rule
-'{"@typescript-eslint/no-unsafe-type-assertion":"error"}'` reports no
-  findings.
+- `npx eslint src/core/cache/cache-entry.ts src/core/cache/cache-manager.ts src/platform/webextension.ts src/targets/extension/content.ts --rule '{"@typescript-eslint/no-unsafe-type-assertion":"error"}'`
+  reports no findings.
 - `rg "core/api/parse-utils|api/parse-utils" src tests` finds nothing.
 - A corrupt entry read and a failed cleanup both resolve to `undefined` without
   rejecting.

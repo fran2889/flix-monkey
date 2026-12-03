@@ -1,10 +1,16 @@
 # SettingsUI Validation and Saving Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Implement validation and saving functionality in the `SettingsUI` rendering engine.
+**Goal:** Implement validation and saving functionality in the `SettingsUI`
+rendering engine.
 
-**Architecture:** Add `_validate` to perform form validation against `CONFIG_FIELDS` and update the DOM, and `save` to collect values, trigger validation, use the adapter for persistence, and provide user feedback.
+**Architecture:** Add `_validate` to perform form validation against
+`CONFIG_FIELDS` and update the DOM, and `save` to collect values, trigger
+validation, use the adapter for persistence, and provide user feedback.
 
 **Tech Stack:** JavaScript (ES6+), Vitest
 
@@ -129,7 +135,9 @@ it('should not save when validation fails', async () => {
     await saveBtn.click();
 
     expect(adapter.storageSetMany).not.toHaveBeenCalled();
-    expect(container.querySelector('#fm-status').textContent).toBe('Please fix errors before saving.');
+    expect(container.querySelector('#fm-status').textContent).toBe(
+        'Please fix errors before saving.'
+    );
 });
 ```
 

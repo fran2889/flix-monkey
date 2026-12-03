@@ -1,10 +1,16 @@
 # Rating Overlay Click Isolation Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Correct the interaction model of the rating overlay so that RT and MC ratings are non-interactive and do not pass click events to the Netflix UI layer.
+**Goal:** Correct the interaction model of the rating overlay so that RT and MC
+ratings are non-interactive and do not pass click events to the Netflix UI
+layer.
 
-**Architecture:** Modify CSS in `src/core/overlay.js` to isolate click events by applying `pointer-events` selectively.
+**Architecture:** Modify CSS in `src/core/overlay.js` to isolate click events by
+applying `pointer-events` selectively.
 
 **Tech Stack:** JavaScript (ES6+), CSS.
 
@@ -19,7 +25,8 @@
 
 - [x] **Step 1: Modify CSS in `src/core/overlay.js`**
 
-Change the `injectStyles` method to set `pointer-events: none` on the container and update the children's `pointer-events`.
+Change the `injectStyles` method to set `pointer-events: none` on the container
+and update the children's `pointer-events`.
 
 ```javascript
 // src/core/overlay.js (within injectStyles)
@@ -59,7 +66,10 @@ Change the `injectStyles` method to set `pointer-events: none` on the container 
 // ...
 ```
 
-_Self-correction_: The current code sets `pointer-events: none` on the container and `pointer-events: all` on the children. The fix is to remove `pointer-events: all` from the children (specifically RT/MC) and keep `pointer-events: all` ONLY on the IMDb link.
+_Self-correction_: The current code sets `pointer-events: none` on the container
+and `pointer-events: all` on the children. The fix is to remove
+`pointer-events: all` from the children (specifically RT/MC) and keep
+`pointer-events: all` ONLY on the IMDb link.
 
 Revised CSS plan:
 
@@ -81,7 +91,8 @@ Revised CSS plan:
 
 - [x] **Step 2: Update existing UI tests**
 
-Verify that clicking RT/MC ratings in a test environment does not trigger navigation, while clicking the IMDb rating still works.
+Verify that clicking RT/MC ratings in a test environment does not trigger
+navigation, while clicking the IMDb rating still works.
 
 - [x] **Step 3: Run tests to verify they pass**
 

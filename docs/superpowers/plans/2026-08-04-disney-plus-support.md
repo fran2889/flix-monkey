@@ -1,22 +1,40 @@
 # Disney+ Support Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add Disney+ movie and series rating badges, shared fading, and service configuration to all FlixMonkey targets.
+**Goal:** Add Disney+ movie and series rating badges, shared fading, and service
+configuration to all FlixMonkey targets.
 
-**Architecture:** Add a Disney+-specific service and surface manager while leaving the shared application, rating, caching, fade, and SPA-observer pipelines unchanged. Discover Disney+ title links through stable `data-testid` attributes, parse their accessible labels locally, and decorate the parent shelf-card element so the renderer never nests its IMDb link inside a Disney+ link.
+**Architecture:** Add a Disney+-specific service and surface manager while
+leaving the shared application, rating, caching, fade, and SPA-observer
+pipelines unchanged. Discover Disney+ title links through stable `data-testid`
+attributes, parse their accessible labels locally, and decorate the parent
+shelf-card element so the renderer never nests its IMDb link inside a Disney+
+link.
 
-**Tech Stack:** JavaScript ES2022, Rollup, Vitest with jsdom, MSW, ESLint, Prettier, browser extension manifests, and userscript metadata.
+**Tech Stack:** JavaScript ES2022, Rollup, Vitest with jsdom, MSW, ESLint,
+Prettier, browser extension manifests, and userscript metadata.
 
 ## Global Constraints
 
 - Node.js version floor is `>= 24`.
-- Preserve ES modules, async/await conventions, private fields, existing service abstractions, and the GPL-3.0 license header in every changed source and test file.
-- Match only `https://www.disneyplus.com/*` in extension manifests and userscript metadata; locale is represented by the URL path.
-- Add no rating provider, cache behavior, or overlay-rendering behavior specific to Disney+.
-- Decorate only movie and series shelf cards on home, browse, watchlist, search, and collection shelves. Exclude home hero, title-detail, live, scheduled-event, episode, and collection-page surfaces.
+- Preserve ES modules, async/await conventions, private fields, existing service
+  abstractions, and the GPL-3.0 license header in every changed source and test
+  file.
+- Match only `https://www.disneyplus.com/*` in extension manifests and
+  userscript metadata; locale is represented by the URL path.
+- Add no rating provider, cache behavior, or overlay-rendering behavior specific
+  to Disney+.
+- Decorate only movie and series shelf cards on home, browse, watchlist, search,
+  and collection shelves. Exclude home hero, title-detail, live,
+  scheduled-event, episode, and collection-page surfaces.
 - Keep prose ASCII-only, use the Oxford comma, and avoid em dashes.
-- Follow the repository test taxonomy: DOM fixture discovery and injection checks belong in `tests/ui/`; label parsing and service behavior belong in `tests/unit/`.
+- Follow the repository test taxonomy: DOM fixture discovery and injection
+  checks belong in `tests/ui/`; label parsing and service behavior belong in
+  `tests/unit/`.
 
 ---
 
@@ -29,13 +47,20 @@
 
 **Interfaces:**
 
-- Consumes: `SurfaceManager`, `containerFromParent`, and `SurfaceDefinition` from `src/core/surfaces.js`.
-- Produces: `extractDisneyPlusTitle(tile: Element): string | null`, `DISNEY_PLUS_SURFACES`, and `DisneyPlusSurfaceManager`.
-- Behavior contract: accepted cards match `a[data-testid="set-item"][data-item-id][href*="/browse/entity-"]`; their parent is the fadeable, non-toggle overlay container.
+- Consumes: `SurfaceManager`, `containerFromParent`, and `SurfaceDefinition`
+  from `src/core/surfaces.js`.
+- Produces: `extractDisneyPlusTitle(tile: Element): string | null`,
+  `DISNEY_PLUS_SURFACES`, and `DisneyPlusSurfaceManager`.
+- Behavior contract: accepted cards match
+  `a[data-testid="set-item"][data-item-id][href*="/browse/entity-"]`; their
+  parent is the fadeable, non-toggle overlay container.
 
-- [x] **Step 1: Write failing unit tests for Disney+ label parsing and rejected labels**
+- [x] **Step 1: Write failing unit tests for Disney+ label parsing and rejected
+      labels**
 
-    In `tests/unit/core/surfaces.test.js`, import `extractDisneyPlusTitle` and `DisneyPlusSurfaceManager`. Add a `describe('Disney+ surfaces', ...)` block with these exact parsing cases:
+    In `tests/unit/core/surfaces.test.js`, import `extractDisneyPlusTitle` and
+    `DisneyPlusSurfaceManager`. Add a `describe('Disney+ surfaces', ...)` block
+    with these exact parsing cases:
 
     ```js
     it.each([
@@ -43,10 +68,22 @@
             'Subtitles Available Badge Avatar: Fire and Ash Rated 12+ Released 2025. Action and Adventure Select for details on this title.',
             'Avatar: Fire and Ash',
         ],
-        ['Dubbing Available Badge Zootropolis 2 Select for details on this title.', 'Zootropolis 2'],
-        ['The Doomies Disney+ Original Select for details on this title.', 'The Doomies'],
-        ['Adults Hulu Original Series Select for details on this title.', 'Adults'],
-        ['Spider-Man: Homecoming Select for details on this title.', 'Spider-Man: Homecoming'],
+        [
+            'Dubbing Available Badge Zootropolis 2 Select for details on this title.',
+            'Zootropolis 2',
+        ],
+        [
+            'The Doomies Disney+ Original Select for details on this title.',
+            'The Doomies',
+        ],
+        [
+            'Adults Hulu Original Series Select for details on this title.',
+            'Adults',
+        ],
+        [
+            'Spider-Man: Homecoming Select for details on this title.',
+            'Spider-Man: Homecoming',
+        ],
     ])('extracts a Disney+ title from %s', (ariaLabel, expected) => {
         const tile = document.createElement('a');
         tile.setAttribute('aria-label', ariaLabel);
@@ -73,9 +110,17 @@
             </div>
         `;
 
-        const [surface] = new DisneyPlusSurfaceManager(createMockLogger()).discover(document.body);
-        expect(surface).toMatchObject({ title: 'Loki', fadeable: true, showFadeToggle: false });
-        expect(surface.container).toBe(document.querySelector('[data-testid="set-shelf-item"]'));
+        const [surface] = new DisneyPlusSurfaceManager(
+            createMockLogger()
+        ).discover(document.body);
+        expect(surface).toMatchObject({
+            title: 'Loki',
+            fadeable: true,
+            showFadeToggle: false,
+        });
+        expect(surface.container).toBe(
+            document.querySelector('[data-testid="set-shelf-item"]')
+        );
     });
     ```
 
@@ -87,7 +132,8 @@
 
 - [x] **Step 3: Implement the parser, surface definition, and manager**
 
-    In `src/core/surfaces.js`, add the following after the HBO Max surface definitions. Keep the existing Netflix and HBO Max exports unchanged.
+    In `src/core/surfaces.js`, add the following after the HBO Max surface
+    definitions. Keep the existing Netflix and HBO Max exports unchanged.
 
     ```js
     export function extractDisneyPlusTitle(tile) {
@@ -96,21 +142,29 @@
             ?.replace(/[\u2066-\u2069]/g, '')
             .trim();
         const detailsSuffix = 'Select for details on this title.';
-        if (!label || /^(?:LIVE|Upcoming)\b/iu.test(label) || !label.endsWith(detailsSuffix)) return null;
+        if (
+            !label ||
+            /^(?:LIVE|Upcoming)\b/iu.test(label) ||
+            !label.endsWith(detailsSuffix)
+        )
+            return null;
 
         const content = label
             .slice(0, -detailsSuffix.length)
             .replace(/^(?:(?:Subtitles|Dubbing) Available Badge\s+)+/u, '')
             .trim();
         const title = content
-            .split(/\s+(?:Rated\s+\S+|Released\s+\d{4}\b|(?:Disney\+|Hulu) Original(?: Series)?)(?=[.\s]|$)/u)[0]
+            .split(
+                /\s+(?:Rated\s+\S+|Released\s+\d{4}\b|(?:Disney\+|Hulu) Original(?: Series)?)(?=[.\s]|$)/u
+            )[0]
             ?.trim();
         return title || null;
     }
 
     export const DISNEY_PLUS_SURFACES = Object.freeze({
         SHELF_CARD: Object.freeze({
-            titleSelector: 'a[data-testid="set-item"][data-item-id][href*="/browse/entity-"]',
+            titleSelector:
+                'a[data-testid="set-item"][data-item-id][href*="/browse/entity-"]',
             getTitle: extractDisneyPlusTitle,
             getContainer: containerFromParent,
             fadeable: true,
@@ -125,11 +179,14 @@
     }
     ```
 
-    The parent element is intentional: `OverlayRenderer.injectOverlay()` creates an IMDb anchor, and placing it inside Disney+'s title anchor would create invalid nested links.
+    The parent element is intentional: `OverlayRenderer.injectOverlay()` creates
+    an IMDb anchor, and placing it inside Disney+'s title anchor would create
+    invalid nested links.
 
 - [x] **Step 4: Run unit tests and formatting for the changed core files**
 
-    Run: `npx vitest run tests/unit/core/surfaces.test.js && npx prettier --check src/core/surfaces.js tests/unit/core/surfaces.test.js`
+    Run:
+    `npx vitest run tests/unit/core/surfaces.test.js && npx prettier --check src/core/surfaces.js tests/unit/core/surfaces.test.js`
 
     Expected: PASS.
 
@@ -152,13 +209,19 @@
 
 **Interfaces:**
 
-- Consumes: `DisneyPlusSurfaceManager` from `src/core/surfaces.js`, `StreamingService`, `ServiceRegistry`, and `CONFIG_FIELDS`.
-- Produces: `DisneyPlusService` with ID `disneyplus`, domain `disneyplus.com`, and `isEnabled(configManager)` reading `enableDisneyPlus`; configuration field `enableDisneyPlus` defaulting to `true`.
-- Behavior contract: `ServiceRegistry.detect()` returns `DisneyPlusService` for `www.disneyplus.com`, and the Settings UI renders the new checkbox as checked by default.
+- Consumes: `DisneyPlusSurfaceManager` from `src/core/surfaces.js`,
+  `StreamingService`, `ServiceRegistry`, and `CONFIG_FIELDS`.
+- Produces: `DisneyPlusService` with ID `disneyplus`, domain `disneyplus.com`,
+  and `isEnabled(configManager)` reading `enableDisneyPlus`; configuration field
+  `enableDisneyPlus` defaulting to `true`.
+- Behavior contract: `ServiceRegistry.detect()` returns `DisneyPlusService` for
+  `www.disneyplus.com`, and the Settings UI renders the new checkbox as checked
+  by default.
 
 - [x] **Step 1: Write failing registry and settings tests**
 
-    Update `tests/unit/core/services.test.js` to import `DisneyPlusService` and `DisneyPlusSurfaceManager`, then extend existing tables:
+    Update `tests/unit/core/services.test.js` to import `DisneyPlusService` and
+    `DisneyPlusSurfaceManager`, then extend existing tables:
 
     ```js
     ['Disney+', DisneyPlusService, DisneyPlusSurfaceManager, 'enableDisneyPlus'],
@@ -174,7 +237,9 @@
 
     ```js
     it('enables Disney+ by default', () => {
-        expect(CONFIG_FIELDS.find(field => field.key === 'enableDisneyPlus')).toMatchObject({
+        expect(
+            CONFIG_FIELDS.find(field => field.key === 'enableDisneyPlus')
+        ).toMatchObject({
             label: 'Disney+',
             type: 'checkbox',
             default: true,
@@ -183,7 +248,8 @@
     });
     ```
 
-    In `tests/unit/core/ui/settings-ui.test.js`, add a rendering assertion beside the existing Netflix test:
+    In `tests/unit/core/ui/settings-ui.test.js`, add a rendering assertion
+    beside the existing Netflix test:
 
     ```js
     it('should render enableDisneyPlus as a checked checkbox by default', async () => {
@@ -196,13 +262,16 @@
 
 - [x] **Step 2: Run focused tests and verify failure**
 
-    Run: `npx vitest run tests/unit/core/services.test.js tests/unit/core/config-fields.test.js tests/unit/core/ui/settings-ui.test.js`
+    Run:
+    `npx vitest run tests/unit/core/services.test.js tests/unit/core/config-fields.test.js tests/unit/core/ui/settings-ui.test.js`
 
-    Expected: FAIL because `DisneyPlusService` and `enableDisneyPlus` do not exist.
+    Expected: FAIL because `DisneyPlusService` and `enableDisneyPlus` do not
+    exist.
 
 - [x] **Step 3: Implement the service and setting**
 
-    In `src/core/services.js`, add `DisneyPlusSurfaceManager` to the surfaces import, then add this class after `HboMaxService`:
+    In `src/core/services.js`, add `DisneyPlusSurfaceManager` to the surfaces
+    import, then add this class after `HboMaxService`:
 
     ```js
     export class DisneyPlusService extends StreamingService {
@@ -230,7 +299,8 @@
     disneyplus: new DisneyPlusService(),
     ```
 
-    In `src/core/config-fields.js`, insert this checkbox immediately after `enableHboMax` so all service switches stay in the existing `services` row:
+    In `src/core/config-fields.js`, insert this checkbox immediately after
+    `enableHboMax` so all service switches stay in the existing `services` row:
 
     ```js
     {
@@ -245,7 +315,8 @@
 
 - [x] **Step 4: Run focused tests and lint**
 
-    Run: `npx vitest run tests/unit/core/services.test.js tests/unit/core/config-fields.test.js tests/unit/core/ui/settings-ui.test.js && npm run lint -- --quiet`
+    Run:
+    `npx vitest run tests/unit/core/services.test.js tests/unit/core/config-fields.test.js tests/unit/core/ui/settings-ui.test.js && npm run lint -- --quiet`
 
     Expected: PASS.
 
@@ -268,13 +339,18 @@
 
 **Interfaces:**
 
-- Consumes: the `www.disneyplus.com` service host and the extension options `SettingsUI.onSave` callback.
-- Produces: Chrome and Firefox content-script matches and host permissions, a userscript `@match`, and options-page reload coverage for Disney+ tabs.
-- Behavior contract: installed extension and userscript code runs on `https://www.disneyplus.com/*`; saving settings reloads all matching Netflix, HBO Max, and Disney+ tabs.
+- Consumes: the `www.disneyplus.com` service host and the extension options
+  `SettingsUI.onSave` callback.
+- Produces: Chrome and Firefox content-script matches and host permissions, a
+  userscript `@match`, and options-page reload coverage for Disney+ tabs.
+- Behavior contract: installed extension and userscript code runs on
+  `https://www.disneyplus.com/*`; saving settings reloads all matching Netflix,
+  HBO Max, and Disney+ tabs.
 
 - [x] **Step 1: Write the failing options-page reload test**
 
-    In `tests/unit/targets/options.test.js`, replace the HBO Max-only test description and expected query with:
+    In `tests/unit/targets/options.test.js`, replace the HBO Max-only test
+    description and expected query with:
 
     ```js
     it('should wire onSave to reload Netflix, HBO Max, and Disney+ tabs', async () => {
@@ -282,7 +358,11 @@
         await capturedInstance.onSave();
 
         expect(tabsQuerySpy).toHaveBeenCalledWith({
-            url: ['*://*.netflix.com/*', '*://play.hbomax.com/*', '*://www.disneyplus.com/*'],
+            url: [
+                '*://*.netflix.com/*',
+                '*://play.hbomax.com/*',
+                '*://www.disneyplus.com/*',
+            ],
         });
         expect(tabsReloadSpy).toHaveBeenCalledWith(1);
         expect(tabsReloadSpy).toHaveBeenCalledWith(42);
@@ -297,19 +377,22 @@
 
 - [x] **Step 3: Add Disney+ to target matches, permissions, and reload query**
 
-    In both manifest files, add the same host pattern to `host_permissions` and `content_scripts[0].matches`:
+    In both manifest files, add the same host pattern to `host_permissions` and
+    `content_scripts[0].matches`:
 
     ```json
     "https://www.disneyplus.com/*"
     ```
 
-    Keep JSON commas valid and retain all API host permissions. In `src/targets/userscript/metadata.js`, add:
+    Keep JSON commas valid and retain all API host permissions. In
+    `src/targets/userscript/metadata.js`, add:
 
     ```js
     // @match        https://www.disneyplus.com/*
     ```
 
-    In `src/targets/extension/options.js`, change the `browser.tabs.query` URL list to:
+    In `src/targets/extension/options.js`, change the `browser.tabs.query` URL
+    list to:
 
     ```js
     url: ['*://*.netflix.com/*', '*://play.hbomax.com/*', '*://www.disneyplus.com/*'],
@@ -317,7 +400,8 @@
 
 - [x] **Step 4: Verify target tests, formatting, and builds**
 
-    Run: `npx vitest run tests/unit/targets/options.test.js && npm run format:check && npm run build`
+    Run:
+    `npx vitest run tests/unit/targets/options.test.js && npm run format:check && npm run build`
 
     Expected: PASS; all three targets build and package successfully.
 
@@ -337,13 +421,17 @@
 
 **Interfaces:**
 
-- Consumes: `DisneyPlusSurfaceManager`, `DisneyPlusService`, `OverlayRenderer`, and the `data-testid` DOM contract from Disney+ shelf cards.
-- Produces: fixture-backed discovery and injection coverage for supported Disney+ cards, live cards, scheduled cards, and collection-page links.
-- Behavior contract: only eligible movie and series cards are discovered; overlays attach to shelf-card parents and never create nested anchors.
+- Consumes: `DisneyPlusSurfaceManager`, `DisneyPlusService`, `OverlayRenderer`,
+  and the `data-testid` DOM contract from Disney+ shelf cards.
+- Produces: fixture-backed discovery and injection coverage for supported
+  Disney+ cards, live cards, scheduled cards, and collection-page links.
+- Behavior contract: only eligible movie and series cards are discovered;
+  overlays attach to shelf-card parents and never create nested anchors.
 
 - [x] **Step 1: Create the fixture with supported and excluded surfaces**
 
-    Create `tests/fixtures/disneyplus-browse.html` with the GPL-3.0 HTML license header and this body structure:
+    Create `tests/fixtures/disneyplus-browse.html` with the GPL-3.0 HTML license
+    header and this body structure:
 
     ```html
     <main>
@@ -392,14 +480,28 @@
 
 - [x] **Step 2: Write the failing fixture-backed UI test**
 
-    Create `tests/ui/disneyplus-browse.ui.test.js` with the GPL-3.0 JS license header. Follow `tests/ui/hbomax-browse.ui.test.js`: load the fixture with `fs.readFileSync`, initialize `DisneyPlusSurfaceManager` and `OverlayRenderer`, then assert discovery and injection:
+    Create `tests/ui/disneyplus-browse.ui.test.js` with the GPL-3.0 JS license
+    header. Follow `tests/ui/hbomax-browse.ui.test.js`: load the fixture with
+    `fs.readFileSync`, initialize `DisneyPlusSurfaceManager` and
+    `OverlayRenderer`, then assert discovery and injection:
 
     ```js
     it('discovers supported Disney+ cards and injects parent overlays', () => {
         const surfaces = surfaceManager.discover(document.body);
-        expect(surfaces.map(surface => surface.title)).toEqual(['Avatar: Fire and Ash', 'Loki']);
-        expect(surfaces.every(({ container }) => container.matches('[data-testid="set-shelf-item"]'))).toBe(true);
-        expect(surfaces.every(({ fadeable, showFadeToggle }) => fadeable && !showFadeToggle)).toBe(true);
+        expect(surfaces.map(surface => surface.title)).toEqual([
+            'Avatar: Fire and Ash',
+            'Loki',
+        ]);
+        expect(
+            surfaces.every(({ container }) =>
+                container.matches('[data-testid="set-shelf-item"]')
+            )
+        ).toBe(true);
+        expect(
+            surfaces.every(
+                ({ fadeable, showFadeToggle }) => fadeable && !showFadeToggle
+            )
+        ).toBe(true);
 
         surfaces.forEach(({ container }) => {
             overlayRenderer.injectOverlay(container, {
@@ -409,7 +511,11 @@
         });
 
         expect(document.querySelectorAll('.fm-rating-overlay')).toHaveLength(2);
-        expect(document.querySelectorAll('[data-testid="set-shelf-item"] > .fm-rating-overlay')).toHaveLength(2);
+        expect(
+            document.querySelectorAll(
+                '[data-testid="set-shelf-item"] > .fm-rating-overlay'
+            )
+        ).toHaveLength(2);
         expect(document.querySelectorAll('a a')).toHaveLength(0);
     });
     ```
@@ -418,13 +524,17 @@
 
     Run: `npx vitest run tests/ui/disneyplus-browse.ui.test.js`
 
-    Expected: PASS. The parser's failing and passing test cycle is completed in Task 1; this task adds fixture-backed discovery and injection coverage for that implementation.
+    Expected: PASS. The parser's failing and passing test cycle is completed in
+    Task 1; this task adds fixture-backed discovery and injection coverage for
+    that implementation.
 
 - [x] **Step 4: Run UI coverage after completing fixture wiring**
 
-    Run: `npx vitest run tests/ui/disneyplus-browse.ui.test.js tests/ui/hbomax-browse.ui.test.js tests/ui/netflix-browse.ui.test.js`
+    Run:
+    `npx vitest run tests/ui/disneyplus-browse.ui.test.js tests/ui/hbomax-browse.ui.test.js tests/ui/netflix-browse.ui.test.js`
 
-    Expected: PASS, proving that Disney+ support does not regress the existing fixture-backed surfaces.
+    Expected: PASS, proving that Disney+ support does not regress the existing
+    fixture-backed surfaces.
 
 - [x] **Step 5: Commit the UI deliverable**
 
@@ -444,11 +554,14 @@
 **Interfaces:**
 
 - Consumes: the supported-service list: Netflix, HBO Max, and Disney+.
-- Produces: consistent service names in package metadata, store copy, README overview, settings help, troubleshooting, privacy text, and tab-reload documentation.
+- Produces: consistent service names in package metadata, store copy, README
+  overview, settings help, troubleshooting, privacy text, and tab-reload
+  documentation.
 
 - [x] **Step 1: Update product copy to name all three services**
 
-    Make the following exact category of replacements, preserving existing meaning:
+    Make the following exact category of replacements, preserving existing
+    meaning:
 
     ```text
     Netflix and HBO Max
@@ -460,11 +573,17 @@
     Netflix, HBO Max, and Disney+
     ```
 
-    Apply it to `package.json`'s description, the first two service references in `docs/store-description.txt`, and every user-facing Netflix/HBO Max service list in `README.md`, including multi-tab sync, the Enabled Streaming Services default, save behavior, troubleshooting, title lookup explanation, support guidance, and privacy disclosure. Keep the screenshots unchanged because no representative Disney+ screenshot is part of this scope.
+    Apply it to `package.json`'s description, the first two service references
+    in `docs/store-description.txt`, and every user-facing Netflix/HBO Max
+    service list in `README.md`, including multi-tab sync, the Enabled Streaming
+    Services default, save behavior, troubleshooting, title lookup explanation,
+    support guidance, and privacy disclosure. Keep the screenshots unchanged
+    because no representative Disney+ screenshot is part of this scope.
 
 - [x] **Step 2: Check documentation formatting and package JSON**
 
-    Run: `npm run format:check && node -e "JSON.parse(require('fs').readFileSync('package.json', 'utf8')); console.log('package.json valid')"`
+    Run:
+    `npm run format:check && node -e "JSON.parse(require('fs').readFileSync('package.json', 'utf8')); console.log('package.json valid')"`
 
     Expected: PASS and `package.json valid`.
 
@@ -472,13 +591,16 @@
 
     Run: `npm run lint && npm run format:check && npm test && npm run build`
 
-    Expected: all lint, format, unit, UI, build, icon-generation, and packaging steps PASS.
+    Expected: all lint, format, unit, UI, build, icon-generation, and packaging
+    steps PASS.
 
 - [x] **Step 4: Inspect the final change set**
 
     Run: `git status --short && git diff --check && git diff --stat`
 
-    Expected: only the README, store description, and package metadata are uncommitted at this step; `git diff --check` reports no whitespace errors; and the diff stat contains only the intended Disney+ documentation changes.
+    Expected: only the README, store description, and package metadata are
+    uncommitted at this step; `git diff --check` reports no whitespace errors;
+    and the diff stat contains only the intended Disney+ documentation changes.
 
 - [x] **Step 5: Commit the documentation deliverable**
 

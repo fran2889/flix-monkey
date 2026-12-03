@@ -4,9 +4,14 @@ _Date: 2026-06-06_
 
 ## Overview
 
-32 commits addressing all actionable findings from the 2026-06-06 full code review, ordered by category: Correctness Bugs → Security → Architecture → Code Quality → Performance → Test Gaps → Build & DevOps. Each commit pairs a production-code change with its corresponding test update.
+32 commits addressing all actionable findings from the 2026-06-06 full code
+review, ordered by category: Correctness Bugs → Security → Architecture → Code
+Quality → Performance → Test Gaps → Build & DevOps. Each commit pairs a
+production-code change with its corresponding test update.
 
-Skipped: items the review marked "No immediate action needed" (CSP comment, release-please casing verification), and the CI `npm ci` duplication (review calls it correct and safe — speed trade-off only).
+Skipped: items the review marked "No immediate action needed" (CSP comment,
+release-please casing verification), and the CI `npm ci` duplication (review
+calls it correct and safe — speed trade-off only).
 
 ---
 
@@ -16,7 +21,8 @@ Skipped: items the review marked "No immediate action needed" (CSP comment, rele
 
 **Files:** `src/core/title.js`, `tests/unit/core/title.test.js`
 
-`hasRating` uses truthiness (`!!`), which returns `false` for a legitimate score of `0`. Fix:
+`hasRating` uses truthiness (`!!`), which returns `false` for a legitimate score
+of `0`. Fix:
 
 ```js
 get hasRating() {
@@ -26,7 +32,8 @@ get hasRating() {
 
 Tests: add `describe('rating normalization')` covering:
 
-- `rating = 0`, `rtRating = "0%"`, `mcRating = "0/100"` — each must yield `hasRating === true`
+- `rating = 0`, `rtRating = "0%"`, `mcRating = "0/100"` — each must yield
+  `hasRating === true`
 - `'N/A'`, `''`, `null`, `undefined` → `null`
 - Malformed strings like `"8.5/10"` for rtRating, `"abc"` for mcRating → `null`
 - `year` as `"2020–"` (open range) → `parseInt` yields `2020`
@@ -39,15 +46,20 @@ Also covers the Testing HIGH: "Title normalization edge cases are untested."
 
 **Files:** `src/core/app.js`, `tests/unit/core/app.test.js`
 
-`decorateRoot` calls `this.#decorateContainer(...)` with no `await` and no `.catch()`. Errors become silent unhandled rejections. Fix in `decorateRoot`:
+`decorateRoot` calls `this.#decorateContainer(...)` with no `await` and no
+`.catch()`. Errors become silent unhandled rejections. Fix in `decorateRoot`:
 
 ```js
-this.#decorateContainer(container, title, fadeable).catch(err => logger.error('decorateContainer failed', err));
+this.#decorateContainer(container, title, fadeable).catch(err =>
+    logger.error('decorateContainer failed', err)
+);
 ```
 
-Test: spy on `logger.error`, inject a renderer whose `injectOverlay` throws, verify the error is logged and no unhandled rejection occurs.
+Test: spy on `logger.error`, inject a renderer whose `injectOverlay` throws,
+verify the error is logged and no unhandled rejection occurs.
 
-Also covers Testing HIGH: "No test for unhandled-rejection path in decorateRoot."
+Also covers Testing HIGH: "No test for unhandled-rejection path in
+decorateRoot."
 
 ---
 
@@ -55,24 +67,29 @@ Also covers Testing HIGH: "No test for unhandled-rejection path in decorateRoot.
 
 ### Commit 3 — `fix(webextension): guard httpFetch against null background response`
 
-**Files:** `src/platform/webextension.js`, `tests/unit/platform/webextension.test.js`
+**Files:** `src/platform/webextension.js`,
+`tests/unit/platform/webextension.test.js`
 
-After `Promise.race`, `response` can be `undefined` if the background is not ready. `response.error` on line 67 throws a `TypeError`. Fix:
+After `Promise.race`, `response` can be `undefined` if the background is not
+ready. `response.error` on line 67 throws a `TypeError`. Fix:
 
 ```js
 const response = await Promise.race([fetchPromise, timeoutPromise]);
 if (!response) throw new FlixMonkeyError('empty background response');
 ```
 
-Test: mock `browser.runtime.sendMessage` to resolve with `undefined`; verify `FlixMonkeyError` is thrown with the expected message.
+Test: mock `browser.runtime.sendMessage` to resolve with `undefined`; verify
+`FlixMonkeyError` is thrown with the expected message.
 
 ---
 
 ### Commit 4 — `fix(background): validate sender.id in Firefox message listener`
 
-**Files:** `src/targets/firefox/background.js`, `tests/unit/targets/firefox/background.test.js`
+**Files:** `src/targets/firefox/background.js`,
+`tests/unit/targets/firefox/background.test.js`
 
-The listener ignores the `sender` parameter entirely. Any context with access to the extension ID can trigger `handleFetchMessage`. Fix:
+The listener ignores the `sender` parameter entirely. Any context with access to
+the extension ID can trigger `handleFetchMessage`. Fix:
 
 ```js
 browser.runtime.onMessage.addListener(async (msg, sender) => {
@@ -82,7 +99,8 @@ browser.runtime.onMessage.addListener(async (msg, sender) => {
 });
 ```
 
-Test: call the listener with a spoofed `sender.id`; verify `handleFetchMessage` is not called.
+Test: call the listener with a spoofed `sender.id`; verify `handleFetchMessage`
+is not called.
 
 ---
 
@@ -90,9 +108,14 @@ Test: call the listener with a spoofed `sender.id`; verify `handleFetchMessage` 
 
 **Files:** `src/core/ui/modal.js`, `tests/ui/modal.ui.test.js`
 
-`this.overlay.innerHTML` is assigned a hardcoded template literal. No immediate XSS risk today, but the pattern is fragile — any future interpolation would introduce it. Replace with `createElement` calls consistent with the rest of the codebase. The `titleId` (`crypto.randomUUID()`) is set via `setAttribute` on the heading element.
+`this.overlay.innerHTML` is assigned a hardcoded template literal. No immediate
+XSS risk today, but the pattern is fragile — any future interpolation would
+introduce it. Replace with `createElement` calls consistent with the rest of the
+codebase. The `titleId` (`crypto.randomUUID()`) is set via `setAttribute` on the
+heading element.
 
-Tests: existing `modal.ui.test.js` tests cover all modal behaviour; verify no regression after the refactor.
+Tests: existing `modal.ui.test.js` tests cover all modal behaviour; verify no
+regression after the refactor.
 
 ---
 
@@ -100,15 +123,21 @@ Tests: existing `modal.ui.test.js` tests cover all modal behaviour; verify no re
 
 **Files:** `src/core/api-clients.js`, `tests/unit/core/api-clients.test.js`
 
-`XmdbApiClient.search`, `XmdbApiClient.getDetails`, and `OmdbApiClient.getDetails` pass full URLs including API key params to `logger.debug`. Redact before logging:
+`XmdbApiClient.search`, `XmdbApiClient.getDetails`, and
+`OmdbApiClient.getDetails` pass full URLs including API key params to
+`logger.debug`. Redact before logging:
 
 ```js
-logger.debug(`Searching XMDB: ${url.toString().replace(/apiKey=[^&]+/, 'apiKey=*****')}`);
+logger.debug(
+    `Searching XMDB: ${url.toString().replace(/apiKey=[^&]+/, 'apiKey=*****')}`
+);
 ```
 
-Apply same pattern to all three call sites (XMDB search, XMDB details, OMDB details).
+Apply same pattern to all three call sites (XMDB search, XMDB details, OMDB
+details).
 
-Test: spy on `logger.debug`; verify the logged string does not contain the actual key value.
+Test: spy on `logger.debug`; verify the logged string does not contain the
+actual key value.
 
 ---
 
@@ -118,14 +147,17 @@ Test: spy on `logger.debug`; verify the logged string does not contain the actua
 
 **Files:** `src/platform/adapter.js`, `src/core/ui/settings-ui.js`
 
-`SettingsUI.render()` calls `this.adapter.setConfigData?.(settings)` via optional chaining — a duck-typed call on a method not declared in `PlatformAdapter`. Add as a documented no-op to the base class:
+`SettingsUI.render()` calls `this.adapter.setConfigData?.(settings)` via
+optional chaining — a duck-typed call on a method not declared in
+`PlatformAdapter`. Add as a documented no-op to the base class:
 
 ```js
 /** No-op by default; WebExtensionAdapter overrides to pre-load config. */
 setConfigData(_data) {}
 ```
 
-Remove the `?.` in `settings-ui.js` line 35. No new test needed — `adapter.test.js` already exercises the base class.
+Remove the `?.` in `settings-ui.js` line 35. No new test needed —
+`adapter.test.js` already exercises the base class.
 
 ---
 
@@ -133,7 +165,9 @@ Remove the `?.` in `settings-ui.js` line 35. No new test needed — `adapter.tes
 
 **Files:** `src/core/api-manager.js`, `tests/unit/core/api-manager.test.js`
 
-`ApiClientManager.clearCache()` is never called — `FlixMonkeyApp.clearCache()` goes directly to `this.#cache.clear()`. Delete the method and remove any corresponding test for it.
+`ApiClientManager.clearCache()` is never called — `FlixMonkeyApp.clearCache()`
+goes directly to `this.#cache.clear()`. Delete the method and remove any
+corresponding test for it.
 
 ---
 
@@ -143,25 +177,34 @@ Remove the `?.` in `settings-ui.js` line 35. No new test needed — `adapter.tes
 
 Three module-level variables cause problems:
 
-- `_navigationPatched` — shared across all instances, blocks two apps in the same module scope
-- `_originalPushState` / `_originalReplaceState` — captured at import time, before test code can set up mocks
+- `_navigationPatched` — shared across all instances, blocks two apps in the
+  same module scope
+- `_originalPushState` / `_originalReplaceState` — captured at import time,
+  before test code can set up mocks
 
 Fix:
 
-- Move `_navigationPatched` to `#navigationPatched` instance field (default `false`)
+- Move `_navigationPatched` to `#navigationPatched` instance field (default
+  `false`)
 - Remove module-level `_originalPushState` / `_originalReplaceState`
-- Inside `#initNavigationObservers`, capture current `history.pushState` / `history.replaceState` lazily at the time of first patch
-- `_resetStartedForTest()` only resets `_appStarted`; patch restoration happens naturally because test cleanup disconnects the app instance
+- Inside `#initNavigationObservers`, capture current `history.pushState` /
+  `history.replaceState` lazily at the time of first patch
+- `_resetStartedForTest()` only resets `_appStarted`; patch restoration happens
+  naturally because test cleanup disconnects the app instance
 
-Update navigation-observer tests to reflect that reset no longer restores the history methods directly.
+Update navigation-observer tests to reflect that reset no longer restores the
+history methods directly.
 
 ---
 
 ### Commit 10 — `refactor(entry): reuse cache and disabled managers from startApp return value`
 
-**Files:** `src/core/app.js`, `src/targets/userscript/entry.js`, `tests/unit/core/app.test.js`
+**Files:** `src/core/app.js`, `src/targets/userscript/entry.js`,
+`tests/unit/core/app.test.js`
 
-`entry.js` creates a second `ConfigManager`, `CacheManager`, and `DisabledClientsManager` after `startApp` already created its own, both writing to the same storage keys.
+`entry.js` creates a second `ConfigManager`, `CacheManager`, and
+`DisabledClientsManager` after `startApp` already created its own, both writing
+to the same storage keys.
 
 Extend the `startApp` return value:
 
@@ -176,7 +219,8 @@ return {
 };
 ```
 
-In `entry.js`, replace the three re-instantiations with references to `app.cacheManager` and `app.disabledManager`.
+In `entry.js`, replace the three re-instantiations with references to
+`app.cacheManager` and `app.disabledManager`.
 
 Test: verify `startApp` return value includes both manager references.
 
@@ -188,26 +232,34 @@ Test: verify `startApp` return value includes both manager references.
 
 **Files:** `src/core/api-clients.js`, `tests/unit/core/api-clients.test.js`
 
-`if (status >= 400 && status < 500)` silently passes when `status` is `undefined` (network error). Fix:
+`if (status >= 400 && status < 500)` silently passes when `status` is
+`undefined` (network error). Fix:
 
 ```js
-if (Number.isInteger(status) && status >= 400 && status < 500) await this.disable();
+if (Number.isInteger(status) && status >= 400 && status < 500)
+    await this.disable();
 ```
 
-Test: stub `this.#queue.enqueue` to throw an error with no `status` property; verify `disable()` is not called.
+Test: stub `this.#queue.enqueue` to throw an error with no `status` property;
+verify `disable()` is not called.
 
 ---
 
 ### Commit 12 — `refactor(settings-ui): scope element queries to container`
 
-**Files:** `src/core/ui/settings-ui.js`, `tests/unit/core/ui/settings-ui.test.js`
+**Files:** `src/core/ui/settings-ui.js`,
+`tests/unit/core/ui/settings-ui.test.js`
 
-`_validate()` and `save()` use `document.getElementById(...)`. Two simultaneous `SettingsUI` instances would interfere. Fix:
+`_validate()` and `save()` use `document.getElementById(...)`. Two simultaneous
+`SettingsUI` instances would interfere. Fix:
 
 - Store `this.#container = container` at the start of `render()`
-- Replace all `document.getElementById('fm-...')` calls in `_validate()`, `save()`, `clearCache()`, and `resetClients()` with `this.#container.querySelector('#fm-...')`
+- Replace all `document.getElementById('fm-...')` calls in `_validate()`,
+  `save()`, `clearCache()`, and `resetClients()` with
+  `this.#container.querySelector('#fm-...')`
 
-Test: render two `SettingsUI` instances into separate containers; verify save/validate on one does not affect the other.
+Test: render two `SettingsUI` instances into separate containers; verify
+save/validate on one does not affect the other.
 
 ---
 
@@ -215,32 +267,48 @@ Test: render two `SettingsUI` instances into separate containers; verify save/va
 
 **Files:** `src/core/api-manager.js`, `tests/unit/core/api-manager.test.js`
 
-`logger.info` on line 90 fires on every successful rating fetch — the only high-frequency `info` call in the codebase. Demote it to `logger.debug` so it only appears when debug mode is enabled. The three other `info` calls (lines 59, 61, 68) are user-triggered actions (reset clients, clear cache) and remain at `info`. `logger.js` is unchanged.
+`logger.info` on line 90 fires on every successful rating fetch — the only
+high-frequency `info` call in the codebase. Demote it to `logger.debug` so it
+only appears when debug mode is enabled. The three other `info` calls (lines 59,
+61, 68) are user-triggered actions (reset clients, clear cache) and remain at
+`info`. `logger.js` is unchanged.
 
-Test: verify `logger.info` is not called and `logger.debug` is called after a successful `getData()`.
+Test: verify `logger.info` is not called and `logger.debug` is called after a
+successful `getData()`.
 
 ---
 
 ### Commit 14 — `fix(api-clients): replace magic key sentinels with empty-string check`
 
-**Files:** `src/core/api-clients.js`, `src/core/config-fields.js`, `tests/unit/core/api-clients.test.js`
+**Files:** `src/core/api-clients.js`, `src/core/config-fields.js`,
+`tests/unit/core/api-clients.test.js`
 
-`'YOUR_XMDB_API_KEY'` and `'YOUR_OMDB_API_KEY'` serve double duty as UI placeholder text and the runtime "not configured" sentinel. Decouple them:
+`'YOUR_XMDB_API_KEY'` and `'YOUR_OMDB_API_KEY'` serve double duty as UI
+placeholder text and the runtime "not configured" sentinel. Decouple them:
 
-- Change `default` in `config-fields.js` for `xmdbApiKey` and `omdbApiKey` from the placeholder strings to `''`
-- Change sentinel check in `api-clients.js`: `if (!apiKey || apiKey === 'YOUR_XMDB_API_KEY')` → `if (!apiKey)`
+- Change `default` in `config-fields.js` for `xmdbApiKey` and `omdbApiKey` from
+  the placeholder strings to `''`
+- Change sentinel check in `api-clients.js`:
+  `if (!apiKey || apiKey === 'YOUR_XMDB_API_KEY')` → `if (!apiKey)`
 
-Test: verify that an empty-string key causes `search()` to return `null` without making a network request.
+Test: verify that an empty-string key causes `search()` to return `null` without
+making a network request.
 
 ---
 
 ### Commit 15 — `refactor(config-manager): remove duck-typing; constructor always takes a PlatformAdapter`
 
-**Files:** `src/core/config-manager.js`, `tests/unit/core/config-manager.test.js`, `tests/unit/core/api-manager.test.js`, `tests/unit/core/cache.test.js`, `tests/unit/core/overlay.test.js`, `tests/ui/*.ui.test.js`, `tests/integration/config-manager.test.js`, `tests/integration/api-clients.test.js`
+**Files:** `src/core/config-manager.js`,
+`tests/unit/core/config-manager.test.js`, `tests/unit/core/api-manager.test.js`,
+`tests/unit/core/cache.test.js`, `tests/unit/core/overlay.test.js`,
+`tests/ui/*.ui.test.js`, `tests/integration/config-manager.test.js`,
+`tests/integration/api-clients.test.js`
 
 **Depends on commit 26** (mock adapter must support `configGet` override first).
 
-The constructor accepts either a function or an adapter via duck-typing (`typeof source === 'function'`). Replace with a single parameter type — always a `PlatformAdapter`:
+The constructor accepts either a function or an adapter via duck-typing
+(`typeof source === 'function'`). Replace with a single parameter type — always
+a `PlatformAdapter`:
 
 ```js
 constructor(adapter) {
@@ -253,17 +321,26 @@ get(key, fallback) {
 }
 ```
 
-- Delete the `#getter` field and the `typeof` branch entirely; remove the no-arg default
-- The four production call sites (`app.js`, `options.js`, `entry.js` × 2) are unchanged — they already pass an adapter
-- Update the ~40 test call sites from `new ConfigManager()` / `new ConfigManager(getter)` to `new ConfigManager(createMockAdapter())` / `new ConfigManager(createMockAdapter({ configGet: getter }))`
+- Delete the `#getter` field and the `typeof` branch entirely; remove the no-arg
+  default
+- The four production call sites (`app.js`, `options.js`, `entry.js` × 2) are
+  unchanged — they already pass an adapter
+- Update the ~40 test call sites from `new ConfigManager()` /
+  `new ConfigManager(getter)` to `new ConfigManager(createMockAdapter())` /
+  `new ConfigManager(createMockAdapter({ configGet: getter }))`
 
 ---
 
 ### Commit 16 — `refactor(overlay): remove unused displayTitle param from loading overlay`
 
-**Files:** `src/core/overlay.js`, `src/core/app.js`, `tests/unit/core/overlay.test.js`
+**Files:** `src/core/overlay.js`, `src/core/app.js`,
+`tests/unit/core/overlay.test.js`
 
-`#createLoadingOverlay(_displayTitle)` and `injectLoadingOverlay(container, _displayTitle)` accept a parameter that is never used (the loading overlay only shows a spinner). Remove the parameter from both methods and update the call site in `app.js` line 77 to drop the `displayTitle` argument.
+`#createLoadingOverlay(_displayTitle)` and
+`injectLoadingOverlay(container, _displayTitle)` accept a parameter that is
+never used (the loading overlay only shows a spinner). Remove the parameter from
+both methods and update the call site in `app.js` line 77 to drop the
+`displayTitle` argument.
 
 ---
 
@@ -282,7 +359,8 @@ Array.from(m.addedNodes).some(n => n.nodeType === Node.ELEMENT_NODE);
 Replace with:
 
 ```js
-m.addedNodes.length > 0 && Array.from(m.addedNodes).some(n => n.nodeType === Node.ELEMENT_NODE);
+m.addedNodes.length > 0 &&
+    Array.from(m.addedNodes).some(n => n.nodeType === Node.ELEMENT_NODE);
 ```
 
 Actually, use `for...of` to avoid the allocation entirely:
@@ -296,7 +374,8 @@ mutations.some(m => {
 });
 ```
 
-Test: existing mutation observer tests verify the callback still fires on element additions.
+Test: existing mutation observer tests verify the callback still fires on
+element additions.
 
 ---
 
@@ -304,11 +383,20 @@ Test: existing mutation observer tests verify the callback still fires on elemen
 
 **Files:** `src/core/app.js`, `tests/unit/core/app.test.js`
 
-`decorateRoot(document)` triggers a full-document `querySelectorAll` sweep on every debounced mutation. When mutations are known to a specific subtree, searching from the parent of each added node is cheaper.
+`decorateRoot(document)` triggers a full-document `querySelectorAll` sweep on
+every debounced mutation. When mutations are known to a specific subtree,
+searching from the parent of each added node is cheaper.
 
-Collect unique parent elements from `addedNodes` across the mutation batch. If the set is non-empty, call `decorateRoot` once per unique parent; fall back to `decorateRoot(document)` only when no suitable parent is found (e.g. direct `document.body` children). The `debounce` callback receives the collected parents from the last mutation batch — the `#debouncedDecorate` function is updated to accept an optional roots array.
+Collect unique parent elements from `addedNodes` across the mutation batch. If
+the set is non-empty, call `decorateRoot` once per unique parent; fall back to
+`decorateRoot(document)` only when no suitable parent is found (e.g. direct
+`document.body` children). The `debounce` callback receives the collected
+parents from the last mutation batch — the `#debouncedDecorate` function is
+updated to accept an optional roots array.
 
-Test: verify that mutations with known parents call `discover` on the parent element, not `document`; verify fallback to `document` when no parent is available.
+Test: verify that mutations with known parents call `discover` on the parent
+element, not `document`; verify fallback to `document` when no parent is
+available.
 
 ---
 
@@ -316,7 +404,10 @@ Test: verify that mutations with known parents call `discover` on the parent ele
 
 **Files:** `src/core/request-queue.js`, `tests/unit/core/request-queue.test.js`
 
-`#process()` calls `storageGet(this.#globalSyncKey)` on every `while` iteration, even when the computed `wait` is `0` and execution should proceed immediately. Read the timestamp once at the start of `#process()`, then re-read only after a wait:
+`#process()` calls `storageGet(this.#globalSyncKey)` on every `while` iteration,
+even when the computed `wait` is `0` and execution should proceed immediately.
+Read the timestamp once at the start of `#process()`, then re-read only after a
+wait:
 
 ```js
 async #process() {
@@ -337,27 +428,37 @@ async #process() {
 }
 ```
 
-Test: verify `storageGet` is called once per request when no wait is required (spy on `adapter.storageGet`).
+Test: verify `storageGet` is called once per request when no wait is required
+(spy on `adapter.storageGet`).
 
 ---
 
 ### Commit 20 — `perf(app): add safety timeout to #inFlight entries`
 
-**Files:** `src/core/app.js`, `src/core/constants.js`, `tests/unit/core/app.test.js`
+**Files:** `src/core/app.js`, `src/core/constants.js`,
+`tests/unit/core/app.test.js`
 
-If the API call in `#decorateContainer` never settles (adapter timeout did not fire), the `#inFlight` Map entry leaks permanently. Wrap the inner promise with a timeout rejection:
+If the API call in `#decorateContainer` never settles (adapter timeout did not
+fire), the `#inFlight` Map entry leaks permanently. Wrap the inner promise with
+a timeout rejection:
 
 ```js
 const INFLIGHT_TIMEOUT_MS = 30_000;
 promise = Promise.race([
     (async () => await this.#api.getData(displayTitle))(),
-    new Promise((_, reject) => setTimeout(() => reject(new FlixMonkeyError('inflight timeout')), INFLIGHT_TIMEOUT_MS)),
+    new Promise((_, reject) =>
+        setTimeout(
+            () => reject(new FlixMonkeyError('inflight timeout')),
+            INFLIGHT_TIMEOUT_MS
+        )
+    ),
 ]).finally(() => this.#inFlight.delete(dedupKey));
 ```
 
 `INFLIGHT_TIMEOUT_MS` as a named constant in `constants.js`.
 
-Test: use fake timers; advance past `INFLIGHT_TIMEOUT_MS`; verify the Map entry is removed and `logger.error` is called (via the `.catch` added in commit 2).
+Test: use fake timers; advance past `INFLIGHT_TIMEOUT_MS`; verify the Map entry
+is removed and `logger.error` is called (via the `.catch` added in commit 2).
 
 ---
 
@@ -371,7 +472,8 @@ Mock `webextension-polyfill`. Import `content.js`. Verify:
 
 1. `startApp` is called once with a `WebExtensionAdapter`
 2. `browser.storage.onChanged.addListener` is registered
-3. When the listener fires with `overlayCorner` changed, `app.refreshStyles()` is called
+3. When the listener fires with `overlayCorner` changed, `app.refreshStyles()`
+   is called
 4. When the listener fires with a non-corner key, `refreshStyles` is not called
 
 ---
@@ -391,7 +493,8 @@ Mock `webextension-polyfill`. Import `options.js`. Verify:
 
 **Files:** `tests/integration/api-clients.test.js`
 
-Replace the current `if (!hasCredentials) { it.skip(...) } else { ... }` pattern with Vitest's built-in:
+Replace the current `if (!hasCredentials) { it.skip(...) } else { ... }` pattern
+with Vitest's built-in:
 
 ```js
 it.skipIf(!hasCredentials(credentials))('fetches real data', async () => { ... });
@@ -405,7 +508,9 @@ Or wrap the whole credential-dependent block in `describe.skipIf(...)`.
 
 **Files:** `tests/unit/core/request-queue.test.js`
 
-Add a comment to the `clear()` test explaining why enqueueing two items with a huge interval and then clearing yields count `1` (the first item is dequeued by `#process` before the first `await`, leaving only the second to be cleared).
+Add a comment to the `clear()` test explaining why enqueueing two items with a
+huge interval and then clearing yields count `1` (the first item is dequeued by
+`#process` before the first `await`, leaving only the second to be cleared).
 
 ---
 
@@ -413,7 +518,9 @@ Add a comment to the `clear()` test explaining why enqueueing two items with a h
 
 **Files:** `tests/unit/core/surfaces.test.js`
 
-For each of the three surfaces (jawBone, previewModal, titleCard) add parameterised tests exercising each alternate selector listed in `surfaces.js`. Use `it.each` with fixture HTML that uses the alternate selector class names.
+For each of the three surfaces (jawBone, previewModal, titleCard) add
+parameterised tests exercising each alternate selector listed in `surfaces.js`.
+Use `it.each` with fixture HTML that uses the alternate selector class names.
 
 ---
 
@@ -423,7 +530,10 @@ For each of the three surfaces (jawBone, previewModal, titleCard) add parameteri
 
 **Must land before commit 15.**
 
-Change the plain object returned by `createMockAdapter` to an instance of `MockPlatformAdapter extends PlatformAdapter`. Override all abstract methods with `vi.fn()` stubs. Accept an optional overrides object so tests can supply a custom `configGet`:
+Change the plain object returned by `createMockAdapter` to an instance of
+`MockPlatformAdapter extends PlatformAdapter`. Override all abstract methods
+with `vi.fn()` stubs. Accept an optional overrides object so tests can supply a
+custom `configGet`:
 
 ```js
 function createMockAdapter(overrides = {}) {
@@ -445,7 +555,9 @@ class MockPlatformAdapter extends PlatformAdapter {
 }
 ```
 
-Tests that currently pass the mock will continue to work; commit 15 then migrates all `new ConfigManager(getter)` call sites to `new ConfigManager(createMockAdapter({ configGet: getter }))`.
+Tests that currently pass the mock will continue to work; commit 15 then
+migrates all `new ConfigManager(getter)` call sites to
+`new ConfigManager(createMockAdapter({ configGet: getter }))`.
 
 ---
 
@@ -455,7 +567,9 @@ Tests that currently pass the mock will continue to work; commit 15 then migrate
 
 **Files:** `rollup.config.js`
 
-Add `sourcemap: 'inline'` to the userscript output config (the `format: 'iife'` block). Firefox and Chrome already have `sourcemap: true`; the userscript uses `'inline'` so no separate `.map` file is distributed.
+Add `sourcemap: 'inline'` to the userscript output config (the `format: 'iife'`
+block). Firefox and Chrome already have `sourcemap: true`; the userscript uses
+`'inline'` so no separate `.map` file is distributed.
 
 ---
 
@@ -470,7 +584,8 @@ The regex `/\/\*\*[\s\S]*?GNU General Public License[\s\S]*?\*\//` is:
 
 Fix:
 
-- Hoist to a module-level `const LICENSE_BLOCK_RE = /^\/\*\*[\s\S]*?GNU General Public License[\s\S]*?\*\//`
+- Hoist to a module-level
+  `const LICENSE_BLOCK_RE = /^\/\*\*[\s\S]*?GNU General Public License[\s\S]*?\*\//`
 - Anchor with `^` to match only blocks at the very start of a file
 - The regex is now allocated once and reused
 
@@ -480,13 +595,15 @@ Fix:
 
 **Files:** `scripts/package.js`
 
-Before zipping each extension target, check that the required files exist and throw a descriptive error if any are missing:
+Before zipping each extension target, check that the required files exist and
+throw a descriptive error if any are missing:
 
 ```js
 const required = ['manifest.json', 'content.js', 'options.html', 'options.js'];
 const bgFile = target === 'firefox' ? 'background.js' : 'service-worker.js';
 [...required, bgFile].forEach(f => {
-    if (!fs.existsSync(path.join(dir, f))) throw new Error(`Missing ${f} in ${dir}`);
+    if (!fs.existsSync(path.join(dir, f)))
+        throw new Error(`Missing ${f} in ${dir}`);
 });
 ```
 
@@ -508,7 +625,8 @@ const bgFile = target === 'firefox' ? 'background.js' : 'service-worker.js';
 engine-strict=true
 ```
 
-Developers on Node < 22 will get an error on `npm install` rather than a silent warning.
+Developers on Node < 22 will get an error on `npm install` rather than a silent
+warning.
 
 ## Summary
 

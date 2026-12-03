@@ -31,8 +31,8 @@ episodes, sport, topical content, menus, and hover-specific surfaces.
 
 ## Architecture
 
-Add `HboMaxService` alongside `NetflixService` in `src/core/services.js`.
-It exposes the `hbomax` ID, the `play.hbomax.com` runtime domain,
+Add `HboMaxService` alongside `NetflixService` in `src/core/services.js`. It
+exposes the `hbomax` ID, the `play.hbomax.com` runtime domain,
 `HboMaxSurfaceManager`, no service-specific overlay constants, and an
 `isEnabled()` implementation backed by `enableHboMax`.
 
@@ -40,10 +40,10 @@ Add `HboMaxSurfaceManager` alongside `NetflixSurfaceManager` in
 `src/core/surfaces.js`. Both continue to inherit from the shared
 `SurfaceManager` and use declarative surface definitions.
 
-Extend a surface definition with an optional `getTitle(element)` callback.
-When present, `SurfaceManager` uses it instead of `titleAttribute`. Existing
-Netflix definitions remain unchanged and continue using attributes. This is a
-small generalization that keeps the service-specific parsing localized.
+Extend a surface definition with an optional `getTitle(element)` callback. When
+present, `SurfaceManager` uses it instead of `titleAttribute`. Existing Netflix
+definitions remain unchanged and continue using attributes. This is a small
+generalization that keeps the service-specific parsing localized.
 
 The HBO Max definition selects:
 
@@ -61,20 +61,20 @@ browse and search cards.
 
 ## Runtime Behavior
 
-Both extension manifests add `https://play.hbomax.com/*` to host permissions
-and content-script matches. Userscript metadata adds the same `@match` pattern.
-The shared content script continues to bootstrap the app; `ServiceRegistry`
-selects HBO Max on that host.
+Both extension manifests add `https://play.hbomax.com/*` to host permissions and
+content-script matches. Userscript metadata adds the same `@match` pattern. The
+shared content script continues to bootstrap the app; `ServiceRegistry` selects
+HBO Max on that host.
 
-Add `enableHboMax` to the existing `services` settings row in
-`CONFIG_FIELDS`, defaulting to `true`. Update the extension options save hook
-to reload matching Netflix and HBO Max tabs. Userscript settings continue to
-reload the current page after saving.
+Add `enableHboMax` to the existing `services` settings row in `CONFIG_FIELDS`,
+defaulting to `true`. Update the extension options save hook to reload matching
+Netflix and HBO Max tabs. Userscript settings continue to reload the current
+page after saving.
 
-The existing mutation observer and navigation patches rediscover tiles after
-HBO Max loads more content or changes its SPA route. The existing cache,
-in-flight request de-duplication, API clients, renderer, fading, and config
-behavior are shared without modification.
+The existing mutation observer and navigation patches rediscover tiles after HBO
+Max loads more content or changes its SPA route. The existing cache, in-flight
+request de-duplication, API clients, renderer, fading, and config behavior are
+shared without modification.
 
 ## Testing
 

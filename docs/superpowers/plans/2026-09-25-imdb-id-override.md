@@ -1,18 +1,26 @@
 /**
 
 - SPDX-FileCopyrightText: 2026 Fran
-- SPDX-License-Identifier: GPL-3.0-only
-  */
+- SPDX-License-Identifier: GPL-3.0-only */
 
 # IMDb ID Override Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add per-title IMDb ID override capability allowing users to correct search mismatches
+**Goal:** Add per-title IMDb ID override capability allowing users to correct
+search mismatches
 
-**Architecture:** New `IdOverrideManager` class for persistent storage of per-title IMDb ID overrides. Modified `BaseApiClient.fetch()` to check override before search and bypass to `getDetails()` when override exists. UI adds ✏️ (edit) and ↻ (refresh) icons on IMDb badge hover with 1-second delay. Override takes precedence over search; once set, can only be updated, not cleared.
+**Architecture:** New `IdOverrideManager` class for persistent storage of
+per-title IMDb ID overrides. Modified `BaseApiClient.fetch()` to check override
+before search and bypass to `getDetails()` when override exists. UI adds ✏️
+(edit) and ↻ (refresh) icons on IMDb badge hover with 1-second delay. Override
+takes precedence over search; once set, can only be updated, not cleared.
 
-**Tech Stack:** JavaScript ES2022, existing FlixMonkey architecture, platform adapter pattern
+**Tech Stack:** JavaScript ES2022, existing FlixMonkey architecture, platform
+adapter pattern
 
 **Spec:** `docs/superpowers/specs/2026-09-25-imdb-id-override-design.md`
 
@@ -20,8 +28,10 @@
 
 ## Global Constraints
 
-- All files must include GPL-3.0 license header matching `LICENSE_HEADER.template`
-- Follow existing code style: ES modules, private fields (`#field`), JSDoc for boundaries only
+- All files must include GPL-3.0 license header matching
+  `LICENSE_HEADER.template`
+- Follow existing code style: ES modules, private fields (`#field`), JSDoc for
+  boundaries only
 - Use existing `slugify()` utility from `src/core/utils.js` for storage keys
 - Match existing badge styling for UI icons (same CSS classes as rating badges)
 - Tests must pass: 90% line and function coverage threshold enforced by Vitest
@@ -31,11 +41,16 @@
 
 ## Review Focus
 
-1. **Override fetch with network failure** - Should show link icon (we have ID, fetch failed) not search icon
-2. **Override fetch with 404** - Should show link icon with "IMDb: No rating" tooltip
+1. **Override fetch with network failure** - Should show link icon (we have ID,
+   fetch failed) not search icon
+2. **Override fetch with 404** - Should show link icon with "IMDb: No rating"
+   tooltip
 3. **Refresh on title without override** - Should use search flow, not error
-4. **URL input with query parameters** - `https://www.imdb.com/title/tt1234567/?ref_=nv_sr_srs` should extract `tt1234567`
-5. **Unicode title slugification** - Titles with non-ASCII chars should store/retrieve correctly via `slugify()`
+4. **URL input with query parameters** -
+   `https://www.imdb.com/title/tt1234567/?ref_=nv_sr_srs` should extract
+   `tt1234567`
+5. **Unicode title slugification** - Titles with non-ASCII chars should
+   store/retrieve correctly via `slugify()`
 
 ---
 
@@ -110,8 +125,8 @@ describe('IdOverrideManager', () => {
 
 - [x] **Step 2: Run test to verify it fails**
 
-Run: `npm test -- --run tests/unit/id-override-manager.test.js`
-Expected: FAIL with "Cannot find module"/"IdOverrideManager is not defined"
+Run: `npm test -- --run tests/unit/id-override-manager.test.js` Expected: FAIL
+with "Cannot find module"/"IdOverrideManager is not defined"
 
 - [x] **Step 3: Write minimal implementation of IdOverrideManager**
 
@@ -176,7 +191,8 @@ export class IdOverrideManager {
 
 - [x] **Step 4: Fix the slugify import**
 
-Check `src/core/utils.js` for `slugify` export. If it's a pure function, import it. If it has dependencies, either:
+Check `src/core/utils.js` for `slugify` export. If it's a pure function, import
+it. If it has dependencies, either:
 
 - Move slugify to a separate utility file
 - Duplicate the slugify logic in this class
@@ -197,8 +213,7 @@ export class IdOverrideManager {
 
 - [x] **Step 5: Run tests to verify they pass**
 
-Run: `npm test -- --run tests/unit/id-override-manager.test.js`
-Expected: PASS
+Run: `npm test -- --run tests/unit/id-override-manager.test.js` Expected: PASS
 
 - [x] **Step 6: Add test for setImdbId**
 
@@ -210,7 +225,10 @@ describe('setImdbId', () => {
         await manager.setImdbId('The Matrix', 'tt0133093');
         const result = await manager.getImdbId('The Matrix');
         assert.equal(result, 'tt0133093');
-        assert.equal(mockAdapter.storageSet.mock.calls[0][0], 'fm-idoverride:the-matrix');
+        assert.equal(
+            mockAdapter.storageSet.mock.calls[0][0],
+            'fm-idoverride:the-matrix'
+        );
         assert.equal(mockAdapter.storageSet.mock.calls[0][1], '"tt0133093"');
     });
 });
@@ -218,8 +236,7 @@ describe('setImdbId', () => {
 
 - [x] **Step 7: Run tests again**
 
-Run: `npm test -- --run tests/unit/id-override-manager.test.js`
-Expected: PASS
+Run: `npm test -- --run tests/unit/id-override-manager.test.js` Expected: PASS
 
 - [x] **Step 8: Add test for special characters in title**
 
@@ -231,14 +248,16 @@ it('handles titles with special characters', async () => {
     const result = await manager.getImdbId('The Matrix: Reloaded!');
     assert.equal(result, 'tt0242653');
     // Verify key uses slugified version
-    assert.equal(mockAdapter.storageSet.mock.calls[0][0], 'fm-idoverride:the-matrix-reloaded');
+    assert.equal(
+        mockAdapter.storageSet.mock.calls[0][0],
+        'fm-idoverride:the-matrix-reloaded'
+    );
 });
 ```
 
 - [x] **Step 9: Run tests and commit**
 
-Run: `npm test -- --run tests/unit/id-override-manager.test.js`
-Expected: PASS
+Run: `npm test -- --run tests/unit/id-override-manager.test.js` Expected: PASS
 
 Commit:
 
@@ -293,7 +312,8 @@ describe('BaseApiClient with override', () => {
 
 - [x] **Step 2: Check current test structure**
 
-Read `tests/unit/api-clients.test.js` to understand existing test patterns and mock structure.
+Read `tests/unit/api-clients.test.js` to understand existing test patterns and
+mock structure.
 
 - [x] **Step 3: Modify BaseApiClient constructor and fetch method**
 
@@ -319,7 +339,15 @@ export class BaseApiClient {
      * @param {import('./logger.js').Logger} [logger]
      * @param {import('./id-override-manager.js').IdOverrideManager} overrideManager  // NEW
      */
-    constructor(queue, source, disabledManager, adapter, config, logger, overrideManager = null) {
+    constructor(
+        queue,
+        source,
+        disabledManager,
+        adapter,
+        config,
+        logger,
+        overrideManager = null
+    ) {
         this.#queue = queue;
         this.#source = source;
         this.#disabledManager = disabledManager;
@@ -332,9 +360,12 @@ export class BaseApiClient {
     async fetch(displayTitle) {
         // NEW: Check for override first
         if (this.#overrideManager) {
-            const overrideId = await this.#overrideManager.getImdbId(displayTitle);
+            const overrideId =
+                await this.#overrideManager.getImdbId(displayTitle);
             if (overrideId) {
-                this.#logger?.debug(`Using override IMDb ID ${overrideId} for "${displayTitle}"`);
+                this.#logger?.debug(
+                    `Using override IMDb ID ${overrideId} for "${displayTitle}"`
+                );
                 const searchTitle = new Title({
                     displayTitle,
                     imdbId: overrideId,
@@ -372,9 +403,19 @@ In `XmdbApiClient`, `OmdbApiClient`, `AgregarrApiClient`:
 
 ```javascript
 export class XmdbApiClient extends BaseApiClient {
-    constructor(disabledManager, adapter, config, logger, overrideManager = null) {
+    constructor(
+        disabledManager,
+        adapter,
+        config,
+        logger,
+        overrideManager = null
+    ) {
         super(
-            new RequestQueue(RATE_LIMITS[ApiSource.XMDB], 'fm_last_req', adapter),
+            new RequestQueue(
+                RATE_LIMITS[ApiSource.XMDB],
+                'fm_last_req',
+                adapter
+            ),
             ApiSource.XMDB,
             disabledManager,
             adapter,
@@ -390,8 +431,8 @@ export class XmdbApiClient extends BaseApiClient {
 
 - [x] **Step 5: Run existing tests to ensure no regressions**
 
-Run: `npm test -- --run tests/unit/api-clients.test.js`
-Expected: PASS (or fix any failures)
+Run: `npm test -- --run tests/unit/api-clients.test.js` Expected: PASS (or fix
+any failures)
 
 - [x] **Step 6: Add proper test for override path**
 
@@ -414,9 +455,13 @@ describe('BaseApiClient fetch with override', () => {
             mockOverrideManager
         );
         // Mock getDetails to return a title
-        client.getDetails = vi
-            .fn()
-            .mockResolvedValue(new Title({ displayTitle: 'Test', imdbId: 'tt0133093', imdbRating: 8.5 }));
+        client.getDetails = vi.fn().mockResolvedValue(
+            new Title({
+                displayTitle: 'Test',
+                imdbId: 'tt0133093',
+                imdbRating: 8.5,
+            })
+        );
 
         const result = await client.fetch('Test');
 
@@ -430,8 +475,7 @@ describe('BaseApiClient fetch with override', () => {
 
 - [x] **Step 7: Run all api-clients tests**
 
-Run: `npm test -- --run tests/unit/api-clients.test.js`
-Expected: PASS
+Run: `npm test -- --run tests/unit/api-clients.test.js` Expected: PASS
 
 - [x] **Step 8: Commit**
 
@@ -472,7 +516,13 @@ export class ApiClientManager {
      * @param {import('./logger.js').Logger} logger
      * @param {import('./id-override-manager.js').IdOverrideManager} overrideManager  // NEW
      */
-    constructor(cache, disabledManager, client, logger, overrideManager = null) {
+    constructor(
+        cache,
+        disabledManager,
+        client,
+        logger,
+        overrideManager = null
+    ) {
         this.#cache = cache;
         this.#client = client;
         this.#disabledManager = disabledManager;
@@ -496,9 +546,14 @@ export class ApiClientManager {
 
 - [x] **Step 2: Update getData to pass overrideManager context if needed**
 
-Actually, looking at the architecture, the overrideManager is already injected into the client via constructor. The ApiClientManager doesn't need to do anything special in getData. The client already has the overrideManager.
+Actually, looking at the architecture, the overrideManager is already injected
+into the client via constructor. The ApiClientManager doesn't need to do
+anything special in getData. The client already has the overrideManager.
 
-So this task might be simpler - we just need to ensure ApiClientManager accepts overrideManager and can pass it to the client if needed. But actually, the client is created externally (in startApp) with overrideManager, so ApiClientManager might not need changes at all.
+So this task might be simpler - we just need to ensure ApiClientManager accepts
+overrideManager and can pass it to the client if needed. But actually, the
+client is created externally (in startApp) with overrideManager, so
+ApiClientManager might not need changes at all.
 
 Let me reconsider. Looking at `app.js`:
 
@@ -507,17 +562,25 @@ const client = createApiClient(configManager, disabledManager, adapter, logger);
 const api = new ApiClientManager(cache, disabledManager, client, logger);
 ```
 
-So the client is created first, then passed to ApiClientManager. The overrideManager needs to be passed to the client at creation time. This means we need to modify `createApiClient` in app.js, not ApiClientManager.
+So the client is created first, then passed to ApiClientManager. The
+overrideManager needs to be passed to the client at creation time. This means we
+need to modify `createApiClient` in app.js, not ApiClientManager.
 
-**Revised Task 3**: Actually, we might not need to modify ApiClientManager at all. The overrideManager is passed to the client at construction time. Let's verify by checking the current flow.
+**Revised Task 3**: Actually, we might not need to modify ApiClientManager at
+all. The overrideManager is passed to the client at construction time. Let's
+verify by checking the current flow.
 
 - [x] **Step 3: Verify if ApiClientManager needs modification**
 
-Read `src/core/api-manager.js` - does it create clients or just use them? If it only uses pre-created clients, then no modification needed here.
+Read `src/core/api-manager.js` - does it create clients or just use them? If it
+only uses pre-created clients, then no modification needed here.
 
-If ApiClientManager creates clients internally, then we need to pass overrideManager to it. But looking at the code, it receives a client in the constructor, so no internal client creation.
+If ApiClientManager creates clients internally, then we need to pass
+overrideManager to it. But looking at the code, it receives a client in the
+constructor, so no internal client creation.
 
-**Conclusion**: ApiClientManager does NOT need modification. The overrideManager is injected into the client at creation time in `startApp()`.
+**Conclusion**: ApiClientManager does NOT need modification. The overrideManager
+is injected into the client at creation time in `startApp()`.
 
 **Delete Task 3** - Not needed.
 
@@ -539,7 +602,13 @@ If ApiClientManager creates clients internally, then we need to pass overrideMan
 In `src/core/app.js`:
 
 ```javascript
-function createApiClient(config, disabledManager, adapter, logger, overrideManager = null) {
+function createApiClient(
+    config,
+    disabledManager,
+    adapter,
+    logger,
+    overrideManager = null
+) {
     const provider = config.get('apiClient').trim().toLowerCase();
     const clientMap = {
         [ApiSource.AGREGARR]: AgregarrApiClient,
@@ -547,7 +616,13 @@ function createApiClient(config, disabledManager, adapter, logger, overrideManag
         [ApiSource.OMDB]: OmdbApiClient,
     };
     const ClientClass = clientMap[provider] ?? AgregarrApiClient;
-    return new ClientClass(disabledManager, adapter, config, logger, overrideManager);
+    return new ClientClass(
+        disabledManager,
+        adapter,
+        config,
+        logger,
+        overrideManager
+    );
 }
 ```
 
@@ -568,12 +643,29 @@ export function startApp(adapter) {
     const cache = new CacheManager(adapter, configManager, logger);
     const disabledManager = new DisabledClientsManager(adapter);
     const overrideManager = new IdOverrideManager(adapter); // NEW
-    const client = createApiClient(configManager, disabledManager, adapter, logger, overrideManager); // MODIFIED
+    const client = createApiClient(
+        configManager,
+        disabledManager,
+        adapter,
+        logger,
+        overrideManager
+    ); // MODIFIED
     const api = new ApiClientManager(cache, disabledManager, client, logger);
     const surfaces = new currentService.SurfaceManager(logger);
-    const renderer = new OverlayRenderer(configManager, currentService.constants);
+    const renderer = new OverlayRenderer(
+        configManager,
+        currentService.constants
+    );
     const fadeManager = new FadeManager(adapter);
-    const app = new FlixMonkeyApp(cache, api, renderer, surfaces, fadeManager, configManager, logger);
+    const app = new FlixMonkeyApp(
+        cache,
+        api,
+        renderer,
+        surfaces,
+        fadeManager,
+        configManager,
+        logger
+    );
     app.init();
     return app;
 }
@@ -581,8 +673,7 @@ export function startApp(adapter) {
 
 - [x] **Step 3: Run tests to ensure no regressions**
 
-Run: `npm test`
-Expected: All existing tests pass (or fix any failures)
+Run: `npm test` Expected: All existing tests pass (or fix any failures)
 
 - [x] **Step 4: Commit**
 
@@ -649,7 +740,13 @@ export class OverlayRenderer {
      * @param {((displayTitle: string) => void)} [onEditClick]
      * @param {((displayTitle: string) => void)} [onRefreshClick]
      */
-    constructor(config, serviceConstants = {}, overrideManager = null, onEditClick = null, onRefreshClick = null) {
+    constructor(
+        config,
+        serviceConstants = {},
+        overrideManager = null,
+        onEditClick = null,
+        onRefreshClick = null
+    ) {
         this.#config = config;
         this.#serviceConstants = serviceConstants;
         this.#overrideManager = overrideManager;
@@ -657,7 +754,12 @@ export class OverlayRenderer {
         this.#onRefreshClick = onRefreshClick;
     }
 
-    injectOverlay(container, titleObj, fadeToggleState = null, onFadeToggleClick = null) {
+    injectOverlay(
+        container,
+        titleObj,
+        fadeToggleState = null,
+        onFadeToggleClick = null
+    ) {
         container.querySelector(`.${this.#OVERLAY_CLASS}`)?.remove();
         const overlay = createOverlayElement(titleObj, {
             overlayClass: this.#OVERLAY_CLASS,
@@ -734,15 +836,24 @@ export function createOverlayElement(
     appendOptionalRating(container, showMcRating, 'MC', mcRating, 'fm-mc');
 
     imdbLink.title = buildTooltip(titleParts, imdbId, apiTitle, year);
-    appendFadeToggle(container, showFadeToggle, fadeToggleState, onFadeToggleClick);
+    appendFadeToggle(
+        container,
+        showFadeToggle,
+        fadeToggleState,
+        onFadeToggleClick
+    );
 
     // NEW: Add edit and refresh icons with hover timer
     if (onEditClick && displayTitle) {
         const iconContainer = document.createElement('span');
         iconContainer.className = 'fm-overlay-icons';
 
-        const editIcon = createIconBadge('✏️', 'Edit IMDb ID', () => onEditClick(displayTitle));
-        const refreshIcon = createIconBadge('↻', 'Refresh ratings', () => onRefreshClick(displayTitle));
+        const editIcon = createIconBadge('✏️', 'Edit IMDb ID', () =>
+            onEditClick(displayTitle)
+        );
+        const refreshIcon = createIconBadge('↻', 'Refresh ratings', () =>
+            onRefreshClick(displayTitle)
+        );
 
         iconContainer.appendChild(editIcon);
         iconContainer.appendChild(refreshIcon);
@@ -796,7 +907,12 @@ function setupHoverTimer(badgeElement, iconContainer) {
 In `src/core/ui/overlay-styles.js`, add styles for `.fm-icon-badge`:
 
 ```javascript
-function buildOverlayStyles({ overlayClass, corner, top10Selectors, top10Offset }) {
+function buildOverlayStyles({
+    overlayClass,
+    corner,
+    top10Selectors,
+    top10Offset,
+}) {
     // ... existing styles
 
     const iconBadgeStyles = `
@@ -819,8 +935,7 @@ function buildOverlayStyles({ overlayClass, corner, top10Selectors, top10Offset 
 
 - [x] **Step 6: Run tests**
 
-Run: `npm test`
-Expected: All tests pass
+Run: `npm test` Expected: All tests pass
 
 - [x] **Step 7: Commit**
 
@@ -875,7 +990,16 @@ export class FlixMonkeyApp {
      * @param {Logger} logger
      * @param {import('./id-override-manager.js').IdOverrideManager} overrideManager  // NEW
      */
-    constructor(cache, api, renderer, surfaces, fadeManager, config, logger, overrideManager = null) {
+    constructor(
+        cache,
+        api,
+        renderer,
+        surfaces,
+        fadeManager,
+        config,
+        logger,
+        overrideManager = null
+    ) {
         this.#cache = cache;
         this.#api = api;
         this.#renderer = renderer;
@@ -894,7 +1018,9 @@ export class FlixMonkeyApp {
 
         const extracted = this.#extractImdbId(imdbId);
         if (!extracted) {
-            alert('Invalid IMDb ID. Must be tt followed by numbers (e.g., tt0133093)');
+            alert(
+                'Invalid IMDb ID. Must be tt followed by numbers (e.g., tt0133093)'
+            );
             return;
         }
 
@@ -932,23 +1058,46 @@ export class FlixMonkeyApp {
     // NEW: Re-decorate all containers for a specific title
     #redecorateTitle(dedupKey) {
         // Find all containers with this dedupKey
-        const containers = document.querySelectorAll(`[data-fm-key="${dedupKey}"]`);
+        const containers = document.querySelectorAll(
+            `[data-fm-key="${dedupKey}"]`
+        );
         containers.forEach(container => {
             const titleEl = container.querySelector('[aria-label], [alt]');
             if (titleEl) {
-                const title = titleEl.getAttribute('aria-label') || titleEl.getAttribute('alt') || '';
-                this.#decorateContainer(container, title, false, false).catch(err =>
-                    this.#logger.error(`Failed to redecorate "${title}"`, err)
+                const title =
+                    titleEl.getAttribute('aria-label') ||
+                    titleEl.getAttribute('alt') ||
+                    '';
+                this.#decorateContainer(container, title, false, false).catch(
+                    err =>
+                        this.#logger.error(
+                            `Failed to redecorate "${title}"`,
+                            err
+                        )
                 );
             }
         });
     }
 
     // MODIFY: inject overlay to add handlers
-    #renderTitle(container, data, { dedupKey, fadeable, showFadeToggle, fadeOverride }) {
-        if (this.#renderer.hasOverlay(container) || !document.contains(container)) return;
+    #renderTitle(
+        container,
+        data,
+        { dedupKey, fadeable, showFadeToggle, fadeOverride }
+    ) {
+        if (
+            this.#renderer.hasOverlay(container) ||
+            !document.contains(container)
+        )
+            return;
 
-        const shouldFade = fadeable && this.#fadeManager.shouldFade(fadeOverride, data.imdbRating, this.#config);
+        const shouldFade =
+            fadeable &&
+            this.#fadeManager.shouldFade(
+                fadeOverride,
+                data.imdbRating,
+                this.#config
+            );
         this.#renderer.applyFade(container, shouldFade);
         if (fadeable) container.dataset.fmKey = dedupKey;
         const onFadeToggleClick = showFadeToggle
@@ -991,8 +1140,7 @@ const app = new FlixMonkeyApp(
 
 - [x] **Step 3: Run tests**
 
-Run: `npm test`
-Expected: All tests pass
+Run: `npm test` Expected: All tests pass
 
 - [x] **Step 4: Commit**
 
@@ -1039,10 +1187,16 @@ describe('extractImdbId', () => {
         assert.equal(extractImdbId('tt1234567'), 'tt1234567');
     });
     it('extracts from URL', () => {
-        assert.equal(extractImdbId('https://www.imdb.com/title/tt1234567/'), 'tt1234567');
+        assert.equal(
+            extractImdbId('https://www.imdb.com/title/tt1234567/'),
+            'tt1234567'
+        );
     });
     it('extracts from URL with query params', () => {
-        assert.equal(extractImdbId('https://www.imdb.com/title/tt1234567/?ref_=test'), 'tt1234567');
+        assert.equal(
+            extractImdbId('https://www.imdb.com/title/tt1234567/?ref_=test'),
+            'tt1234567'
+        );
     });
     it('returns null for invalid input', () => {
         assert.isNull(extractImdbId('1234567'));
@@ -1054,8 +1208,7 @@ describe('extractImdbId', () => {
 
 - [x] **Step 4: Run all tests**
 
-Run: `npm test`
-Expected: All tests pass with 90%+ coverage
+Run: `npm test` Expected: All tests pass with 90%+ coverage
 
 - [x] **Step 5: Commit**
 
@@ -1070,13 +1223,12 @@ git commit -m "test: add tests for IMDb ID override functionality"
 
 - [x] **Step 1: Build all targets**
 
-Run: `npm run build`
-Expected: All three targets (userscript, firefox, chrome) build successfully
+Run: `npm run build` Expected: All three targets (userscript, firefox, chrome)
+build successfully
 
 - [x] **Step 2: Run full test suite**
 
-Run: `npm test`
-Expected: All tests pass
+Run: `npm test` Expected: All tests pass
 
 - [x] **Step 3: Manual verification (optional)**
 - Load extension/userscript on Netflix page
@@ -1118,8 +1270,10 @@ git commit -m "feat: complete IMDb ID override feature implementation"
 ### 3. Type Consistency
 
 - `IdOverrideManager` used consistently across all tasks
-- Method signatures match: `getImdbId(displayTitle)`, `setImdbId(displayTitle, imdbId)`
-- Handler signatures consistent: `onEditClick(displayTitle)`, `onRefreshClick(displayTitle)`
+- Method signatures match: `getImdbId(displayTitle)`,
+  `setImdbId(displayTitle, imdbId)`
+- Handler signatures consistent: `onEditClick(displayTitle)`,
+  `onRefreshClick(displayTitle)`
 
 ### 4. Review Focus
 
@@ -1133,13 +1287,21 @@ All five input classes/failure modes from Review Focus section are covered:
 
 ---
 
-**Plan complete and saved to `docs/superpowers/plans/2026-09-25-imdb-id-override.md`.**
+**Plan complete and saved to
+`docs/superpowers/plans/2026-09-25-imdb-id-override.md`.**
 
 Please review the plan. Which execution approach would you prefer?
 
-- **Subagent-driven** - A fresh subagent implements each task and a fresh reviewer checks it before the next one starts, then a whole-branch review at the end. Most thorough; costs a fresh context per task and per review.
-- **Native** - I implement every task myself in this session, the way this harness runs work, then one fresh reviewer on the most capable model checks the whole branch. Cheapest and fastest; no independent review until the end.
+- **Subagent-driven** - A fresh subagent implements each task and a fresh
+  reviewer checks it before the next one starts, then a whole-branch review at
+  the end. Most thorough; costs a fresh context per task and per review.
+- **Native** - I implement every task myself in this session, the way this
+  harness runs work, then one fresh reviewer on the most capable model checks
+  the whole branch. Cheapest and fastest; no independent review until the end.
 
-**For this plan I recommend Native**, because the tasks are tightly coupled (each modifies code the next depends on) and a shipped mistake would affect the core rating fetch flow. The plan is detailed enough to guide sequential implementation in a single session.
+**For this plan I recommend Native**, because the tasks are tightly coupled
+(each modifies code the next depends on) and a shipped mistake would affect the
+core rating fetch flow. The plan is detailed enough to guide sequential
+implementation in a single session.
 
 Does the plan capture what you want, and which approach should we use?

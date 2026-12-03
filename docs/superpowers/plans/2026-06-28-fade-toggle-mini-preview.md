@@ -1,25 +1,38 @@
 # Fade Toggle Mini Preview Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add a per-title fade override toggle (always / never / auto) to the mini-modal hover overlay, gated by a new `enableFadeToggle` config checkbox.
+**Goal:** Add a per-title fade override toggle (always / never / auto) to the
+mini-modal hover overlay, gated by a new `enableFadeToggle` config checkbox.
 
-**Architecture:** A new `FadeManager` class owns override storage (adapter keys `fm-fade:<dedupKey>`) and the fade decision; `FlixMonkeyApp` reads the override, stamps fadeable card containers with `data-fm-key`, and wires the click handler that cycles state and updates sibling cards in real time; `OverlayRenderer` renders the toggle badge and a simplified `applyFade(container, bool)`.
+**Architecture:** A new `FadeManager` class owns override storage (adapter keys
+`fm-fade:<dedupKey>`) and the fade decision; `FlixMonkeyApp` reads the override,
+stamps fadeable card containers with `data-fm-key`, and wires the click handler
+that cycles state and updates sibling cards in real time; `OverlayRenderer`
+renders the toggle badge and a simplified `applyFade(container, bool)`.
 
 **Tech Stack:** Vanilla JS ES modules, Vitest, JSDOM.
 
 ## Global Constraints
 
-- All new JS files must carry the GPL-3.0 copyright header matching the format in every existing file.
+- All new JS files must carry the GPL-3.0 copyright header matching the format
+  in every existing file.
 - No new npm dependencies.
 - All tests pass: `npm test` (runs `tests/unit` and `tests/ui`).
-- Commit after every task using conventional commit format: `feat(scope): description` or `refactor(scope): description`.
+- Commit after every task using conventional commit format:
+  `feat(scope): description` or `refactor(scope): description`.
 - Private class fields use `#` syntax (see existing codebase pattern).
 - `enableFadeToggle` default is `true`.
 - State cycle: `null (auto) → 'always' → 'never' → null`.
-- Storage key format: `fm-fade:<dedupKey>` — stored as `'always'` | `'never'`; absent key = auto.
-- DOM state attribute on toggle badge: `'auto'` | `'always'` | `'never'` (string; `null` maps to `'auto'`).
-- Emojis: `⭐` for auto, `👁️` for both always and never (always gets `fm-fade-toggle--faded` CSS class).
+- Storage key format: `fm-fade:<dedupKey>` — stored as `'always'` | `'never'`;
+  absent key = auto.
+- DOM state attribute on toggle badge: `'auto'` | `'always'` | `'never'`
+  (string; `null` maps to `'auto'`).
+- Emojis: `⭐` for auto, `👁️` for both always and never (always gets
+  `fm-fade-toggle--faded` CSS class).
 - CSS class prefix: `fm-fade-toggle` (not bare `fm-toggle`).
 
 ---
@@ -53,7 +66,8 @@
 **Interfaces:**
 
 - Produces:
-    - `new FadeManager(adapter)` — adapter is a `PlatformAdapter` with `storageGet`, `storageSet`, `storageDelete`
+    - `new FadeManager(adapter)` — adapter is a `PlatformAdapter` with
+      `storageGet`, `storageSet`, `storageDelete`
     - `async getOverride(dedupKey: string): Promise<'always' | 'never' | null>`
     - `async setOverride(dedupKey: string, state: 'always' | 'never' | null): Promise<void>`
     - `shouldFade(override: 'always' | 'never' | null, rating: unknown, config: ConfigManager): boolean`
@@ -90,7 +104,8 @@ function makeConfig(enableFadeUnderRating = false, fadeRatingThreshold = 6.0) {
     return new ConfigManager(
         createMockAdapter({
             configGet: key => {
-                if (key === 'enableFadeUnderRating') return enableFadeUnderRating;
+                if (key === 'enableFadeUnderRating')
+                    return enableFadeUnderRating;
                 if (key === 'fadeRatingThreshold') return fadeRatingThreshold;
                 return undefined;
             },
@@ -101,24 +116,38 @@ function makeConfig(enableFadeUnderRating = false, fadeRatingThreshold = 6.0) {
 describe('FadeManager', () => {
     describe('getOverride', () => {
         it('returns null when key is absent', async () => {
-            const adapter = createMockAdapter({ storageGet: vi.fn().mockResolvedValue(null) });
+            const adapter = createMockAdapter({
+                storageGet: vi.fn().mockResolvedValue(null),
+            });
             const fm = new FadeManager(adapter);
             expect(await fm.getOverride('tt1234567')).toBeNull();
-            expect(adapter.storageGet).toHaveBeenCalledWith('fm-fade:tt1234567');
+            expect(adapter.storageGet).toHaveBeenCalledWith(
+                'fm-fade:tt1234567'
+            );
         });
 
         it('returns "always" when stored value is "always"', async () => {
-            const adapter = createMockAdapter({ storageGet: vi.fn().mockResolvedValue('always') });
-            expect(await new FadeManager(adapter).getOverride('k')).toBe('always');
+            const adapter = createMockAdapter({
+                storageGet: vi.fn().mockResolvedValue('always'),
+            });
+            expect(await new FadeManager(adapter).getOverride('k')).toBe(
+                'always'
+            );
         });
 
         it('returns "never" when stored value is "never"', async () => {
-            const adapter = createMockAdapter({ storageGet: vi.fn().mockResolvedValue('never') });
-            expect(await new FadeManager(adapter).getOverride('k')).toBe('never');
+            const adapter = createMockAdapter({
+                storageGet: vi.fn().mockResolvedValue('never'),
+            });
+            expect(await new FadeManager(adapter).getOverride('k')).toBe(
+                'never'
+            );
         });
 
         it('returns null for an unknown stored value', async () => {
-            const adapter = createMockAdapter({ storageGet: vi.fn().mockResolvedValue('bad-value') });
+            const adapter = createMockAdapter({
+                storageGet: vi.fn().mockResolvedValue('bad-value'),
+            });
             expect(await new FadeManager(adapter).getOverride('k')).toBeNull();
         });
     });
@@ -127,13 +156,19 @@ describe('FadeManager', () => {
         it('writes "always" to storage', async () => {
             const adapter = createMockAdapter();
             await new FadeManager(adapter).setOverride('tt1', 'always');
-            expect(adapter.storageSet).toHaveBeenCalledWith('fm-fade:tt1', 'always');
+            expect(adapter.storageSet).toHaveBeenCalledWith(
+                'fm-fade:tt1',
+                'always'
+            );
         });
 
         it('writes "never" to storage', async () => {
             const adapter = createMockAdapter();
             await new FadeManager(adapter).setOverride('tt1', 'never');
-            expect(adapter.storageSet).toHaveBeenCalledWith('fm-fade:tt1', 'never');
+            expect(adapter.storageSet).toHaveBeenCalledWith(
+                'fm-fade:tt1',
+                'never'
+            );
         });
 
         it('deletes key when state is null', async () => {
@@ -146,46 +181,100 @@ describe('FadeManager', () => {
 
     describe('shouldFade', () => {
         it('returns true for "always" override regardless of rating', () => {
-            expect(new FadeManager(createMockAdapter()).shouldFade('always', 9.9, makeConfig(false))).toBe(true);
+            expect(
+                new FadeManager(createMockAdapter()).shouldFade(
+                    'always',
+                    9.9,
+                    makeConfig(false)
+                )
+            ).toBe(true);
         });
 
         it('returns false for "never" override regardless of rating', () => {
-            expect(new FadeManager(createMockAdapter()).shouldFade('never', 1.0, makeConfig(true, 6.0))).toBe(false);
+            expect(
+                new FadeManager(createMockAdapter()).shouldFade(
+                    'never',
+                    1.0,
+                    makeConfig(true, 6.0)
+                )
+            ).toBe(false);
         });
 
         it('returns false for null override when enableFadeUnderRating is false', () => {
-            expect(new FadeManager(createMockAdapter()).shouldFade(null, 4.0, makeConfig(false, 6.0))).toBe(false);
+            expect(
+                new FadeManager(createMockAdapter()).shouldFade(
+                    null,
+                    4.0,
+                    makeConfig(false, 6.0)
+                )
+            ).toBe(false);
         });
 
         it('returns true for null override when rating is below threshold', () => {
-            expect(new FadeManager(createMockAdapter()).shouldFade(null, 5.9, makeConfig(true, 6.0))).toBe(true);
+            expect(
+                new FadeManager(createMockAdapter()).shouldFade(
+                    null,
+                    5.9,
+                    makeConfig(true, 6.0)
+                )
+            ).toBe(true);
         });
 
         it('returns false for null override when rating equals threshold', () => {
-            expect(new FadeManager(createMockAdapter()).shouldFade(null, 6.0, makeConfig(true, 6.0))).toBe(false);
+            expect(
+                new FadeManager(createMockAdapter()).shouldFade(
+                    null,
+                    6.0,
+                    makeConfig(true, 6.0)
+                )
+            ).toBe(false);
         });
 
         it('returns false for null override when rating is above threshold', () => {
-            expect(new FadeManager(createMockAdapter()).shouldFade(null, 7.5, makeConfig(true, 6.0))).toBe(false);
+            expect(
+                new FadeManager(createMockAdapter()).shouldFade(
+                    null,
+                    7.5,
+                    makeConfig(true, 6.0)
+                )
+            ).toBe(false);
         });
 
         it('returns false for null override when rating is not a number', () => {
-            expect(new FadeManager(createMockAdapter()).shouldFade(null, null, makeConfig(true, 6.0))).toBe(false);
-            expect(new FadeManager(createMockAdapter()).shouldFade(null, undefined, makeConfig(true, 6.0))).toBe(false);
+            expect(
+                new FadeManager(createMockAdapter()).shouldFade(
+                    null,
+                    null,
+                    makeConfig(true, 6.0)
+                )
+            ).toBe(false);
+            expect(
+                new FadeManager(createMockAdapter()).shouldFade(
+                    null,
+                    undefined,
+                    makeConfig(true, 6.0)
+                )
+            ).toBe(false);
         });
     });
 
     describe('nextState', () => {
         it('cycles null → "always"', () => {
-            expect(new FadeManager(createMockAdapter()).nextState(null)).toBe('always');
+            expect(new FadeManager(createMockAdapter()).nextState(null)).toBe(
+                'always'
+            );
         });
 
         it('cycles "always" → "never"', () => {
-            expect(new FadeManager(createMockAdapter()).nextState('always')).toBe('never');
+            expect(
+                new FadeManager(createMockAdapter()).nextState('always')
+            ).toBe('never');
         });
 
         it('cycles "never" → null', () => {
-            expect(new FadeManager(createMockAdapter()).nextState('never')).toBeNull();
+            expect(
+                new FadeManager(createMockAdapter()).nextState('never')
+            ).toBeNull();
         });
     });
 });
@@ -230,7 +319,9 @@ export class FadeManager {
     }
 
     async getOverride(dedupKey) {
-        const val = await this.#adapter.storageGet(`${this.#prefix}${dedupKey}`);
+        const val = await this.#adapter.storageGet(
+            `${this.#prefix}${dedupKey}`
+        );
         if (val === 'always' || val === 'never') return val;
         return null;
     }
@@ -248,7 +339,10 @@ export class FadeManager {
         if (override === 'always') return true;
         if (override === 'never') return false;
         if (!config.getBool('enableFadeUnderRating')) return false;
-        return typeof rating === 'number' && rating < config.getFloat('fadeRatingThreshold');
+        return (
+            typeof rating === 'number' &&
+            rating < config.getFloat('fadeRatingThreshold')
+        );
     }
 
     nextState(current) {
@@ -285,11 +379,13 @@ git commit -m "feat(fade-manager): add FadeManager with override storage and fad
 **Interfaces:**
 
 - Consumes: nothing new
-- Produces: `CONFIG_FIELDS` now includes `{ key: 'enableFadeToggle', type: 'checkbox', default: true, row: 'fade-settings' }`
+- Produces: `CONFIG_FIELDS` now includes
+  `{ key: 'enableFadeToggle', type: 'checkbox', default: true, row: 'fade-settings' }`
 
 - [x] **Step 1: Add the field to CONFIG_FIELDS**
 
-In `src/core/config-fields.js`, after the `fadeRatingThreshold` entry (around line 114), insert:
+In `src/core/config-fields.js`, after the `fadeRatingThreshold` entry (around
+line 114), insert:
 
 ```js
     {
@@ -304,7 +400,9 @@ In `src/core/config-fields.js`, after the `fadeRatingThreshold` entry (around li
 
 - [x] **Step 2: Run tests to verify they pass**
 
-The existing `it.each(CONFIG_FIELDS)` test in `tests/unit/core/config-fields.test.js` validates all field structures automatically.
+The existing `it.each(CONFIG_FIELDS)` test in
+`tests/unit/core/config-fields.test.js` validates all field structures
+automatically.
 
 ```bash
 npm run test:unit -- config-fields
@@ -333,11 +431,14 @@ git commit -m "feat(config): add enableFadeToggle checkbox field"
 **Interfaces:**
 
 - Consumes: nothing new
-- Produces: `SurfaceManager.discover()` returns `{ container, title, fadeable, showFadeToggle: boolean }` — `true` only for the mini-modal surface
+- Produces: `SurfaceManager.discover()` returns
+  `{ container, title, fadeable, showFadeToggle: boolean }` — `true` only for
+  the mini-modal surface
 
 - [x] **Step 1: Write failing tests**
 
-In `tests/unit/core/surfaces.test.js`, add inside the `describe('SurfaceManager', ...)` block:
+In `tests/unit/core/surfaces.test.js`, add inside the
+`describe('SurfaceManager', ...)` block:
 
 ```js
 it('should set showFadeToggle to false for title-card surfaces', () => {
@@ -377,7 +478,8 @@ it('should set showFadeToggle to false for the detail-modal surface', () => {
 });
 ```
 
-In `tests/ui/preview-mini.ui.test.js`, add inside the describe block after the existing `fadeable` test:
+In `tests/ui/preview-mini.ui.test.js`, add inside the describe block after the
+existing `fadeable` test:
 
 ```js
 it('should set showFadeToggle to true for the mini-modal surface', () => {
@@ -409,7 +511,8 @@ Expected: new `showFadeToggle` assertions FAIL (property is undefined)
 
 - [x] **Step 3: Update surfaces.js**
 
-In `src/core/surfaces.js`, add `showFadeToggle` to each surface definition and to the `discover()` return:
+In `src/core/surfaces.js`, add `showFadeToggle` to each surface definition and
+to the `discover()` return:
 
 ```js
     #SURFACES = [
@@ -491,19 +594,24 @@ git commit -m "feat(surfaces): add showFadeToggle property to surface definition
 
 - [x] **Step 1: Update applyFade tests and add toggle tests in overlay.test.js**
 
-Replace the existing `describe('Fade', ...)` block (lines ~253–283) in `tests/unit/core/overlay.test.js` with:
+Replace the existing `describe('Fade', ...)` block (lines ~253–283) in
+`tests/unit/core/overlay.test.js` with:
 
 ```js
 describe('Fade', () => {
     it('should add fm-faded class when shouldFade is true', () => {
-        const renderer = new OverlayRenderer(new ConfigManager(createMockAdapter()));
+        const renderer = new OverlayRenderer(
+            new ConfigManager(createMockAdapter())
+        );
         const container = document.createElement('div');
         renderer.applyFade(container, true);
         expect(container.classList.contains('fm-faded')).toBe(true);
     });
 
     it('should remove fm-faded class when shouldFade is false', () => {
-        const renderer = new OverlayRenderer(new ConfigManager(createMockAdapter()));
+        const renderer = new OverlayRenderer(
+            new ConfigManager(createMockAdapter())
+        );
         const container = document.createElement('div');
         container.classList.add('fm-faded');
         renderer.applyFade(container, false);
@@ -519,12 +627,17 @@ describe('Fade toggle', () => {
     function makeConfig(enableFadeToggle) {
         return new ConfigManager(
             createMockAdapter({
-                configGet: key => (key === 'enableFadeToggle' ? enableFadeToggle : undefined),
+                configGet: key =>
+                    key === 'enableFadeToggle' ? enableFadeToggle : undefined,
             })
         );
     }
 
-    const titleObj = { rating: 7.0, imdbUrl: 'https://www.imdb.com/title/tt1/', imdbId: 'tt1' };
+    const titleObj = {
+        rating: 7.0,
+        imdbUrl: 'https://www.imdb.com/title/tt1/',
+        imdbId: 'tt1',
+    };
 
     it('should not render toggle when onFadeToggleClick is absent', () => {
         const renderer = new OverlayRenderer(makeConfig(true));
@@ -583,9 +696,12 @@ describe('Fade toggle', () => {
     });
 
     it('should include fm-fade-toggle CSS in injected styles', () => {
-        const renderer = new OverlayRenderer(new ConfigManager(createMockAdapter()));
+        const renderer = new OverlayRenderer(
+            new ConfigManager(createMockAdapter())
+        );
         renderer.injectStyles();
-        const css = document.head.querySelector('#fm-overlay-styles').textContent;
+        const css =
+            document.head.querySelector('#fm-overlay-styles').textContent;
         expect(css).toContain('.fm-fade-toggle');
         expect(css).toContain('.fm-fade-toggle--faded');
     });
@@ -642,7 +758,8 @@ it('should NOT apply fading for ratings at or above threshold', () => {
 });
 ```
 
-In `tests/ui/preview-mini.ui.test.js`, replace the `applyFade` test (around line 75–81):
+In `tests/ui/preview-mini.ui.test.js`, replace the `applyFade` test (around line
+75–81):
 
 ```js
 it('should not apply fading to the mini-modal container', () => {
@@ -654,7 +771,8 @@ it('should not apply fading to the mini-modal container', () => {
 });
 ```
 
-In `tests/ui/preview-detail.ui.test.js`, replace the `applyFade` test (same structure):
+In `tests/ui/preview-detail.ui.test.js`, replace the `applyFade` test (same
+structure):
 
 ```js
 it('should not apply fading to the detail-modal container', () => {
@@ -672,7 +790,8 @@ it('should not apply fading to the detail-modal container', () => {
 npm test
 ```
 
-Expected: new toggle tests FAIL, old `applyFade` tests in overlay.test.js FAIL (wrong arity)
+Expected: new toggle tests FAIL, old `applyFade` tests in overlay.test.js FAIL
+(wrong arity)
 
 - [x] **Step 4: Implement changes in overlay.js**
 
@@ -684,7 +803,8 @@ Expected: new toggle tests FAIL, old `applyFade` tests in overlay.test.js FAIL (
     }
 ```
 
-**4b — add `#createFadeToggle` private method** (add after `#createSearchRatingElement`):
+**4b — add `#createFadeToggle` private method** (add after
+`#createSearchRatingElement`):
 
 ```js
     #createFadeToggle(state, onClick) {
@@ -701,7 +821,8 @@ Expected: new toggle tests FAIL, old `applyFade` tests in overlay.test.js FAIL (
     }
 ```
 
-**4c — extend `injectOverlay`** (replace the existing method signature and body):
+**4c — extend `injectOverlay`** (replace the existing method signature and
+body):
 
 ```js
     injectOverlay(container, titleObj, fadeToggleState = null, onFadeToggleClick = null) {
@@ -715,7 +836,8 @@ Expected: new toggle tests FAIL, old `applyFade` tests in overlay.test.js FAIL (
     }
 ```
 
-**4d — add CSS to `injectStyles`** — inside the `cssText` template literal, after the existing `.fm-faded` rule block, add:
+**4d — add CSS to `injectStyles`** — inside the `cssText` template literal,
+after the existing `.fm-faded` rule block, add:
 
 ```js
 cssText += `
@@ -751,9 +873,11 @@ git commit -m "feat(overlay): add fade toggle badge and simplify applyFade to bo
 **Interfaces:**
 
 - Consumes:
-    - `FadeManager`: `getOverride(dedupKey)`, `setOverride(dedupKey, state)`, `shouldFade(override, rating, config)`, `nextState(current)`
+    - `FadeManager`: `getOverride(dedupKey)`, `setOverride(dedupKey, state)`,
+      `shouldFade(override, rating, config)`, `nextState(current)`
     - `OverlayRenderer.applyFade(container, bool)` (Task 4)
-    - `OverlayRenderer.injectOverlay(container, titleObj, fadeToggleState, onFadeToggleClick)` (Task 4)
+    - `OverlayRenderer.injectOverlay(container, titleObj, fadeToggleState, onFadeToggleClick)`
+      (Task 4)
     - `SurfaceManager.discover()` returns `showFadeToggle` (Task 3)
 - Produces: `startApp(adapter)` unchanged public API
 
@@ -765,7 +889,9 @@ In `tests/unit/core/app.test.js`, at the top add the FadeManager import:
 import { FadeManager } from '../../../src/core/fade-manager.js';
 ```
 
-Find the existing `'should throw if init() is called twice'` test (line ~297) and update the direct `FlixMonkeyApp` constructor call — it must now receive `fadeManager` and `config` as 5th and 6th args:
+Find the existing `'should throw if init() is called twice'` test (line ~297)
+and update the direct `FlixMonkeyApp` constructor call — it must now receive
+`fadeManager` and `config` as 5th and 6th args:
 
 ```js
 it('should throw if init() is called twice on the same instance', () => {
@@ -780,8 +906,19 @@ it('should throw if init() is called twice on the same instance', () => {
         shouldFade: vi.fn().mockReturnValue(false),
         nextState: vi.fn(),
     };
-    const mockConfig = { getBool: vi.fn().mockReturnValue(false), getFloat: vi.fn().mockReturnValue(6.0) };
-    const app = new FlixMonkeyApp({}, {}, mockRenderer, mockSurfaces, mockFadeManager, mockConfig, createMockLogger());
+    const mockConfig = {
+        getBool: vi.fn().mockReturnValue(false),
+        getFloat: vi.fn().mockReturnValue(6.0),
+    };
+    const app = new FlixMonkeyApp(
+        {},
+        {},
+        mockRenderer,
+        mockSurfaces,
+        mockFadeManager,
+        mockConfig,
+        createMockLogger()
+    );
     app.init();
     expect(() => app.init()).toThrow('FlixMonkeyApp already initialised');
     app.disconnect();
@@ -799,7 +936,11 @@ it('should stamp data-fm-key on fadeable card containers after decoration', asyn
         `;
     const spy = vi
         .spyOn(ApiClientManager.prototype, 'getData')
-        .mockResolvedValue({ rating: 7.0, imdbUrl: 'http://imdb.com', imdbId: 'tt1' });
+        .mockResolvedValue({
+            rating: 7.0,
+            imdbUrl: 'http://imdb.com',
+            imdbId: 'tt1',
+        });
     appRef = startApp(createMockAdapter());
     await vi.waitFor(() => {
         if (spy.mock.calls.length === 0) throw new Error('Not called');
@@ -823,7 +964,11 @@ it('should not stamp data-fm-key on non-fadeable mini-modal containers', async (
         `;
     const spy = vi
         .spyOn(ApiClientManager.prototype, 'getData')
-        .mockResolvedValue({ rating: 5.0, imdbUrl: 'http://imdb.com', imdbId: 'tt2' });
+        .mockResolvedValue({
+            rating: 5.0,
+            imdbUrl: 'http://imdb.com',
+            imdbId: 'tt2',
+        });
     appRef = startApp(createMockAdapter());
     await vi.waitFor(() => {
         if (spy.mock.calls.length === 0) throw new Error('Not called');
@@ -831,7 +976,8 @@ it('should not stamp data-fm-key on non-fadeable mini-modal containers', async (
     await vi.runAllTimersAsync();
     const container = document.querySelector('.previewModal--player_container');
     await vi.waitFor(() => {
-        if (!container.querySelector('.fm-rating-overlay')) throw new Error('Overlay not injected');
+        if (!container.querySelector('.fm-rating-overlay'))
+            throw new Error('Overlay not injected');
     });
     expect(container.dataset.fmKey).toBeUndefined();
     spy.mockRestore();
@@ -857,10 +1003,13 @@ it('should render a fade toggle badge in the mini-modal when enableFadeToggle is
     appRef = startApp(adapter);
     const container = document.querySelector('.previewModal--player_container');
     await vi.waitFor(() => {
-        if (!container.querySelector('.fm-fade-toggle')) throw new Error('Toggle not found');
+        if (!container.querySelector('.fm-fade-toggle'))
+            throw new Error('Toggle not found');
     });
     expect(container.querySelector('.fm-fade-toggle')).not.toBeNull();
-    expect(container.querySelector('.fm-fade-toggle').dataset.state).toBe('auto');
+    expect(container.querySelector('.fm-fade-toggle').dataset.state).toBe(
+        'auto'
+    );
 });
 
 it('should cycle fade toggle state on click and update sibling cards', async () => {
@@ -891,15 +1040,20 @@ it('should cycle fade toggle state on click and update sibling cards', async () 
     appRef = startApp(adapter);
     const modal = document.querySelector('.previewModal--player_container');
     await vi.waitFor(() => {
-        if (!modal.querySelector('.fm-fade-toggle')) throw new Error('Toggle not found');
+        if (!modal.querySelector('.fm-fade-toggle'))
+            throw new Error('Toggle not found');
     });
     const toggle = modal.querySelector('.fm-fade-toggle');
     expect(toggle.dataset.state).toBe('auto');
     toggle.click();
     await vi.waitFor(() => {
-        if (toggle.dataset.state !== 'always') throw new Error('State not updated');
+        if (toggle.dataset.state !== 'always')
+            throw new Error('State not updated');
     });
-    expect(storageSet).toHaveBeenCalledWith(expect.stringContaining('fm-fade:'), 'always');
+    expect(storageSet).toHaveBeenCalledWith(
+        expect.stringContaining('fm-fade:'),
+        'always'
+    );
     const card = document.querySelector('.title-card');
     expect(card.classList.contains('fm-faded')).toBe(true);
 });
@@ -911,7 +1065,8 @@ it('should cycle fade toggle state on click and update sibling cards', async () 
 npm test
 ```
 
-Expected: the updated constructor test FAILS (wrong arg count), new toggle/stamp tests FAIL
+Expected: the updated constructor test FAILS (wrong arg count), new toggle/stamp
+tests FAIL
 
 - [x] **Step 3: Implement changes in app.js**
 
@@ -1002,7 +1157,8 @@ import { FadeManager } from './fade-manager.js';
     }
 ```
 
-**3f — add `#handleFadeToggleClick`** private method (add after `#decorateContainer`):
+**3f — add `#handleFadeToggleClick`** private method (add after
+`#decorateContainer`):
 
 ```js
     async #handleFadeToggleClick(dedupKey, rating, toggleBadgeEl) {
@@ -1020,7 +1176,8 @@ import { FadeManager } from './fade-manager.js';
     }
 ```
 
-**3g — update `startApp`** to construct `FadeManager` and pass it with `configManager`:
+**3g — update `startApp`** to construct `FadeManager` and pass it with
+`configManager`:
 
 ```js
 export function startApp(adapter) {
@@ -1028,12 +1185,25 @@ export function startApp(adapter) {
     const configManager = new ConfigManager(adapter, logger);
     const cache = new CacheManager(adapter, configManager, logger);
     const disabledManager = new DisabledClientsManager(adapter);
-    const client = createApiClient(configManager, disabledManager, adapter, logger);
+    const client = createApiClient(
+        configManager,
+        disabledManager,
+        adapter,
+        logger
+    );
     const api = new ApiClientManager(cache, disabledManager, client, logger);
     const renderer = new OverlayRenderer(configManager);
     const surfaces = new SurfaceManager(logger);
     const fadeManager = new FadeManager(adapter);
-    const app = new FlixMonkeyApp(cache, api, renderer, surfaces, fadeManager, configManager, logger);
+    const app = new FlixMonkeyApp(
+        cache,
+        api,
+        renderer,
+        surfaces,
+        fadeManager,
+        configManager,
+        logger
+    );
     app.init();
     return {
         clearCache: () => app.clearCache(),
@@ -1065,18 +1235,23 @@ git commit -m "feat(app): wire FadeManager and fade toggle into decoration flow"
 
 ## Self-Review Checklist
 
-- [x] FadeManager: `getOverride`, `setOverride`, `shouldFade`, `nextState` — all covered in Task 1
+- [x] FadeManager: `getOverride`, `setOverride`, `shouldFade`, `nextState` — all
+      covered in Task 1
 - [x] `enableFadeToggle` config field — Task 2
 - [x] `showFadeToggle` on surfaces + discover return — Task 3
 - [x] `applyFade(container, bool)` simplification — Task 4
 - [x] `#createFadeToggle` private method + CSS — Task 4
 - [x] `injectOverlay` extended params — Task 4
 - [x] `FlixMonkeyApp` constructor updated — Task 5
-- [x] `#decorateContainer` reads override, stamps `data-fm-key`, wires toggle — Task 5
-- [x] `#handleFadeToggleClick` cycles state, persists, updates badge + sibling cards — Task 5
+- [x] `#decorateContainer` reads override, stamps `data-fm-key`, wires toggle —
+      Task 5
+- [x] `#handleFadeToggleClick` cycles state, persists, updates badge + sibling
+      cards — Task 5
 - [x] `startApp` constructs `FadeManager` — Task 5
 - [x] All broken `applyFade` call sites in tests updated — Task 4
 - [x] Direct `FlixMonkeyApp` constructor call in app.test.js updated — Task 5
 - [x] No placeholders or TBDs
-- [x] State cycle `null → 'always' → 'never' → null` consistent across FadeManager and handler
-- [x] DOM state attribute maps `null → 'auto'` consistently in both `#createFadeToggle` and `#handleFadeToggleClick`
+- [x] State cycle `null → 'always' → 'never' → null` consistent across
+      FadeManager and handler
+- [x] DOM state attribute maps `null → 'auto'` consistently in both
+      `#createFadeToggle` and `#handleFadeToggleClick`

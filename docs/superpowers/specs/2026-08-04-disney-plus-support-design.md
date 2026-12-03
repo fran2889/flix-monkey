@@ -1,5 +1,4 @@
-BlaSec528%
-B# Design Spec: Disney+ Support
+BlaSec528% B# Design Spec: Disney+ Support
 
 **Date:** 2026-08-04
 
@@ -52,10 +51,9 @@ a[data-testid="set-item"][data-item-id][href*="/browse/entity-"]
 The selector limits discovery to title entities and excludes collection-page
 links. The title extractor reads the card's accessible label, removes known
 availability and branding badges, and extracts the title before Disney+'s
-rating, release-year, genre, or "Select for details" metadata. It rejects
-labels marked `LIVE` or `Upcoming`, as well as malformed labels. Returning no
-title causes discovery to skip the card rather than issue an incorrect API
-request.
+rating, release-year, genre, or "Select for details" metadata. It rejects labels
+marked `LIVE` or `Upcoming`, as well as malformed labels. Returning no title
+causes discovery to skip the card rather than issue an incorrect API request.
 
 The parent `[data-testid="set-shelf-item"]` element is the overlay container,
 which keeps the renderer's IMDb link outside Disney+'s title link. It is
@@ -71,9 +69,9 @@ The shared content script continues to bootstrap the app, and `ServiceRegistry`
 selects Disney+ on that host.
 
 Add `enableDisneyPlus` to the existing `services` settings row in
-`CONFIG_FIELDS`, defaulting to `true`. Update the extension options save hook
-to reload matching Netflix, HBO Max, and Disney+ tabs. Userscript settings
-continue to reload the current page after saving.
+`CONFIG_FIELDS`, defaulting to `true`. Update the extension options save hook to
+reload matching Netflix, HBO Max, and Disney+ tabs. Userscript settings continue
+to reload the current page after saving.
 
 The existing mutation observer and navigation patches rediscover cards after
 Disney+ loads rows or changes its SPA route. The existing cache, in-flight
@@ -93,16 +91,15 @@ Add unit coverage for:
   detection.
 - Disney+ title extraction, including accessibility badges and title metadata.
 - Rejection of live, scheduled, collection, and malformed cards.
-- The `enableDisneyPlus` default and options-page reload query covering
-  Disney+.
+- The `enableDisneyPlus` default and options-page reload query covering Disney+.
 
 Run the affected unit and UI suites, then lint, format-check, build all targets,
 and run the full test suite before implementation is considered complete.
 
 ## Documentation
 
-Update the README to list Disney+ as a supported service and adjust
-Netflix-only user-facing wording. Update the package description in
-`package.json` and the store copy in `docs/store-description.txt` to name
-Netflix, HBO Max, and Disney+. Add screenshots only when a representative
-Disney+ capture is available.
+Update the README to list Disney+ as a supported service and adjust Netflix-only
+user-facing wording. Update the package description in `package.json` and the
+store copy in `docs/store-description.txt` to name Netflix, HBO Max, and
+Disney+. Add screenshots only when a representative Disney+ capture is
+available.

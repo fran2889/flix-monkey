@@ -1,10 +1,20 @@
 # Logger DI Refactor Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Eliminate the module-level `logger` singleton and two-phase init; make `Logger` a fully-injected constructor dependency consistent with all other objects in the graph.
+**Goal:** Eliminate the module-level `logger` singleton and two-phase init; make
+`Logger` a fully-injected constructor dependency consistent with all other
+objects in the graph.
 
-**Architecture:** `Logger` takes the platform `adapter` directly (reads `configGet('debug')` live). Each class that currently imports the singleton instead receives a `logger` instance via constructor. The singleton persists in `logger.js` throughout Tasks 2–8 as a bridge; Task 9 removes it and wires `startApp` to create `new Logger(adapter)`. Module-level `_appStarted` / `_resetStartedForTest` are removed in Task 9 alongside the singleton cleanup.
+**Architecture:** `Logger` takes the platform `adapter` directly (reads
+`configGet('debug')` live). Each class that currently imports the singleton
+instead receives a `logger` instance via constructor. The singleton persists in
+`logger.js` throughout Tasks 2–8 as a bridge; Task 9 removes it and wires
+`startApp` to create `new Logger(adapter)`. Module-level `_appStarted` /
+`_resetStartedForTest` are removed in Task 9 alongside the singleton cleanup.
 
 **Tech Stack:** Vanilla ES modules, Vitest, no framework.
 
@@ -89,7 +99,9 @@ import { Logger } from '../../../src/core/logger.js';
 
 describe('core/logger', () => {
     function makeLogger(debugVal = false) {
-        return new Logger({ configGet: key => (key === 'debug' ? debugVal : undefined) });
+        return new Logger({
+            configGet: key => (key === 'debug' ? debugVal : undefined),
+        });
     }
 
     it('should log warn without crashing', () => {
@@ -180,7 +192,8 @@ export class Logger {
 export const logger = new Logger({ configGet: () => false });
 ```
 
-- [x] **Step 4: Remove the dead `logger.setConfig(configManager)` call from `src/core/app.js`**
+- [x] **Step 4: Remove the dead `logger.setConfig(configManager)` call from
+      `src/core/app.js`**
 
 In `startApp`, delete the line:
 
@@ -223,7 +236,9 @@ git commit -m "refactor(logger): constructor takes adapter, removes setConfig an
 
 - [x] **Step 1: Write the failing test**
 
-Add this test to `tests/unit/core/config-manager.test.js` (after existing imports, add `createMockLogger` import; add the test inside the `describe` block):
+Add this test to `tests/unit/core/config-manager.test.js` (after existing
+imports, add `createMockLogger` import; add the test inside the `describe`
+block):
 
 ```js
 import { describe, it, expect, vi } from 'vitest';
@@ -256,7 +271,8 @@ it('should call injected logger.warn when configGet throws', () => {
 npx vitest run tests/unit/core/config-manager.test.js
 ```
 
-Expected: FAIL — `mockLogger.warn` not called (code uses module-level logger, not injected one).
+Expected: FAIL — `mockLogger.warn` not called (code uses module-level logger,
+not injected one).
 
 - [x] **Step 3: Update `src/core/config-manager.js`**
 
@@ -277,9 +293,14 @@ export class ConfigManager {
     get(key, fallback) {
         try {
             const val = this.#adapter.configGet(key);
-            return val !== undefined && val !== null ? val : (fallback ?? CONFIG_DEFAULTS[key]);
+            return val !== undefined && val !== null
+                ? val
+                : (fallback ?? CONFIG_DEFAULTS[key]);
         } catch (err) {
-            this.#logger.warn('ConfigManager.get error, using fallback', { key, err });
+            this.#logger.warn('ConfigManager.get error, using fallback', {
+                key,
+                err,
+            });
             return fallback ?? CONFIG_DEFAULTS[key];
         }
     }
@@ -298,7 +319,8 @@ export class ConfigManager {
 }
 ```
 
-(Remove the `import { logger } from './logger.js'` line — it no longer exists in this file.)
+(Remove the `import { logger } from './logger.js'` line — it no longer exists in
+this file.)
 
 - [x] **Step 4: Update `src/core/app.js` — pass logger to ConfigManager**
 
@@ -316,27 +338,35 @@ const configManager = new ConfigManager(adapter, logger);
 
 (`logger` here is still the bridge singleton imported at the top of app.js.)
 
-- [x] **Step 5: Update all `new ConfigManager(...)` calls in `tests/unit/core/config-manager.test.js`**
+- [x] **Step 5: Update all `new ConfigManager(...)` calls in
+      `tests/unit/core/config-manager.test.js`**
 
-Each existing `new ConfigManager(createMockAdapter(...))` call becomes `new ConfigManager(createMockAdapter(...), createMockLogger())`. There are 7 such calls. Update them all.
+Each existing `new ConfigManager(createMockAdapter(...))` call becomes
+`new ConfigManager(createMockAdapter(...), createMockLogger())`. There are 7
+such calls. Update them all.
 
-- [x] **Step 6: Update `new ConfigManager(...)` calls in `tests/unit/core/api-manager.test.js`**
+- [x] **Step 6: Update `new ConfigManager(...)` calls in
+      `tests/unit/core/api-manager.test.js`**
 
-`const mockConfig = new ConfigManager(createMockAdapter());`
-becomes: `const mockConfig = new ConfigManager(createMockAdapter(), createMockLogger());`
+`const mockConfig = new ConfigManager(createMockAdapter());` becomes:
+`const mockConfig = new ConfigManager(createMockAdapter(), createMockLogger());`
 
-Also add `import { createMockLogger } from '../../mocks/logger.js'` to that file.
+Also add `import { createMockLogger } from '../../mocks/logger.js'` to that
+file.
 
-- [x] **Step 7: Update `new ConfigManager(...)` in `tests/unit/core/cache.test.js`**
+- [x] **Step 7: Update `new ConfigManager(...)` in
+      `tests/unit/core/cache.test.js`**
 
-`config = new ConfigManager(createMockAdapter());`
-becomes: `config = new ConfigManager(createMockAdapter(), createMockLogger());`
+`config = new ConfigManager(createMockAdapter());` becomes:
+`config = new ConfigManager(createMockAdapter(), createMockLogger());`
 
-Also add `import { createMockLogger } from '../../mocks/logger.js'` to that file.
+Also add `import { createMockLogger } from '../../mocks/logger.js'` to that
+file.
 
 - [x] **Step 8: Update `tests/integration/config-manager.test.js`**
 
-This file imports the singleton `logger` and creates `ConfigManager` without logger. Update it:
+This file imports the singleton `logger` and creates `ConfigManager` without
+logger. Update it:
 
 ```js
 import { describe, it, expect, vi } from 'vitest';
@@ -346,9 +376,11 @@ import { createMockAdapter } from '../mocks/adapter.js';
 import { createMockLogger } from '../mocks/logger.js';
 ```
 
-Update all `new ConfigManager(createMockAdapter(...))` calls to pass a mock logger as the second arg.
+Update all `new ConfigManager(createMockAdapter(...))` calls to pass a mock
+logger as the second arg.
 
-Update the error-spy test to use an injected mock logger instead of spying on the singleton:
+Update the error-spy test to use an injected mock logger instead of spying on
+the singleton:
 
 ```js
 it('should handle errors in configGet and fall back', () => {
@@ -405,7 +437,10 @@ git commit -m "refactor(config-manager): inject logger via constructor"
 
 - [x] **Step 1: Write the failing test**
 
-In `tests/unit/core/cache.test.js`, update the existing test "should return null and log a warning when JSON parsing fails in read" to use an injected mock logger instead of spying on the module singleton. Also update `beforeEach` to construct `CacheManager` with a logger.
+In `tests/unit/core/cache.test.js`, update the existing test "should return null
+and log a warning when JSON parsing fails in read" to use an injected mock
+logger instead of spying on the module singleton. Also update `beforeEach` to
+construct `CacheManager` with a logger.
 
 ```js
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -439,9 +474,12 @@ describe('CacheManager', () => {
         adapter.storageGet.mockResolvedValue('invalid-json{');
         const result = await cacheManager.read('Some Title');
         expect(result).toBeNull();
-        expect(mockLogger.warn).toHaveBeenCalledWith('Cache entry corrupt, treating as miss', {
-            key: 'fmc:some_title',
-        });
+        expect(mockLogger.warn).toHaveBeenCalledWith(
+            'Cache entry corrupt, treating as miss',
+            {
+                key: 'fmc:some_title',
+            }
+        );
     });
 });
 ```
@@ -452,7 +490,8 @@ describe('CacheManager', () => {
 npx vitest run tests/unit/core/cache.test.js
 ```
 
-Expected: "should return null and log a warning when JSON parsing fails in read" FAILS — `mockLogger.warn` not called (code still uses module-level logger).
+Expected: "should return null and log a warning when JSON parsing fails in read"
+FAILS — `mockLogger.warn` not called (code still uses module-level logger).
 
 - [x] **Step 3: Update `src/core/cache.js`**
 
@@ -476,7 +515,8 @@ export class CacheManager {
     // ... rest of methods unchanged, but replace all `logger.` with `this.#logger.`
 ```
 
-Replace all uses of `logger.warn(...)` and `logger.debug(...)` in the file body with `this.#logger.warn(...)` and `this.#logger.debug(...)`.
+Replace all uses of `logger.warn(...)` and `logger.debug(...)` in the file body
+with `this.#logger.warn(...)` and `this.#logger.debug(...)`.
 
 Remove the `import { logger } from './logger.js';` line.
 
@@ -521,7 +561,8 @@ git commit -m "refactor(cache): inject logger via constructor"
 
 - [x] **Step 1: Write the failing test**
 
-In `tests/unit/core/surfaces.test.js`, update the fallback test to use an injected mock logger. Change the import and the affected test:
+In `tests/unit/core/surfaces.test.js`, update the fallback test to use an
+injected mock logger. Change the import and the affected test:
 
 ```js
 import { describe, it, expect, vi } from 'vitest';
@@ -544,13 +585,17 @@ it('should fall back to parent element if container selector not found', () => {
     expect(results).toHaveLength(1);
     expect(results[0].title).toBe('Orphan Title');
     expect(results[0].container.className).toBe('not-a-container');
-    expect(mockLogger.debug).toHaveBeenCalledWith('Surface container selector failed, falling back to parentElement', {
-        selector: '.bob-container',
-    });
+    expect(mockLogger.debug).toHaveBeenCalledWith(
+        'Surface container selector failed, falling back to parentElement',
+        {
+            selector: '.bob-container',
+        }
+    );
 });
 ```
 
-Remove `import { logger } from '../../../src/core/logger.js'` from the test file.
+Remove `import { logger } from '../../../src/core/logger.js'` from the test
+file.
 
 - [x] **Step 2: Run to verify the fallback test fails**
 
@@ -583,7 +628,8 @@ Remove `import { logger } from './logger.js';`.
 const surfaces = new SurfaceManager(logger);
 ```
 
-- [x] **Step 5: Update `app.test.js` line 72 — `SurfaceManager` constructed directly in a test**
+- [x] **Step 5: Update `app.test.js` line 72 — `SurfaceManager` constructed
+      directly in a test**
 
 ```js
 import { createMockLogger } from '../../mocks/logger.js';
@@ -623,29 +669,38 @@ git commit -m "refactor(surfaces): inject logger via constructor"
 - Modify: `src/core/api-clients.js`
 - Modify: `tests/unit/core/api-clients.test.js`
 
-(startApp doesn't call client constructors directly yet — that happens in Task 7.)
+(startApp doesn't call client constructors directly yet — that happens in Task
+7.)
 
 - [x] **Step 1: Write the failing test**
 
-In `tests/unit/core/api-clients.test.js`, add `createMockLogger` import and update constructor calls to pass a logger as the final argument:
+In `tests/unit/core/api-clients.test.js`, add `createMockLogger` import and
+update constructor calls to pass a logger as the final argument:
 
 ```js
 import { describe, it, expect, vi } from 'vitest';
-import { XmdbApiClient, OmdbApiClient, ImdbApiDevClient } from '../../../src/core/api-clients.js';
+import {
+    XmdbApiClient,
+    OmdbApiClient,
+    ImdbApiDevClient,
+} from '../../../src/core/api-clients.js';
 import { createMockAdapter } from '../../mocks/adapter.js';
 import { createMockLogger } from '../../mocks/logger.js';
 ```
 
-For every `new XmdbApiClient(mockDisabledManager, mockAdapter, config)` call, add logger as the 4th arg:
+For every `new XmdbApiClient(mockDisabledManager, mockAdapter, config)` call,
+add logger as the 4th arg:
 `new XmdbApiClient(mockDisabledManager, mockAdapter, config, createMockLogger())`
 
-- [x] **Step 2: Run to verify tests still pass (logger is optional until implementation)**
+- [x] **Step 2: Run to verify tests still pass (logger is optional until
+      implementation)**
 
 ```bash
 npx vitest run tests/unit/core/api-clients.test.js
 ```
 
-Expected: tests PASS (extra arg is currently ignored — confirm this). If they fail for another reason, investigate before proceeding.
+Expected: tests PASS (extra arg is currently ignored — confirm this). If they
+fail for another reason, investigate before proceeding.
 
 - [x] **Step 3: Update `src/core/api-clients.js` — add logger to BaseApiClient**
 
@@ -675,7 +730,8 @@ export class BaseApiClient {
     // ... rest of existing getters and methods unchanged
 ```
 
-Replace every `logger.debug(...)`, `logger.warn(...)` in the class body with `this.#logger.debug(...)`, `this.#logger.warn(...)`.
+Replace every `logger.debug(...)`, `logger.warn(...)` in the class body with
+`this.#logger.debug(...)`, `this.#logger.warn(...)`.
 
 Update each concrete client constructor to accept and forward `logger`:
 
@@ -683,7 +739,11 @@ Update each concrete client constructor to accept and forward `logger`:
 export class XmdbApiClient extends BaseApiClient {
     constructor(disabledManager, adapter, config, logger) {
         super(
-            new RequestQueue(RATE_LIMITS[ApiSource.XMDB], 'fm_last_req', adapter),
+            new RequestQueue(
+                RATE_LIMITS[ApiSource.XMDB],
+                'fm_last_req',
+                adapter
+            ),
             ApiSource.XMDB,
             disabledManager,
             adapter,
@@ -760,12 +820,15 @@ git commit -m "refactor(api-clients): inject logger via constructor"
 
 - [x] **Step 1: Write the failing tests**
 
-Replace `tests/unit/core/api-manager.test.js` with the updated version. Key changes:
+Replace `tests/unit/core/api-manager.test.js` with the updated version. Key
+changes:
 
 - Remove `import { logger }`
-- New constructor signature: `new ApiClientManager(cache, disabledManager, client, logger)` — 4 params
+- New constructor signature:
+  `new ApiClientManager(cache, disabledManager, client, logger)` — 4 params
 - Use `mockLogger.debug` spy instead of `vi.spyOn(logger, 'debug')`
-- Remove the "should only initialize the single selected client" test (factory moves to app.js)
+- Remove the "should only initialize the single selected client" test (factory
+  moves to app.js)
 
 ```js
 import { describe, it, expect, vi } from 'vitest';
@@ -776,31 +839,57 @@ import { createMockLogger } from '../../mocks/logger.js';
 
 describe('ApiClientManager', () => {
     it('should return cached data if available', async () => {
-        const mockCache = { read: vi.fn().mockResolvedValue({ apiTitle: 'Cached Movie' }), write: vi.fn() };
-        const manager = new ApiClientManager(mockCache, {}, {}, createMockLogger());
+        const mockCache = {
+            read: vi.fn().mockResolvedValue({ apiTitle: 'Cached Movie' }),
+            write: vi.fn(),
+        };
+        const manager = new ApiClientManager(
+            mockCache,
+            {},
+            {},
+            createMockLogger()
+        );
         const result = await manager.getData('Some Title');
         expect(result.apiTitle).toBe('Cached Movie');
         expect(mockCache.read).toHaveBeenCalled();
     });
 
     it('should fetch and return result from client', async () => {
-        const mockCache = { read: vi.fn().mockResolvedValue(null), write: vi.fn() };
+        const mockCache = {
+            read: vi.fn().mockResolvedValue(null),
+            write: vi.fn(),
+        };
         const mockClient = {
             getStatus: vi.fn().mockResolvedValue({ healthy: true }),
-            fetch: vi.fn().mockResolvedValue(new Title({ apiTitle: 'Fetched Movie' })),
+            fetch: vi
+                .fn()
+                .mockResolvedValue(new Title({ apiTitle: 'Fetched Movie' })),
         };
-        const manager = new ApiClientManager(mockCache, {}, mockClient, createMockLogger());
+        const manager = new ApiClientManager(
+            mockCache,
+            {},
+            mockClient,
+            createMockLogger()
+        );
         const result = await manager.getData('Some Title');
         expect(result.apiTitle).toBe('Fetched Movie');
     });
 
     it('should handle fail if client returns null', async () => {
-        const mockCache = { read: vi.fn().mockResolvedValue(null), write: vi.fn() };
+        const mockCache = {
+            read: vi.fn().mockResolvedValue(null),
+            write: vi.fn(),
+        };
         const client = {
             getStatus: vi.fn().mockResolvedValue({ healthy: true }),
             fetch: vi.fn().mockResolvedValue(null),
         };
-        const manager = new ApiClientManager(mockCache, {}, client, createMockLogger());
+        const manager = new ApiClientManager(
+            mockCache,
+            {},
+            client,
+            createMockLogger()
+        );
         const result = await manager.getData('Some Title');
         expect(result).not.toBeNull();
         expect(result.hasRating).toBe(false);
@@ -809,12 +898,20 @@ describe('ApiClientManager', () => {
     });
 
     it('should cache "Not Found" result if client fails', async () => {
-        const mockCache = { read: vi.fn().mockResolvedValue(null), write: vi.fn() };
+        const mockCache = {
+            read: vi.fn().mockResolvedValue(null),
+            write: vi.fn(),
+        };
         const client = {
             getStatus: vi.fn().mockResolvedValue({ healthy: true }),
             fetch: vi.fn().mockResolvedValue(null),
         };
-        const manager = new ApiClientManager(mockCache, {}, client, createMockLogger());
+        const manager = new ApiClientManager(
+            mockCache,
+            {},
+            client,
+            createMockLogger()
+        );
         const result = await manager.getData('Unknown Movie');
         expect(result.hasRating).toBe(false);
         expect(mockCache.write).toHaveBeenCalledWith(
@@ -824,20 +921,35 @@ describe('ApiClientManager', () => {
     });
 
     it('should skip unhealthy client', async () => {
-        const mockCache = { read: vi.fn().mockResolvedValue(null), write: vi.fn() };
+        const mockCache = {
+            read: vi.fn().mockResolvedValue(null),
+            write: vi.fn(),
+        };
         const unhealthyClient = {
             getStatus: vi.fn().mockResolvedValue({ healthy: false }),
             fetch: vi.fn(),
         };
-        const manager = new ApiClientManager(mockCache, {}, unhealthyClient, createMockLogger());
+        const manager = new ApiClientManager(
+            mockCache,
+            {},
+            unhealthyClient,
+            createMockLogger()
+        );
         const result = await manager.getData('Test Movie');
         expect(result.hasRating).toBe(false);
         expect(unhealthyClient.fetch).not.toHaveBeenCalled();
     });
 
     it('should reset all disabled clients and return the list of re-enabled ones', async () => {
-        const mockDisabledManager = { resetAll: vi.fn().mockResolvedValue(['xmdb', 'omdb']) };
-        const manager = new ApiClientManager({}, mockDisabledManager, {}, createMockLogger());
+        const mockDisabledManager = {
+            resetAll: vi.fn().mockResolvedValue(['xmdb', 'omdb']),
+        };
+        const manager = new ApiClientManager(
+            {},
+            mockDisabledManager,
+            {},
+            createMockLogger()
+        );
         const reenabled = await manager.resetDisabledClients();
         expect(mockDisabledManager.resetAll).toHaveBeenCalled();
         expect(reenabled).toEqual(['xmdb', 'omdb']);
@@ -845,13 +957,21 @@ describe('ApiClientManager', () => {
 
     it('should handle resetDisabledClients when no clients are re-enabled', async () => {
         const mockDisabledManager = { resetAll: vi.fn().mockResolvedValue([]) };
-        const manager = new ApiClientManager({}, mockDisabledManager, {}, createMockLogger());
+        const manager = new ApiClientManager(
+            {},
+            mockDisabledManager,
+            {},
+            createMockLogger()
+        );
         const reenabled = await manager.resetDisabledClients();
         expect(reenabled).toEqual([]);
     });
 
     it('should log on successful data retrieval', async () => {
-        const mockCache = { read: vi.fn().mockResolvedValue(null), write: vi.fn() };
+        const mockCache = {
+            read: vi.fn().mockResolvedValue(null),
+            write: vi.fn(),
+        };
         const title = new Title({ apiTitle: 'Logged Movie' });
         title.source = 'test-source';
         const mockClient = {
@@ -859,10 +979,17 @@ describe('ApiClientManager', () => {
             fetch: vi.fn().mockResolvedValue(title),
         };
         const mockLogger = createMockLogger();
-        const manager = new ApiClientManager(mockCache, {}, mockClient, mockLogger);
+        const manager = new ApiClientManager(
+            mockCache,
+            {},
+            mockClient,
+            mockLogger
+        );
         await manager.getData('Logged Movie');
         expect(mockLogger.debug).toHaveBeenCalledWith(
-            expect.stringContaining('Successfully retrieved ratings for "Logged Movie" from test-source.')
+            expect.stringContaining(
+                'Successfully retrieved ratings for "Logged Movie" from test-source.'
+            )
         );
     });
 });
@@ -878,7 +1005,8 @@ Expected: FAIL — constructor signature mismatch.
 
 - [x] **Step 3: Update `src/core/api-manager.js`**
 
-Remove the `static #createClientFromConfig`, `adapter`, `config` fields; simplify to `(cache, disabledManager, client, logger)`:
+Remove the `static #createClientFromConfig`, `adapter`, `config` fields;
+simplify to `(cache, disabledManager, client, logger)`:
 
 ```js
 import { Title } from './title.js';
@@ -903,7 +1031,9 @@ export class ApiClientManager {
     async resetDisabledClients() {
         const reenabled = await this.#disabledManager.resetAll();
         if (reenabled.length > 0) {
-            this.#logger.info(`Re-enabled API clients: ${reenabled.join(', ')}`);
+            this.#logger.info(
+                `Re-enabled API clients: ${reenabled.join(', ')}`
+            );
         } else {
             this.#logger.info('No disabled API clients found to re-enable.');
         }
@@ -929,18 +1059,25 @@ export class ApiClientManager {
         }
 
         await this.#cache.write(displayTitle, data);
-        this.#logger.debug(`Successfully retrieved ratings for "${displayTitle}" from ${data.source}.`);
+        this.#logger.debug(
+            `Successfully retrieved ratings for "${displayTitle}" from ${data.source}.`
+        );
         return data;
     }
 }
 ```
 
-- [x] **Step 4: Add `createApiClient` function and update `startApp` in `src/core/app.js`**
+- [x] **Step 4: Add `createApiClient` function and update `startApp` in
+      `src/core/app.js`**
 
 Add the following imports at the top of `app.js` (alongside existing ones):
 
 ```js
-import { XmdbApiClient, OmdbApiClient, ImdbApiDevClient } from './api-clients.js';
+import {
+    XmdbApiClient,
+    OmdbApiClient,
+    ImdbApiDevClient,
+} from './api-clients.js';
 import { ApiSource } from './constants.js';
 ```
 
@@ -948,7 +1085,9 @@ Add this private function before `startApp`:
 
 ```js
 function createApiClient(config, disabledManager, adapter, logger) {
-    const provider = (config.get('apiClient') ?? 'imdbapi').trim().toLowerCase();
+    const provider = (config.get('apiClient') ?? 'imdbapi')
+        .trim()
+        .toLowerCase();
     const clientMap = {
         [ApiSource.XMDB]: XmdbApiClient,
         [ApiSource.OMDB]: OmdbApiClient,
@@ -966,7 +1105,9 @@ const client = createApiClient(configManager, disabledManager, adapter, logger);
 const api = new ApiClientManager(cache, disabledManager, client, logger);
 ```
 
-Remove the old `const api = new ApiClientManager(cache, disabledManager, adapter, configManager);` line.
+Remove the old
+`const api = new ApiClientManager(cache, disabledManager, adapter, configManager);`
+line.
 
 - [x] **Step 5: Run api-manager tests**
 
@@ -1002,14 +1143,21 @@ git commit -m "refactor(api-manager): inject logger and client via constructor, 
 
 - [x] **Step 1: Write the failing test**
 
-In `tests/unit/core/app.test.js`, update the direct `FlixMonkeyApp` constructor call to pass logger:
+In `tests/unit/core/app.test.js`, update the direct `FlixMonkeyApp` constructor
+call to pass logger:
 
 ```js
 // Add import at the top:
 import { createMockLogger } from '../../mocks/logger.js';
 
 // Line ~282 — update:
-const app = new FlixMonkeyApp({}, {}, mockRenderer, mockSurfaces, createMockLogger());
+const app = new FlixMonkeyApp(
+    {},
+    {},
+    mockRenderer,
+    mockSurfaces,
+    createMockLogger()
+);
 ```
 
 - [x] **Step 2: Run to verify the test fails**
@@ -1056,7 +1204,9 @@ export class FlixMonkeyApp {
     }
 ```
 
-Replace all `logger.error(...)` and `logger.debug(...)` calls inside `FlixMonkeyApp` methods with `this.#logger.error(...)` and `this.#logger.debug(...)`.
+Replace all `logger.error(...)` and `logger.debug(...)` calls inside
+`FlixMonkeyApp` methods with `this.#logger.error(...)` and
+`this.#logger.debug(...)`.
 
 - [x] **Step 4: Update `startApp` to pass logger to `FlixMonkeyApp`**
 
@@ -1091,13 +1241,16 @@ git commit -m "refactor(app): inject logger into FlixMonkeyApp via constructor"
 
 ## Task 9: Wire `startApp` with real logger, remove singleton and `_appStarted`
 
-This task removes all remaining module-level mutable state. After this task, no file in `src/` imports the logger singleton.
+This task removes all remaining module-level mutable state. After this task, no
+file in `src/` imports the logger singleton.
 
 **Files:**
 
 - Modify: `src/core/logger.js` — remove singleton export
-- Modify: `src/core/app.js` — create `new Logger(adapter)`, remove `import { logger }`, remove `_appStarted` / `_resetStartedForTest`
-- Modify: `tests/unit/core/app.test.js` — remove `_resetStartedForTest`; update logger spy to `Logger.prototype`
+- Modify: `src/core/app.js` — create `new Logger(adapter)`, remove
+  `import { logger }`, remove `_appStarted` / `_resetStartedForTest`
+- Modify: `tests/unit/core/app.test.js` — remove `_resetStartedForTest`; update
+  logger spy to `Logger.prototype`
 
 - [x] **Step 1: Write the failing tests**
 
@@ -1107,7 +1260,8 @@ In `tests/unit/core/app.test.js`:
 2. Remove `import { logger } from '../../../src/core/logger.js'`
 3. Remove `import { _resetStartedForTest }` from the `app.js` import line
 4. Remove `_resetStartedForTest()` from `afterEach`
-5. Replace `vi.spyOn(logger, 'error')` with `vi.spyOn(Logger.prototype, 'error')` (3 occurrences)
+5. Replace `vi.spyOn(logger, 'error')` with
+   `vi.spyOn(Logger.prototype, 'error')` (3 occurrences)
 6. Remove the test `"should throw if startApp is called twice"` entirely
 
 ```js
@@ -1133,7 +1287,8 @@ const logSpy = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
 npx vitest run tests/unit/core/app.test.js
 ```
 
-Expected: several FAIL — `_resetStartedForTest` not found, `logger` singleton import fails.
+Expected: several FAIL — `_resetStartedForTest` not found, `logger` singleton
+import fails.
 
 - [x] **Step 3: Update `src/core/logger.js` — remove singleton**
 
@@ -1168,9 +1323,11 @@ export class Logger {
 }
 ```
 
-- [x] **Step 4: Update `src/core/app.js` — wire logger from adapter, remove singleton import and module state**
+- [x] **Step 4: Update `src/core/app.js` — wire logger from adapter, remove
+      singleton import and module state**
 
-Replace `import { logger } from './logger.js'` with `import { Logger } from './logger.js'`.
+Replace `import { logger } from './logger.js'` with
+`import { Logger } from './logger.js'`.
 
 Remove these two exports from app.js:
 
@@ -1190,7 +1347,12 @@ export function startApp(adapter) {
     const configManager = new ConfigManager(adapter, logger);
     const cache = new CacheManager(adapter, configManager, logger);
     const disabledManager = new DisabledClientsManager(adapter);
-    const client = createApiClient(configManager, disabledManager, adapter, logger);
+    const client = createApiClient(
+        configManager,
+        disabledManager,
+        adapter,
+        logger
+    );
     const api = new ApiClientManager(cache, disabledManager, client, logger);
     const renderer = new OverlayRenderer(configManager);
     const surfaces = new SurfaceManager(logger);
@@ -1207,7 +1369,8 @@ export function startApp(adapter) {
 }
 ```
 
-(Remove the old `if (_appStarted) throw ...` guard and the `_appStarted = true` line.)
+(Remove the old `if (_appStarted) throw ...` guard and the `_appStarted = true`
+line.)
 
 - [x] **Step 5: Run app tests**
 
@@ -1229,7 +1392,8 @@ Expected: all tests pass. Confirm no file in `src/` imports `logger` singleton:
 grep -r "from './logger.js'" src/ && grep -r "from '../core/logger.js'" src/
 ```
 
-Expected: only `import { Logger }` lines appear — no `import { logger }` (lowercase).
+Expected: only `import { Logger }` lines appear — no `import { logger }`
+(lowercase).
 
 - [x] **Step 7: Commit**
 
@@ -1244,5 +1408,7 @@ git commit -m "refactor(app): wire Logger from adapter in startApp, remove singl
 
 - [x] Run `npm test` one final time; confirm all tests pass with no skips.
 - [x] Confirm no `setConfig` references remain: `grep -r "setConfig" src/`
-- [x] Confirm no `_appStarted` or `_resetStartedForTest` references remain: `grep -r "_appStarted\|_resetStartedForTest" src/ tests/`
-- [x] Confirm no lowercase `logger` singleton imports remain in `src/`: `grep -rn "import { logger" src/`
+- [x] Confirm no `_appStarted` or `_resetStartedForTest` references remain:
+      `grep -r "_appStarted\|_resetStartedForTest" src/ tests/`
+- [x] Confirm no lowercase `logger` singleton imports remain in `src/`:
+      `grep -rn "import { logger" src/`

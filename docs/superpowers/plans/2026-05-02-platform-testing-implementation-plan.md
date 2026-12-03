@@ -1,8 +1,12 @@
 # Platform Testing Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (` - [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (` - [ ]`) syntax for tracking.
 
-**Goal:** Implement the hybrid platform testing strategy as defined in the platform testing design.
+**Goal:** Implement the hybrid platform testing strategy as defined in the
+platform testing design.
 
 **Architecture:**
 
@@ -52,8 +56,7 @@ describe('PlatformAdapter Contract', () => {
 
 - [x] **Step 2: Verify Contract Tests**
 
-Run: `npx vitest tests/unit/platform/contract.test.js`
-Expected: PASS
+Run: `npx vitest tests/unit/platform/contract.test.js` Expected: PASS
 
 - [x] **Step 3: Commit**
 
@@ -99,8 +102,7 @@ describe('UserscriptAdapter', () => {
 
 - [x] **Step 2: Verify Tests**
 
-Run: `npx vitest tests/unit/platform/userscript.test.js`
-Expected: PASS
+Run: `npx vitest tests/unit/platform/userscript.test.js` Expected: PASS
 
 - [x] **Step 3: Commit**
 
@@ -145,15 +147,16 @@ describe('WebExtensionAdapter', () => {
 
     it('storageSet should call storage.local.set', async () => {
         await adapter.storageSet('key', 'value');
-        expect(browser.storage.local.set).toHaveBeenCalledWith({ key: 'value' });
+        expect(browser.storage.local.set).toHaveBeenCalledWith({
+            key: 'value',
+        });
     });
 });
 ```
 
 - [x] **Step 2: Verify Tests**
 
-Run: `npx vitest tests/unit/platform/webextension.test.js`
-Expected: PASS
+Run: `npx vitest tests/unit/platform/webextension.test.js` Expected: PASS
 
 - [x] **Step 3: Commit**
 

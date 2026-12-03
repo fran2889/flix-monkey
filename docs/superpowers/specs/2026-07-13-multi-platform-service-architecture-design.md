@@ -1,22 +1,26 @@
 # Design Spec: Multi-Platform Streaming Service Architecture
 
-**Date:** 2026-07-13
-**Author:** Mistral Vibe (with user input)
-**Status:** Implemented
-**Scope:** Refactor Netflix-specific code into a multi-platform architecture
+**Date:** 2026-07-13 **Author:** Mistral Vibe (with user input) **Status:**
+Implemented **Scope:** Refactor Netflix-specific code into a multi-platform
+architecture
 
 ---
 
 ## Summary
 
-Restructure FlixMonkey to support multiple streaming platforms (SVOD services) by introducing a service abstraction layer. The goal is to separate Netflix-specific code from the core application so that new platforms can be added cleanly as separate, self-contained modules. This is a refactoring-only change: no new platforms are added, only the architecture to support them.
+Restructure FlixMonkey to support multiple streaming platforms (SVOD services)
+by introducing a service abstraction layer. The goal is to separate
+Netflix-specific code from the core application so that new platforms can be
+added cleanly as separate, self-contained modules. This is a refactoring-only
+change: no new platforms are added, only the architecture to support them.
 
 ---
 
 ## Goals
 
 1. Introduce a `StreamingService` abstraction with a clear interface
-2. Move Netflix-specific code (surfaces, constants) into a Netflix service module
+2. Move Netflix-specific code (surfaces, constants) into a Netflix service
+   module
 3. Implement service detection based on domain/URL
 4. Make surface discovery platform-agnostic
 5. Add configuration option to enable/disable services
@@ -37,7 +41,8 @@ Restructure FlixMonkey to support multiple streaming platforms (SVOD services) b
 
 ### New Module: `src/core/services.js`
 
-**Purpose:** Define streaming services, handle detection, and provide service metadata.
+**Purpose:** Define streaming services, handle detection, and provide service
+metadata.
 
 ```js
 /**
@@ -101,7 +106,8 @@ export class ServiceRegistry {
 
 ### Modified Module: `src/core/surfaces.js`
 
-**Purpose:** Platform-agnostic surface discovery with platform-specific implementations.
+**Purpose:** Platform-agnostic surface discovery with platform-specific
+implementations.
 
 ```js
 /**
@@ -127,13 +133,18 @@ export class SurfaceManager {
                 return;
             }
             titleEls.forEach(titleEl => {
-                const title = titleEl.getAttribute(surface.titleAttribute)?.trim() ?? null;
+                const title =
+                    titleEl.getAttribute(surface.titleAttribute)?.trim() ??
+                    null;
                 if (!title) return;
                 let container = titleEl.closest(surface.containerSelector);
                 if (!container) {
-                    this.#logger.warn('Surface container selector failed, falling back to parentElement', {
-                        selector: surface.containerSelector,
-                    });
+                    this.#logger.warn(
+                        'Surface container selector failed, falling back to parentElement',
+                        {
+                            selector: surface.containerSelector,
+                        }
+                    );
                     container = titleEl.parentElement;
                 }
                 if (!container || seen.has(container)) return;
@@ -181,7 +192,8 @@ const NETFLIX_SURFACE_DEFS = Object.freeze([
     },
     {
         // Hover mini-modal
-        titleSelector: '.previewModal--wrapper.mini-modal .previewModal--player_container img[alt]',
+        titleSelector:
+            '.previewModal--wrapper.mini-modal .previewModal--player_container img[alt]',
         containerSelector: '.previewModal--player_container',
         titleAttribute: 'alt',
         fadeable: false,
@@ -189,7 +201,8 @@ const NETFLIX_SURFACE_DEFS = Object.freeze([
     },
     {
         // Full detail modal
-        titleSelector: '.previewModal--wrapper.detail-modal .previewModal--player_container img[alt]',
+        titleSelector:
+            '.previewModal--wrapper.detail-modal .previewModal--player_container img[alt]',
         containerSelector: '.previewModal--player_container',
         titleAttribute: 'alt',
         fadeable: false,
@@ -226,14 +239,30 @@ function startApp(adapter) {
     const logger = new Logger(adapter);
     const configManager = new ConfigManager(adapter, logger);
     const surfaces = new currentService.SurfaceManager(logger);
-    const renderer = new OverlayRenderer(configManager, currentService.constants);
+    const renderer = new OverlayRenderer(
+        configManager,
+        currentService.constants
+    );
 
     const cache = new CacheManager(adapter, configManager, logger);
     const disabledManager = new DisabledClientsManager(adapter);
-    const client = createApiClient(configManager, disabledManager, adapter, logger);
+    const client = createApiClient(
+        configManager,
+        disabledManager,
+        adapter,
+        logger
+    );
     const api = new ApiClientManager(cache, disabledManager, client, logger);
     const fadeManager = new FadeManager(adapter);
-    const app = new FlixMonkeyApp(cache, api, renderer, surfaces, fadeManager, configManager, logger);
+    const app = new FlixMonkeyApp(
+        cache,
+        api,
+        renderer,
+        surfaces,
+        fadeManager,
+        configManager,
+        logger
+    );
 
     app.init();
     return {
@@ -268,7 +297,8 @@ export class OverlayRenderer {
     }
 
     injectStyles() {
-        const TOP_10_BADGE = this.#serviceConstants.TOP_10_BADGE ?? 'title-card-top-10';
+        const TOP_10_BADGE =
+            this.#serviceConstants.TOP_10_BADGE ?? 'title-card-top-10';
         const cornerStyles = {
             'top-left': 'top:6px;left:6px;',
             'top-right': 'top:6px;right:6px;',
@@ -277,7 +307,9 @@ export class OverlayRenderer {
         };
         const corner = this.#config.get('overlayCorner');
         const positionCss = cornerStyles[corner] ?? cornerStyles['top-left'];
-        const flexDirection = corner.includes('bottom') ? 'column-reverse' : 'column';
+        const flexDirection = corner.includes('bottom')
+            ? 'column-reverse'
+            : 'column';
         let cssText = `
             .${this.#OVERLAY_CLASS} {
                 position: absolute;
@@ -344,9 +376,12 @@ export const TitleType = Object.freeze({
 import { CACHE_TTL_INFINITE } from './constants.js';
 
 function validateCacheTtl(val) {
-    if (typeof val === 'string' && val.trim() === '') return 'Cache duration must be -1 or a positive integer';
+    if (typeof val === 'string' && val.trim() === '')
+        return 'Cache duration must be -1 or a positive integer';
     const n = Number(val);
-    return Number.isInteger(n) && (n >= 0 || n === -1) ? null : 'Cache duration must be -1 or a positive integer';
+    return Number.isInteger(n) && (n >= 0 || n === -1)
+        ? null
+        : 'Cache duration must be -1 or a positive integer';
 }
 
 export const CONFIG_FIELDS = [
@@ -362,10 +397,15 @@ export const CONFIG_FIELDS = [
     // ... existing config fields
 ];
 
-export const CONFIG_DEFAULTS = Object.fromEntries(CONFIG_FIELDS.map(f => [f.key, f.default]));
+export const CONFIG_DEFAULTS = Object.fromEntries(
+    CONFIG_FIELDS.map(f => [f.key, f.default])
+);
 
 export const CONFIG_SELECT_ALLOWED = Object.fromEntries(
-    CONFIG_FIELDS.filter(f => f.type === 'select').map(f => [f.key, f.options.map(o => (Array.isArray(o) ? o[0] : o))])
+    CONFIG_FIELDS.filter(f => f.type === 'select').map(f => [
+        f.key,
+        f.options.map(o => (Array.isArray(o) ? o[0] : o)),
+    ])
 );
 ```
 
@@ -412,19 +452,27 @@ App works exactly as before
 **New: `tests/unit/core/services.test.js`**
 
 ```js
-import { ServiceRegistry, SERVICES, NetflixService } from '../../../src/core/services.js';
+import {
+    ServiceRegistry,
+    SERVICES,
+    NetflixService,
+} from '../../../src/core/services.js';
 
 describe('ServiceRegistry', () => {
     describe('detect()', () => {
         it('returns Netflix service on netflix.com', () => {
-            Object.defineProperty(window, 'location', { value: { hostname: 'www.netflix.com' } });
+            Object.defineProperty(window, 'location', {
+                value: { hostname: 'www.netflix.com' },
+            });
             const service = ServiceRegistry.detect();
             assert(service !== null);
             assert(service.id === 'netflix');
         });
 
         it('returns null on unknown domain', () => {
-            Object.defineProperty(window, 'location', { value: { hostname: 'www.youtube.com' } });
+            Object.defineProperty(window, 'location', {
+                value: { hostname: 'www.youtube.com' },
+            });
             const service = ServiceRegistry.detect();
             assert(service === null);
         });
@@ -492,9 +540,11 @@ describe('NetflixService', () => {
 
 To add Disney+ in the future:
 
-1. **`surfaces.js`:** Add `DisneySurfaceManager` class with Disney+ surface definitions
+1. **`surfaces.js`:** Add `DisneySurfaceManager` class with Disney+ surface
+   definitions
 2. **`services.js`:** Add `DisneyService` class to `SERVICES` registry
-3. **Manifests:** Add Disney+ domains to `host_permissions` and `content_scripts.matches`
+3. **Manifests:** Add Disney+ domains to `host_permissions` and
+   `content_scripts.matches`
 4. **Config:** Add `['disney', 'Disney+']` to `enabledServices` options
 
 ---
@@ -524,7 +574,10 @@ None at this time. All architectural decisions have been approved.
 
 ## Notes
 
-- The `enabledServices` config allows users to disable FlixMonkey on specific platforms even when detected
+- The `enabledServices` config allows users to disable FlixMonkey on specific
+  platforms even when detected
 - Service detection is domain-based and runs automatically on page load
-- The architecture mirrors the existing `api-clients.js` pattern where `BaseApiClient` defines an interface and concrete classes implement it
-- Platform-specific code is isolated: Netflix code lives in `NetflixService` and `NetflixSurfaceManager`
+- The architecture mirrors the existing `api-clients.js` pattern where
+  `BaseApiClient` defines an interface and concrete classes implement it
+- Platform-specific code is isolated: Netflix code lives in `NetflixService` and
+  `NetflixSurfaceManager`

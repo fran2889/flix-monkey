@@ -1,12 +1,21 @@
 # Multi-Platform Service Architecture Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Refactor FlixMonkey to support multiple streaming platforms by introducing a service abstraction layer, separating Netflix-specific code from core application logic
+**Goal:** Refactor FlixMonkey to support multiple streaming platforms by
+introducing a service abstraction layer, separating Netflix-specific code from
+core application logic
 
-**Architecture:** Service classes define platform metadata and surface managers; ServiceRegistry detects current platform by domain; SurfaceManager becomes platform-agnostic base class with platform-specific subclasses; OverlayRenderer accepts service-specific constants
+**Architecture:** Service classes define platform metadata and surface managers;
+ServiceRegistry detects current platform by domain; SurfaceManager becomes
+platform-agnostic base class with platform-specific subclasses; OverlayRenderer
+accepts service-specific constants
 
-**Tech Stack:** JavaScript ES2022, existing FlixMonkey codebase, Vitest for testing
+**Tech Stack:** JavaScript ES2022, existing FlixMonkey codebase, Vitest for
+testing
 
 ## Global Constraints
 
@@ -44,7 +53,9 @@
 
 **Interfaces:**
 
-- Produces: `StreamingService` (abstract base class), `NetflixService` (concrete), `ServiceRegistry` (detection utility), `SERVICES` (registry object)
+- Produces: `StreamingService` (abstract base class), `NetflixService`
+  (concrete), `ServiceRegistry` (detection utility), `SERVICES` (registry
+  object)
 
 - [x] **Step 1: Write the service module**
 
@@ -96,7 +107,8 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 **Interfaces:**
 
 - Consumes: Nothing from other tasks (self-contained refactor)
-- Produces: `SurfaceManager` (base class accepting surfaceDefs), `NetflixSurfaceManager` (subclass), `NETFLIX_SURFACE_DEFS` (constant)
+- Produces: `SurfaceManager` (base class accepting surfaceDefs),
+  `NetflixSurfaceManager` (subclass), `NETFLIX_SURFACE_DEFS` (constant)
 
 - [x] **Step 1: Update surfaces.js to new structure**
 
@@ -111,7 +123,8 @@ npx vitest run tests/unit/core/surfaces.test.js
 
 - [x] **Step 4: Update tests based on failures**
 
-The tests need to instantiate `NetflixSurfaceManager` or pass surface definitions to `SurfaceManager`.
+The tests need to instantiate `NetflixSurfaceManager` or pass surface
+definitions to `SurfaceManager`.
 
 - [x] **Step 5: Run linting**
 
@@ -185,7 +198,8 @@ Expected: No errors
 npx vitest run
 ```
 
-Expected: All tests pass (overlay tests might fail but that's expected for next task)
+Expected: All tests pass (overlay tests might fail but that's expected for next
+task)
 
 - [x] **Step 5: Commit**
 
@@ -211,7 +225,8 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 **Interfaces:**
 
 - Consumes: `serviceConstants` object from services
-- Produces: `OverlayRenderer` constructor accepts optional `serviceConstants` parameter
+- Produces: `OverlayRenderer` constructor accepts optional `serviceConstants`
+  parameter
 
 - [x] **Step 1: Update OverlayRenderer constructor and injectStyles**
 
@@ -229,7 +244,8 @@ Expected: No errors
 npx vitest run tests/unit/core/overlay.test.js
 ```
 
-Expected: Tests may fail if they don't pass serviceConstants - we'll fix in Task 6
+Expected: Tests may fail if they don't pass serviceConstants - we'll fix in Task
+6
 
 - [x] **Step 4: Commit**
 
@@ -301,8 +317,10 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 
 **Interfaces:**
 
-- Consumes: `ServiceRegistry` from services.js, `NetflixSurfaceManager` from surfaces.js
-- Produces: `startApp()` returns `null` if no service detected, uses service-specific SurfaceManager and constants
+- Consumes: `ServiceRegistry` from services.js, `NetflixSurfaceManager` from
+  surfaces.js
+- Produces: `startApp()` returns `null` if no service detected, uses
+  service-specific SurfaceManager and constants
 
 - [x] **Step 1: Update app.js imports and startApp function**
 
@@ -373,7 +391,8 @@ npm test
 Check which tests fail and update them:
 
 - UI tests may need to use `NetflixSurfaceManager` explicitly
-- Any tests that import from surfaces.js or overlay.js may need parameter updates
+- Any tests that import from surfaces.js or overlay.js may need parameter
+  updates
 
 - [x] **Step 3: Run lint:fix**
 

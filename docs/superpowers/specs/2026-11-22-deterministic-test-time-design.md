@@ -7,8 +7,8 @@ Status: accepted
 ## Intent
 
 Make every timing-sensitive test prove behavior with a clock we control, not
-with wall-clock waits, elapsed measurements, polling, or fixed microtask
-counts. Tests advance that clock explicitly at the boundary they mean to prove.
+with wall-clock waits, elapsed measurements, polling, or fixed microtask counts.
+Tests advance that clock explicitly at the boundary they mean to prove.
 
 The inventory spans nine test files: real sleeps in `request-queue`,
 `settings-ui`, and `cache`; fixed tick counts in the extension, worker, and
@@ -40,8 +40,8 @@ userscript entry tests; and 19 `vi.waitFor` calls under global fake timers in
 
 ## Constraints
 
-- Vitest 5.1 with jsdom. `vi.waitFor` advances fake timers inside its check
-  loop and still polls on a real interval, which is the combination to remove.
+- Vitest 5.1 with jsdom. `vi.waitFor` advances fake timers inside its check loop
+  and still polls on a real interval, which is the combination to remove.
 - `vi.runAllTimersAsync()` fires every pending timer. Tests that deliberately
   leave a lookup pending must not use it, because it fires the 30 s lookup
   timeout.
@@ -50,8 +50,8 @@ userscript entry tests; and 19 `vi.waitFor` calls under global fake timers in
   debounced decoration that throws again, so the run aborts after 10000 timers.
   Advance only past the paint yield in that case.
 - Fake timers must be restored after every test that enables them.
-- Test files keep the SPDX header, one top-level `describe`, behavior names,
-  and the existing grouping conventions.
+- Test files keep the SPDX header, one top-level `describe`, behavior names, and
+  the existing grouping conventions.
 
 ## Approaches
 
@@ -80,8 +80,8 @@ on real time, keeps timeout failures, and preserves the fake-timer plus
 
 Add async helpers and convert call sites gradually.
 
-Rejected: consistent, but it hides whether a wait uses fake or real time,
-which is the distinction this change exists to make visible.
+Rejected: consistent, but it hides whether a wait uses fake or real time, which
+is the distinction this change exists to make visible.
 
 ## Design
 
@@ -136,8 +136,8 @@ timers to be active; Vitest throws when they are not.
     - Enable fake timers and replace real `waitFor` calls with
       `flushAsyncWork()` after migration resolution, menu callbacks, and render
       failures.
-- Leave `webextension`, `fetch-proxy`, `overlay-elements`, `settings-view`,
-  and `general-utils` unchanged; they already use fake timers without polling.
+- Leave `webextension`, `fetch-proxy`, `overlay-elements`, `settings-view`, and
+  `general-utils` unchanged; they already use fake timers without polling.
 
 ### Convention
 

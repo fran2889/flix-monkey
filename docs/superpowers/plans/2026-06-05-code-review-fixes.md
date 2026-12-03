@@ -1,10 +1,19 @@
 # Code Review Fixes Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Fix all actionable items from the 2026-06-05 full codebase review — 3 real bugs, 6 design/test weaknesses, and 3 tooling tweaks — one commit per issue.
+**Goal:** Fix all actionable items from the 2026-06-05 full codebase review — 3
+real bugs, 6 design/test weaknesses, and 3 tooling tweaks — one commit per
+issue.
 
-**Architecture:** Each task is fully independent. There are no shared state dependencies between tasks except Task 4 (W1) which changes how tests reset between runs — complete it before Tasks 5–10 to avoid `_resetForTest` calls referencing removed methods. Tasks 11–13 are pure config changes with zero runtime impact.
+**Architecture:** Each task is fully independent. There are no shared state
+dependencies between tasks except Task 4 (W1) which changes how tests reset
+between runs — complete it before Tasks 5–10 to avoid `_resetForTest` calls
+referencing removed methods. Tasks 11–13 are pure config changes with zero
+runtime impact.
 
 **Tech Stack:** JavaScript ES2022, Vitest, Rollup, ESLint flat config.
 
@@ -43,7 +52,9 @@
 - Modify: `src/core/app.js:18-27` (imports), `src/core/app.js:91`
 - Modify: `tests/unit/core/api-manager.test.js:63-106`
 
-`getData` returns `null` on both miss paths but writes `Title.notFound()` to cache. On a cache hit that `Title` is returned — inconsistent contract. Fix: always return the `Title.notFound` object.
+`getData` returns `null` on both miss paths but writes `Title.notFound()` to
+cache. On a cache hit that `Title` is returned — inconsistent contract. Fix:
+always return the `Title.notFound` object.
 
 - [x] **Step 1: Update the two miss-path returns in `api-manager.js`**
 
@@ -76,7 +87,8 @@ async getData(displayTitle) {
 
 - [x] **Step 2: Remove the null-coalescing fallback in `app.js`**
 
-In `src/core/app.js`, `#decorateContainer` at the line that calls `injectOverlay` (currently line 91):
+In `src/core/app.js`, `#decorateContainer` at the line that calls
+`injectOverlay` (currently line 91):
 
 ```js
 // Before:
@@ -85,7 +97,8 @@ this.#renderer.injectOverlay(container, data ?? Title.notFound(displayTitle));
 this.#renderer.injectOverlay(container, data);
 ```
 
-Then remove the now-unused `Title` import from the top of the file. The import line is:
+Then remove the now-unused `Title` import from the top of the file. The import
+line is:
 
 ```js
 import { Title } from './title.js';
@@ -135,7 +148,13 @@ it('should skip unhealthy client', async () => {
         getStatus: vi.fn().mockResolvedValue({ healthy: false }),
         fetch: vi.fn(),
     };
-    const manager = new ApiClientManager(mockCache, {}, {}, mockConfig, unhealthyClient);
+    const manager = new ApiClientManager(
+        mockCache,
+        {},
+        {},
+        mockConfig,
+        unhealthyClient
+    );
 
     const result = await manager.getData('Test Movie');
     expect(result).not.toBeNull();
@@ -165,7 +184,8 @@ git commit -m "fix(api-manager): return Title.notFound instead of null on getDat
 
 **Files:**
 
-- Modify: `src/targets/chrome/service-worker.js:18-20` (imports), `src/targets/chrome/service-worker.js:24-29` (pre-validation block)
+- Modify: `src/targets/chrome/service-worker.js:18-20` (imports),
+  `src/targets/chrome/service-worker.js:24-29` (pre-validation block)
 
 - [x] **Step 1: Remove the pre-validation block**
 
@@ -230,11 +250,15 @@ git commit -m "fix(chrome): remove redundant domain pre-validation from service-
 
 - Modify: `src/core/ui/settings-ui.js:34`
 
-The fix belongs in `SettingsUI.render()` — that is where `storageGetAll()` is called, so it is the right place to initialize the adapter's synchronous config reads. The adapter's `setConfigData` method may not exist on all adapter types (e.g., the userscript adapter does not have it), so use optional chaining.
+The fix belongs in `SettingsUI.render()` — that is where `storageGetAll()` is
+called, so it is the right place to initialize the adapter's synchronous config
+reads. The adapter's `setConfigData` method may not exist on all adapter types
+(e.g., the userscript adapter does not have it), so use optional chaining.
 
 - [x] **Step 1: Call `setConfigData` after `storageGetAll` in `render()`**
 
-In `src/core/ui/settings-ui.js`, in the `render` method, after the `storageGetAll` call (currently line 34):
+In `src/core/ui/settings-ui.js`, in the `render` method, after the
+`storageGetAll` call (currently line 34):
 
 ```js
 // Before:
@@ -268,10 +292,14 @@ git commit -m "fix(options): initialise adapter config data after storage load"
 
 - Modify: `src/core/api-manager.js` (remove static flag + backdoor)
 - Modify: `src/core/app.js` (module-level guards + export reset fn)
-- Modify: `tests/unit/core/api-manager.test.js` (remove reset calls + singleton test)
-- Modify: `tests/unit/core/app.test.js` (swap reset call + add startApp twice test)
+- Modify: `tests/unit/core/api-manager.test.js` (remove reset calls + singleton
+  test)
+- Modify: `tests/unit/core/app.test.js` (swap reset call + add startApp twice
+  test)
 
-`ApiClientManager` carries a `static #created` flag and `_resetForTest()` backdoor. `FlixMonkeyApp` carries static navigation-patching state and `resetInternalState()`. Both belong at the module level in `app.js`.
+`ApiClientManager` carries a `static #created` flag and `_resetForTest()`
+backdoor. `FlixMonkeyApp` carries static navigation-patching state and
+`resetInternalState()`. Both belong at the module level in `app.js`.
 
 - [x] **Step 1: Remove singleton flag from `ApiClientManager`**
 
@@ -307,11 +335,13 @@ constructor(cacheManager, disabledManager, adapter, config, client = null) {
 }
 ```
 
-- [x] **Step 2: Move singleton and navigation state to module level in `app.js`**
+- [x] **Step 2: Move singleton and navigation state to module level in
+      `app.js`**
 
 In `src/core/app.js`:
 
-1. Add these four module-level declarations **before** the `FlixMonkeyApp` class:
+1. Add these four module-level declarations **before** the `FlixMonkeyApp`
+   class:
 
 ```js
 let _appStarted = false;
@@ -374,7 +404,8 @@ static resetInternalState() {
 }
 ```
 
-5. Add guard to `startApp` and export the test-reset function. Update `startApp` and add export **after** it:
+5. Add guard to `startApp` and export the test-reset function. Update `startApp`
+   and add export **after** it:
 
 ```js
 export function startApp(adapter) {
@@ -384,7 +415,12 @@ export function startApp(adapter) {
     const configManager = new ConfigManager(adapter);
     const cache = new CacheManager(adapter, configManager);
     const disabledManager = new DisabledClientsManager(adapter);
-    const api = new ApiClientManager(cache, disabledManager, adapter, configManager);
+    const api = new ApiClientManager(
+        cache,
+        disabledManager,
+        adapter,
+        configManager
+    );
     const renderer = new OverlayRenderer(configManager);
     const surfaces = new SurfaceManager();
     const app = new FlixMonkeyApp(cache, api, renderer, surfaces);
@@ -408,7 +444,8 @@ export function _resetStartedForTest() {
 
 - [x] **Step 3: Update `api-manager.test.js`**
 
-Remove the `beforeEach` that called `ApiClientManager._resetForTest()` and the singleton-throw test:
+Remove the `beforeEach` that called `ApiClientManager._resetForTest()` and the
+singleton-throw test:
 
 ```js
 // Remove entirely:
@@ -419,7 +456,9 @@ beforeEach(() => {
 // Remove entirely:
 it('should throw if instantiated more than once', () => {
     new ApiClientManager({}, {}, {}, mockConfig, {});
-    expect(() => new ApiClientManager({}, {}, {}, mockConfig, {})).toThrow('ApiClientManager already instantiated');
+    expect(() => new ApiClientManager({}, {}, {}, mockConfig, {})).toThrow(
+        'ApiClientManager already instantiated'
+    );
 });
 ```
 
@@ -433,7 +472,11 @@ import { startApp, FlixMonkeyApp } from '../../../src/core/app.js';
 import { ApiClientManager } from '../../../src/core/api-manager.js';
 
 // After:
-import { startApp, FlixMonkeyApp, _resetStartedForTest } from '../../../src/core/app.js';
+import {
+    startApp,
+    FlixMonkeyApp,
+    _resetStartedForTest,
+} from '../../../src/core/app.js';
 import { ApiClientManager } from '../../../src/core/api-manager.js';
 ```
 
@@ -447,7 +490,8 @@ FlixMonkeyApp.resetInternalState();
 _resetStartedForTest();
 ```
 
-3. Add a new test that `startApp` throws if called twice. Add it alongside the existing init-twice test:
+3. Add a new test that `startApp` throws if called twice. Add it alongside the
+   existing init-twice test:
 
 ```js
 it('should throw if startApp is called twice', () => {
@@ -463,7 +507,8 @@ it('should throw if startApp is called twice', () => {
 npm test
 ```
 
-Expected: all tests pass. The singleton test in `api-manager.test.js` is gone; the new `startApp` throws test passes.
+Expected: all tests pass. The singleton test in `api-manager.test.js` is gone;
+the new `startApp` throws test passes.
 
 - [x] **Step 6: Commit**
 
@@ -481,11 +526,13 @@ git commit -m "refactor(api-manager): move singleton guard to startApp module le
 - Modify: `src/core/ui/settings-ui.js:128`
 - Modify: `tests/unit/core/ui/settings-ui.test.js`
 
-`_validate()` passes `input.value` to field validators. For checkboxes `input.value` is always `"on"` — should be `input.checked`.
+`_validate()` passes `input.value` to field validators. For checkboxes
+`input.value` is always `"on"` — should be `input.checked`.
 
 - [x] **Step 1: Write a failing test**
 
-In `tests/unit/core/ui/settings-ui.test.js`, add a new test at the end of the `describe` block:
+In `tests/unit/core/ui/settings-ui.test.js`, add a new test at the end of the
+`describe` block:
 
 ```js
 it('should pass input.checked (not input.value) to validate for checkbox fields', async () => {
@@ -497,7 +544,12 @@ it('should pass input.checked (not input.value) to validate for checkbox fields'
         default: false,
         validate: validateFn,
     };
-    const ui = new SettingsUI(mockAdapter, [checkboxField], mockCacheManager, mockDisabledClientsManager);
+    const ui = new SettingsUI(
+        mockAdapter,
+        [checkboxField],
+        mockCacheManager,
+        mockDisabledClientsManager
+    );
     await ui.render(container);
 
     const input = container.querySelector('#fm-testCheckbox');
@@ -519,7 +571,8 @@ Expected: FAIL — `validateFn` was called with `"on"` not `true`.
 
 - [x] **Step 3: Fix `_validate()` in `settings-ui.js`**
 
-In `src/core/ui/settings-ui.js`, in the `_validate` method, replace the single validate call line:
+In `src/core/ui/settings-ui.js`, in the `_validate` method, replace the single
+validate call line:
 
 ```js
 // Before:
@@ -553,7 +606,8 @@ git commit -m "fix(settings-ui): pass input.checked for checkbox field validatio
 
 - Modify: `tests/mocks/adapter.js`
 
-Three adapter methods are missing from the shared test fixture, causing silent fallbacks in tests that call them.
+Three adapter methods are missing from the shared test fixture, causing silent
+fallbacks in tests that call them.
 
 - [x] **Step 1: Add missing methods to `createMockAdapter`**
 
@@ -581,7 +635,8 @@ export function createMockAdapter(overrides = {}) {
 npm test
 ```
 
-Expected: all tests pass. No test should regress; some previously-silently-broken config reads now exercise real mock methods.
+Expected: all tests pass. No test should regress; some
+previously-silently-broken config reads now exercise real mock methods.
 
 - [x] **Step 3: Commit**
 
@@ -632,7 +687,8 @@ git commit -m "perf(cache): delete entries in parallel in CacheManager.clear"
 
 **Files:**
 
-- Modify: `src/core/request-queue.js:32-36` (enqueue), `src/core/request-queue.js:52-55` (#process)
+- Modify: `src/core/request-queue.js:32-36` (enqueue),
+  `src/core/request-queue.js:52-55` (#process)
 
 - [x] **Step 1: Move the sort from `#process` to `enqueue`**
 
@@ -661,7 +717,8 @@ if (this.#queue.length > 1) {
 }
 ```
 
-The `#process` `while` loop now starts directly with the `Date.now()` read after the `while (this.#queue.length > 0)` check.
+The `#process` `while` loop now starts directly with the `Date.now()` read after
+the `while (this.#queue.length > 0)` check.
 
 - [x] **Step 2: Run the request-queue tests**
 
@@ -704,7 +761,9 @@ it('should have role="dialog" and aria-modal on the content element', () => {
 it('should close when Escape is pressed', () => {
     const modal = new Modal('Escape Modal');
     modal.open();
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+    );
     expect(document.querySelector('.fm-modal-overlay')).toBeNull();
 });
 
@@ -754,7 +813,8 @@ export class Modal {
             </div>
         `;
         this.overlay.querySelector('.fm-modal-title').textContent = this.title;
-        this.overlay.querySelector('.fm-modal-close').onclick = () => this.close();
+        this.overlay.querySelector('.fm-modal-close').onclick = () =>
+            this.close();
         document.body.appendChild(this.overlay);
     }
 
@@ -809,30 +869,45 @@ git commit -m "feat(modal): add keyboard accessibility and ARIA roles"
 - Modify: `src/targets/extension/content.js`
 - Modify: `tests/unit/core/overlay.test.js`
 
-Currently `injectStyles()` uses an instance flag `#stylesInjected` and always appends a new `<style>` tag. The fix replaces the instance flag with a DOM-id check so any call updates rather than duplicates the tag. Then `content.js` calls `refreshStyles()` when the corner setting changes.
+Currently `injectStyles()` uses an instance flag `#stylesInjected` and always
+appends a new `<style>` tag. The fix replaces the instance flag with a DOM-id
+check so any call updates rather than duplicates the tag. Then `content.js`
+calls `refreshStyles()` when the corner setting changes.
 
 - [x] **Step 1: Write a failing test for idempotent update**
 
-In `tests/unit/core/overlay.test.js`, replace the existing "should allow two separate instances" test with a test for the new idempotent behavior, and add an update test:
+In `tests/unit/core/overlay.test.js`, replace the existing "should allow two
+separate instances" test with a test for the new idempotent behavior, and add an
+update test:
 
 ```js
 it('should update the existing style tag when injectStyles is called again', () => {
-    const configLeft = new ConfigManager(key => (key === 'overlayCorner' ? 'top-left' : undefined));
-    const configRight = new ConfigManager(key => (key === 'overlayCorner' ? 'top-right' : undefined));
+    const configLeft = new ConfigManager(key =>
+        key === 'overlayCorner' ? 'top-left' : undefined
+    );
+    const configRight = new ConfigManager(key =>
+        key === 'overlayCorner' ? 'top-right' : undefined
+    );
     const rendererA = new OverlayRenderer(configLeft);
     const rendererB = new OverlayRenderer(configRight);
 
     rendererA.injectStyles();
     expect(document.head.querySelectorAll('style')).toHaveLength(1);
-    expect(document.head.querySelector('#fm-overlay-styles').textContent).toContain('left:6px');
+    expect(
+        document.head.querySelector('#fm-overlay-styles').textContent
+    ).toContain('left:6px');
 
     rendererB.injectStyles();
     expect(document.head.querySelectorAll('style')).toHaveLength(1);
-    expect(document.head.querySelector('#fm-overlay-styles').textContent).toContain('right:6px');
+    expect(
+        document.head.querySelector('#fm-overlay-styles').textContent
+    ).toContain('right:6px');
 });
 ```
 
-Also update the existing "should inject styles only once per instance" test — after the change it verifies the same outcome but via the DOM id rather than an instance flag. No assertion change needed, but verify the `id` is set:
+Also update the existing "should inject styles only once per instance" test —
+after the change it verifies the same outcome but via the DOM id rather than an
+instance flag. No assertion change needed, but verify the `id` is set:
 
 ```js
 it('should inject styles only once per instance', () => {
@@ -948,7 +1023,8 @@ return {
 
 - [x] **Step 5: Update `content.js` to re-inject styles on corner change**
 
-In `src/targets/extension/content.js`, capture the `startApp` return value and call `refreshStyles()` when `overlayCorner` changes:
+In `src/targets/extension/content.js`, capture the `startApp` return value and
+call `refreshStyles()` when `overlayCorner` changes:
 
 ```js
 import browser from 'webextension-polyfill';
@@ -1018,7 +1094,9 @@ In `eslint.config.js`, in `commonRules`:
 npm run lint
 ```
 
-Expected: exits 0 with no `no-console` errors. The `allow` list already covers all logger-style console methods; only bare `console.log` calls would be flagged, and there should be none in `src/`.
+Expected: exits 0 with no `no-console` errors. The `allow` list already covers
+all logger-style console methods; only bare `console.log` calls would be
+flagged, and there should be none in `src/`.
 
 - [x] **Step 3: Commit**
 
@@ -1041,7 +1119,9 @@ git commit -m "build(eslint): promote no-console from warn to error"
 npm test -- --coverage
 ```
 
-Check the output table. Both `lines` and `functions` rows should already show ≥ 90%. If either is below 90%, do **not** raise the threshold — investigate which files are under-covered first.
+Check the output table. Both `lines` and `functions` rows should already show ≥
+90%. If either is below 90%, do **not** raise the threshold — investigate which
+files are under-covered first.
 
 - [x] **Step 2: Raise thresholds in `vitest.config.js`**
 
@@ -1080,18 +1160,24 @@ git commit -m "build(vitest): raise coverage thresholds to 90%"
 
 - Modify: `rollup.config.js:64-130`
 
-Replace the `_target` piggyback pattern with a plain object keyed by target name.
+Replace the `_target` piggyback pattern with a plain object keyed by target
+name.
 
 - [x] **Step 1: Rewrite the config export section**
 
-In `rollup.config.js`, replace the `allConfigs` array and the `export default` at the bottom with:
+In `rollup.config.js`, replace the `allConfigs` array and the `export default`
+at the bottom with:
 
 ```js
 const configsByTarget = {
     userscript: [
         {
             input: 'src/targets/userscript/entry.js',
-            output: { file: 'dist/FlixMonkey.user.js', format: 'iife', banner: USERSCRIPT_BANNER },
+            output: {
+                file: 'dist/FlixMonkey.user.js',
+                format: 'iife',
+                banner: USERSCRIPT_BANNER,
+            },
             plugins: [
                 ...sharedPlugins(),
                 {
@@ -1109,42 +1195,82 @@ const configsByTarget = {
     firefox: [
         {
             input: 'src/targets/extension/content.js',
-            output: { file: 'dist/firefox/content.js', format: 'iife', sourcemap: true },
+            output: {
+                file: 'dist/firefox/content.js',
+                format: 'iife',
+                sourcemap: true,
+            },
             plugins: [
                 ...sharedPlugins(),
-                copyStatic([['src/targets/extension/options.html', 'dist/firefox/options.html']]),
-                injectManifestMetadata('src/targets/firefox/manifest.json', 'dist/firefox/manifest.json'),
+                copyStatic([
+                    [
+                        'src/targets/extension/options.html',
+                        'dist/firefox/options.html',
+                    ],
+                ]),
+                injectManifestMetadata(
+                    'src/targets/firefox/manifest.json',
+                    'dist/firefox/manifest.json'
+                ),
             ],
         },
         {
             input: 'src/targets/extension/options.js',
-            output: { file: 'dist/firefox/options.js', format: 'iife', sourcemap: true },
+            output: {
+                file: 'dist/firefox/options.js',
+                format: 'iife',
+                sourcemap: true,
+            },
             plugins: sharedPlugins(),
         },
         {
             input: 'src/targets/firefox/background.js',
-            output: { file: 'dist/firefox/background.js', format: 'iife', sourcemap: true },
+            output: {
+                file: 'dist/firefox/background.js',
+                format: 'iife',
+                sourcemap: true,
+            },
             plugins: sharedPlugins(),
         },
     ],
     chrome: [
         {
             input: 'src/targets/extension/content.js',
-            output: { file: 'dist/chrome/content.js', format: 'iife', sourcemap: true },
+            output: {
+                file: 'dist/chrome/content.js',
+                format: 'iife',
+                sourcemap: true,
+            },
             plugins: [
                 ...sharedPlugins(),
-                copyStatic([['src/targets/extension/options.html', 'dist/chrome/options.html']]),
-                injectManifestMetadata('src/targets/chrome/manifest.json', 'dist/chrome/manifest.json'),
+                copyStatic([
+                    [
+                        'src/targets/extension/options.html',
+                        'dist/chrome/options.html',
+                    ],
+                ]),
+                injectManifestMetadata(
+                    'src/targets/chrome/manifest.json',
+                    'dist/chrome/manifest.json'
+                ),
             ],
         },
         {
             input: 'src/targets/extension/options.js',
-            output: { file: 'dist/chrome/options.js', format: 'iife', sourcemap: true },
+            output: {
+                file: 'dist/chrome/options.js',
+                format: 'iife',
+                sourcemap: true,
+            },
             plugins: sharedPlugins(),
         },
         {
             input: 'src/targets/chrome/service-worker.js',
-            output: { file: 'dist/chrome/service-worker.js', format: 'iife', sourcemap: true },
+            output: {
+                file: 'dist/chrome/service-worker.js',
+                format: 'iife',
+                sourcemap: true,
+            },
             plugins: sharedPlugins(),
         },
     ],

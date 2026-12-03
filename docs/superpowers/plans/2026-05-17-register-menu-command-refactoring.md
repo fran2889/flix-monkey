@@ -1,10 +1,16 @@
 # `registerMenuCommand` Refactoring Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Remove `registerMenuCommand` from `PlatformAdapter` and `WebExtensionAdapter` to improve architectural cleanliness.
+**Goal:** Remove `registerMenuCommand` from `PlatformAdapter` and
+`WebExtensionAdapter` to improve architectural cleanliness.
 
-**Architecture:** Remove `registerMenuCommand` from the base class `PlatformAdapter`. Consumers in `src/targets/userscript/entry.js` already explicitly use `UserscriptAdapter`, which will maintain the implementation.
+**Architecture:** Remove `registerMenuCommand` from the base class
+`PlatformAdapter`. Consumers in `src/targets/userscript/entry.js` already
+explicitly use `UserscriptAdapter`, which will maintain the implementation.
 
 **Tech Stack:** JavaScript, Vitest.
 
@@ -66,9 +72,11 @@ git commit -m "refactor: remove registerMenuCommand from WebExtensionAdapter"
 
 - [x] **Step 1: Remove tests for `registerMenuCommand`**
 
-In `tests/unit/platform/adapter.test.js`: remove the test block verifying `registerMenuCommand` throws an error.
+In `tests/unit/platform/adapter.test.js`: remove the test block verifying
+`registerMenuCommand` throws an error.
 
-In `tests/unit/platform/webextension.test.js`: remove the test block verifying `registerMenuCommand` is a function/no-op.
+In `tests/unit/platform/webextension.test.js`: remove the test block verifying
+`registerMenuCommand` is a function/no-op.
 
 - [x] **Step 2: Run remaining tests**
 
