@@ -1,22 +1,33 @@
 # Code Quality Fixes Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Fix ten isolated code-quality issues across config validation, utilities, API layer, settings UI, and test coverage tooling, each shipped as its own PR.
+**Goal:** Fix ten isolated code-quality issues across config validation,
+utilities, API layer, settings UI, and test coverage tooling, each shipped as
+its own PR.
 
-**Architecture:** Each task is self-contained — one or two source files, tests in the same commit. No task depends on any other; they can be executed in any order, though the order below goes from simplest to most structural.
+**Architecture:** Each task is self-contained — one or two source files, tests
+in the same commit. No task depends on any other; they can be executed in any
+order, though the order below goes from simplest to most structural.
 
 **Tech Stack:** JavaScript (ES2022 private class fields), Vitest, jsdom
 
 ## Global Constraints
 
-- All tests run with: `npm test` (runs `tests/unit` and `tests/ui` only; integration tests are excluded)
+- All tests run with: `npm test` (runs `tests/unit` and `tests/ui` only;
+  integration tests are excluded)
 - Each task ends with `npm test` passing and a single commit
 - Commit titles follow conventional commits: `type(scope): description`
 - No new dependencies
 - No new exported symbols unless the spec explicitly requires them
-- The spec for this work lives at `docs/superpowers/specs/2026-06-28-code-quality-fixes-design.md`
-- The implementation plan lives at `docs/superpowers/plans/2026-06-28-code-quality-fixes.md` (this file); both travel with Task 1's PR
+- The spec for this work lives at
+  `docs/superpowers/specs/2026-06-28-code-quality-fixes-design.md`
+- The implementation plan lives at
+  `docs/superpowers/plans/2026-06-28-code-quality-fixes.md` (this file); both
+  travel with Task 1's PR
 
 ---
 
@@ -45,9 +56,12 @@
 
 **Interfaces:**
 
-- Produces: nothing new — `CONFIG_FIELDS` export is unchanged in shape; validators on the three cache TTL fields now delegate to the extracted helper
+- Produces: nothing new — `CONFIG_FIELDS` export is unchanged in shape;
+  validators on the three cache TTL fields now delegate to the extracted helper
 
-The three cache TTL config fields (`cacheTtlRatedOldYear`, `cacheTtlRatedNewYear`, `cacheTtlNoRating`) each carry an identical inline validator body. Extract it as a module-scoped unexported function.
+The three cache TTL config fields (`cacheTtlRatedOldYear`,
+`cacheTtlRatedNewYear`, `cacheTtlNoRating`) each carry an identical inline
+validator body. Extract it as a module-scoped unexported function.
 
 - [x] **Step 1: Verify existing TTL validator tests pass**
 
@@ -55,27 +69,35 @@ The three cache TTL config fields (`cacheTtlRatedOldYear`, `cacheTtlRatedNewYear
 npx vitest run tests/unit/core/config-fields.test.js
 ```
 
-Expected: all tests pass. The `describe.each(['cacheTtlRatedOldYear', 'cacheTtlRatedNewYear', 'cacheTtlNoRating'])` block at line 89 is the coverage target.
+Expected: all tests pass. The
+`describe.each(['cacheTtlRatedOldYear', 'cacheTtlRatedNewYear', 'cacheTtlNoRating'])`
+block at line 89 is the coverage target.
 
 - [x] **Step 2: Extract the helper in `src/core/config-fields.js`**
 
-Add the helper function before the `CONFIG_FIELDS` declaration (after the imports):
+Add the helper function before the `CONFIG_FIELDS` declaration (after the
+imports):
 
 ```js
 function validateCacheTtl(val) {
-    if (typeof val === 'string' && val.trim() === '') return 'Must be -1 or a positive integer';
+    if (typeof val === 'string' && val.trim() === '')
+        return 'Must be -1 or a positive integer';
     const n = Number(val);
-    return Number.isInteger(n) && (n >= 0 || n === -1) ? null : 'Must be -1 or a positive integer';
+    return Number.isInteger(n) && (n >= 0 || n === -1)
+        ? null
+        : 'Must be -1 or a positive integer';
 }
 ```
 
-Replace each of the three identical inline validators (on `cacheTtlRatedOldYear`, `cacheTtlRatedNewYear`, `cacheTtlNoRating`) with:
+Replace each of the three identical inline validators (on
+`cacheTtlRatedOldYear`, `cacheTtlRatedNewYear`, `cacheTtlNoRating`) with:
 
 ```js
 validate: validateCacheTtl,
 ```
 
-The three fields are at lines ~117, ~129, ~143. After the change the three field objects look like:
+The three fields are at lines ~117, ~129, ~143. After the change the three field
+objects look like:
 
 ```js
 {
@@ -134,11 +156,13 @@ git commit -m "refactor(config): extract shared TTL validator helper"
 
 **Interfaces:**
 
-- Produces: `runIdle(func, timeout?)` — same signature, same behavior in browser environments, safe on hosts where `window` is undefined
+- Produces: `runIdle(func, timeout?)` — same signature, same behavior in browser
+  environments, safe on hosts where `window` is undefined
 
 - [x] **Step 1: Write the failing test**
 
-In `tests/unit/core/utils.test.js`, inside the `describe('runIdle')` block (after the two existing tests), add:
+In `tests/unit/core/utils.test.js`, inside the `describe('runIdle')` block
+(after the two existing tests), add:
 
 ```js
 it('falls back to setTimeout when window is undefined', () => {
@@ -158,7 +182,8 @@ it('falls back to setTimeout when window is undefined', () => {
 npx vitest run tests/unit/core/utils.test.js
 ```
 
-Expected: the new test fails because the current code dereferences `window.requestIdleCallback` when `window` is undefined, causing a TypeError.
+Expected: the new test fails because the current code dereferences
+`window.requestIdleCallback` when `window` is undefined, causing a TypeError.
 
 - [x] **Step 3: Apply the guard in `src/core/utils.js`**
 
@@ -200,11 +225,13 @@ git commit -m "fix(utils): guard window existence in runIdle"
 
 **Interfaces:**
 
-- Produces: `httpFetch(url, options?)` — same signature; the dangling `setTimeout` is now cleared after every settled race
+- Produces: `httpFetch(url, options?)` — same signature; the dangling
+  `setTimeout` is now cleared after every settled race
 
 - [x] **Step 1: Write the failing test**
 
-In `tests/unit/platform/webextension.test.js`, after the existing `httpFetch` tests, add:
+In `tests/unit/platform/webextension.test.js`, after the existing `httpFetch`
+tests, add:
 
 ```js
 it('httpFetch clears the timeout after a successful fetch', async () => {
@@ -222,7 +249,8 @@ it('httpFetch clears the timeout after a successful fetch', async () => {
 npx vitest run tests/unit/platform/webextension.test.js
 ```
 
-Expected: the new test fails because `clearTimeout` is never called in the current implementation.
+Expected: the new test fails because `clearTimeout` is never called in the
+current implementation.
 
 - [x] **Step 3: Update `httpFetch` in `src/platform/webextension.js`**
 
@@ -279,7 +307,8 @@ git commit -m "fix(webextension): clear httpFetch timeout after race settles"
 
 **Interfaces:**
 
-- The method `getClient()` is removed entirely. It has no caller in `src/` and no test calls it (confirmed by the coverage report showing line 34 uncovered).
+- The method `getClient()` is removed entirely. It has no caller in `src/` and
+  no test calls it (confirmed by the coverage report showing line 34 uncovered).
 
 - [x] **Step 1: Delete the `getClient()` method**
 
@@ -327,7 +356,8 @@ async resetDisabledClients() {
 npm test
 ```
 
-Expected: all tests pass. The `ApiClientManager` tests test via `getData` and `resetDisabledClients`, not `getClient`.
+Expected: all tests pass. The `ApiClientManager` tests test via `getData` and
+`resetDisabledClients`, not `getClient`.
 
 - [x] **Step 3: Commit**
 
@@ -347,11 +377,14 @@ git commit -m "refactor(api-manager): remove unused getClient() accessor"
 
 **Interfaces:**
 
-- `clearCache()` and `resetClients()` now catch errors and display them in the `#fm-status` div in red
+- `clearCache()` and `resetClients()` now catch errors and display them in the
+  `#fm-status` div in red
 
 - [x] **Step 1: Write the failing tests**
 
-In `tests/unit/core/ui/settings-ui.test.js`, inside the `describe('Action buttons')` block (after the last existing action button test), add:
+In `tests/unit/core/ui/settings-ui.test.js`, inside the
+`describe('Action buttons')` block (after the last existing action button test),
+add:
 
 ```js
 it('should show error in red when clearCache fails', async () => {
@@ -366,7 +399,9 @@ it('should show error in red when clearCache fails', async () => {
 });
 
 it('should show error in red when resetClients fails', async () => {
-    mockDisabledClientsManager.resetAll.mockRejectedValue(new Error('storage unavailable'));
+    mockDisabledClientsManager.resetAll.mockRejectedValue(
+        new Error('storage unavailable')
+    );
     await settingsUI.render(container);
     container.querySelector('#fm-resetClientsBtn').click();
     await new Promise(resolve => setTimeout(resolve, 0));
@@ -418,7 +453,8 @@ async resetClients() {
 }
 ```
 
-Note: `this.#container` is the already-declared private field; it exists at this point because `clearCache`/`resetClients` are only called after `render()`.
+Note: `this.#container` is the already-declared private field; it exists at this
+point because `clearCache`/`resetClients` are only called after `render()`.
 
 - [x] **Step 4: Run tests to verify they pass**
 
@@ -446,18 +482,22 @@ git commit -m "fix(settings-ui): show error feedback when clearCache or resetCli
 
 **Interfaces:**
 
-- `new Modal(title)` builds the overlay in memory but does **not** touch `document.body`
+- `new Modal(title)` builds the overlay in memory but does **not** touch
+  `document.body`
 - `open()` appends the overlay to `document.body` then shows it
 - `close()` removes it (unchanged — already calls `this.overlay.remove()`)
 - `getContentContainer()` works on detached DOM (unchanged)
 
 - [x] **Step 1: Update three existing tests and add one new test**
 
-Three existing tests query `document` immediately after `new Modal(...)` without calling `open()`. They need to call `open()` first. Additionally, add one new test confirming the overlay is absent from the DOM before `open()`.
+Three existing tests query `document` immediately after `new Modal(...)` without
+calling `open()`. They need to call `open()` first. Additionally, add one new
+test confirming the overlay is absent from the DOM before `open()`.
 
 In `tests/unit/core/ui/modal.test.js`, make the following changes:
 
-**Test "should correctly render the modal and its sub-elements"** (line 26): add `modal.open()` before the `expect` calls:
+**Test "should correctly render the modal and its sub-elements"** (line 26): add
+`modal.open()` before the `expect` calls:
 
 ```js
 it('should correctly render the modal and its sub-elements', () => {
@@ -468,13 +508,16 @@ it('should correctly render the modal and its sub-elements', () => {
     expect(document.querySelector('.fm-modal-content')).not.toBeNull();
     expect(document.querySelector('.fm-modal-header')).not.toBeNull();
     expect(document.querySelector('.fm-modal-title')).not.toBeNull();
-    expect(document.querySelector('.fm-modal-title').textContent).toBe('Test Modal');
+    expect(document.querySelector('.fm-modal-title').textContent).toBe(
+        'Test Modal'
+    );
     expect(document.querySelector('.fm-modal-close')).not.toBeNull();
     expect(document.querySelector('.fm-modal-body')).not.toBeNull();
 });
 ```
 
-**Test "should close the modal when clicking the close button"** (line 56): add `modal.open()` before clicking:
+**Test "should close the modal when clicking the close button"** (line 56): add
+`modal.open()` before clicking:
 
 ```js
 it('should close the modal when clicking the close button', () => {
@@ -485,7 +528,8 @@ it('should close the modal when clicking the close button', () => {
 });
 ```
 
-**Test "should have role="dialog" and aria-modal on the content element"** (line 62): add `modal.open()` before querying:
+**Test "should have role="dialog" and aria-modal on the content element"** (line
+62): add `modal.open()` before querying:
 
 ```js
 it('should have role="dialog" and aria-modal on the content element', () => {
@@ -502,7 +546,8 @@ it('should have role="dialog" and aria-modal on the content element', () => {
 });
 ```
 
-**New test** — add after the "should not register duplicate Escape listeners" test:
+**New test** — add after the "should not register duplicate Escape listeners"
+test:
 
 ```js
 it('should not be in the DOM before open() is called', () => {
@@ -517,13 +562,17 @@ it('should not be in the DOM before open() is called', () => {
 npx vitest run tests/unit/core/ui/modal.test.js
 ```
 
-Expected: the new test fails (overlay IS in DOM after constructor), and the three updated tests might pass by accident since they now call open() — but the new test definitively fails.
+Expected: the new test fails (overlay IS in DOM after constructor), and the
+three updated tests might pass by accident since they now call open() — but the
+new test definitively fails.
 
 - [x] **Step 3: Move `appendChild` to `open()` in `src/core/ui/modal.js`**
 
-In the constructor (around line 56), remove `document.body.appendChild(this.overlay)`.
+In the constructor (around line 56), remove
+`document.body.appendChild(this.overlay)`.
 
-In `open()`, add `document.body.appendChild(this.overlay)` before `this.overlay.style.display = 'flex'`:
+In `open()`, add `document.body.appendChild(this.overlay)` before
+`this.overlay.style.display = 'flex'`:
 
 ```js
 open() {
@@ -539,7 +588,8 @@ open() {
 }
 ```
 
-`close()` already calls `this.overlay.remove()`, so calling `open()` again after `close()` re-appends correctly (the JS object still holds the reference).
+`close()` already calls `this.overlay.remove()`, so calling `open()` again after
+`close()` re-appends correctly (the JS object still holds the reference).
 
 - [x] **Step 4: Run tests to verify they pass**
 
@@ -569,12 +619,16 @@ git commit -m "fix(modal): defer DOM attachment from constructor to open()"
 
 **Interfaces:**
 
-- `Title` instances are frozen after construction — field assignment after `new Title(...)` is silently ignored (or throws in strict mode)
-- `BaseApiClient.fetch()` returns a new `Title.fromJSON({...titleObj, displayTitle, source})` instead of mutating the returned object
+- `Title` instances are frozen after construction — field assignment after
+  `new Title(...)` is silently ignored (or throws in strict mode)
+- `BaseApiClient.fetch()` returns a new
+  `Title.fromJSON({...titleObj, displayTitle, source})` instead of mutating the
+  returned object
 
 - [x] **Step 1: Write the failing Title freeze test**
 
-In `tests/unit/core/title.test.js`, add a new `describe` block after the existing ones:
+In `tests/unit/core/title.test.js`, add a new `describe` block after the
+existing ones:
 
 ```js
 describe('immutability', () => {
@@ -590,7 +644,8 @@ describe('immutability', () => {
 
 - [x] **Step 2: Update the api-manager test**
 
-In `tests/unit/core/api-manager.test.js`, find the test "should log on successful data retrieval" (around line 198). The setup currently does:
+In `tests/unit/core/api-manager.test.js`, find the test "should log on
+successful data retrieval" (around line 198). The setup currently does:
 
 ```js
 const title = new Title({ apiTitle: 'Logged Movie' });
@@ -608,7 +663,10 @@ The full updated test block (lines 198–213):
 ```js
 it('should log on successful data retrieval', async () => {
     const mockCache = { read: vi.fn().mockResolvedValue(null), write: vi.fn() };
-    const title = new Title({ apiTitle: 'Logged Movie', source: 'test-source' });
+    const title = new Title({
+        apiTitle: 'Logged Movie',
+        source: 'test-source',
+    });
     const mockClient = {
         source: 'test-source',
         getStatus: vi.fn().mockResolvedValue({ healthy: true }),
@@ -618,7 +676,9 @@ it('should log on successful data retrieval', async () => {
     const manager = new ApiClientManager(mockCache, {}, mockClient, mockLogger);
     await manager.getData('Logged Movie');
     expect(mockLogger.debug).toHaveBeenCalledWith(
-        expect.stringContaining('Successfully retrieved ratings for "Logged Movie" from test-source')
+        expect.stringContaining(
+            'Successfully retrieved ratings for "Logged Movie" from test-source'
+        )
     );
 });
 ```
@@ -629,11 +689,14 @@ it('should log on successful data retrieval', async () => {
 npx vitest run tests/unit/core/title.test.js tests/unit/core/api-manager.test.js
 ```
 
-Expected: the immutability test fails (mutation currently succeeds). The api-manager test should now pass since we moved source to the constructor.
+Expected: the immutability test fails (mutation currently succeeds). The
+api-manager test should now pass since we moved source to the constructor.
 
 - [x] **Step 4: Add `Object.freeze(this)` to the `Title` constructor**
 
-In `src/core/title.js`, add `Object.freeze(this)` as the last line of the constructor body, after all property assignments. The end of the constructor becomes:
+In `src/core/title.js`, add `Object.freeze(this)` as the last line of the
+constructor body, after all property assignments. The end of the constructor
+becomes:
 
 ```js
         this.source = source ?? null;
@@ -660,7 +723,8 @@ to:
 
 - [x] **Step 6: Update `BaseApiClient.fetch()` in `src/core/api-clients.js`**
 
-The `fetch` method currently mutates the `titleObj` returned by `getDetails`. Replace the mutation with `Title.fromJSON`:
+The `fetch` method currently mutates the `titleObj` returned by `getDetails`.
+Replace the mutation with `Title.fromJSON`:
 
 Current (around lines 163–173):
 
@@ -691,9 +755,13 @@ async fetch(displayTitle) {
 }
 ```
 
-`{ ...titleObj }` spreads the own enumerable public fields of the frozen `Title` instance. `Title.fromJSON` runs normalization again — this is a no-op since all values are already typed by the first `Title` construction. The resulting instance is frozen.
+`{ ...titleObj }` spreads the own enumerable public fields of the frozen `Title`
+instance. `Title.fromJSON` runs normalization again — this is a no-op since all
+values are already typed by the first `Title` construction. The resulting
+instance is frozen.
 
-Note: `Title` is already imported in `src/core/api-clients.js` (used by `getDetails` implementations).
+Note: `Title` is already imported in `src/core/api-clients.js` (used by
+`getDetails` implementations).
 
 - [x] **Step 7: Run tests to verify they pass**
 
@@ -720,8 +788,10 @@ git commit -m "fix(title): enforce immutability with Object.freeze and eliminate
 
 **Interfaces:**
 
-- `render(container)` no longer calls `adapter.setConfigData()` — it is purely a DOM-building function
-- Callers that need `setConfigData` (WebExtension content script) already call it independently
+- `render(container)` no longer calls `adapter.setConfigData()` — it is purely a
+  DOM-building function
+- Callers that need `setConfigData` (WebExtension content script) already call
+  it independently
 
 - [x] **Step 1: Remove the call from `render()`**
 
@@ -744,7 +814,9 @@ const settings = (await this.adapter.storageGetAll()) || {};
 npm test
 ```
 
-Expected: all tests pass. No existing test asserts that `setConfigData` is called during `render()`, so no test changes are needed. The mock adapter still defines `setConfigData: vi.fn()` — it just won't be called, which is fine.
+Expected: all tests pass. No existing test asserts that `setConfigData` is
+called during `render()`, so no test changes are needed. The mock adapter still
+defines `setConfigData: vi.fn()` — it just won't be called, which is fine.
 
 - [x] **Step 3: Commit**
 
@@ -764,14 +836,20 @@ git commit -m "fix(settings-ui): remove setConfigData side effect from render()"
 
 **Interfaces:**
 
-- `onSave` remains settable by callers via `ui.onSave = fn` — backed by `#onSave` with a public getter/setter
-- All previously `_underscore` methods are now `#private` — not reachable from tests; the one test that called `_validate()` directly is replaced
+- `onSave` remains settable by callers via `ui.onSave = fn` — backed by
+  `#onSave` with a public getter/setter
+- All previously `_underscore` methods are now `#private` — not reachable from
+  tests; the one test that called `_validate()` directly is replaced
 
-This is the largest rename in the batch. Touch every occurrence of each renamed symbol.
+This is the largest rename in the batch. Touch every occurrence of each renamed
+symbol.
 
 - [x] **Step 1: Update the test that directly calls `_validate()`**
 
-In `tests/unit/core/ui/settings-ui.test.js`, find the test "should pass input.checked (not input.value) to validate for checkbox fields" (around line 266). It currently calls `ui._validate()`. Replace with `await ui.save()` to exercise the same code path via the public API:
+In `tests/unit/core/ui/settings-ui.test.js`, find the test "should pass
+input.checked (not input.value) to validate for checkbox fields" (around line
+266). It currently calls `ui._validate()`. Replace with `await ui.save()` to
+exercise the same code path via the public API:
 
 ```js
 it('should pass input.checked (not input.value) to validate for checkbox fields', async () => {
@@ -783,7 +861,12 @@ it('should pass input.checked (not input.value) to validate for checkbox fields'
         default: false,
         validate: validateFn,
     };
-    const ui = new SettingsUI(mockAdapter, [checkboxField], mockCacheManager, mockDisabledClientsManager);
+    const ui = new SettingsUI(
+        mockAdapter,
+        [checkboxField],
+        mockCacheManager,
+        mockDisabledClientsManager
+    );
     await ui.render(container);
 
     const input = container.querySelector('#fm-testCheckbox');
@@ -795,13 +878,15 @@ it('should pass input.checked (not input.value) to validate for checkbox fields'
 });
 ```
 
-- [x] **Step 2: Run the updated test to verify it still passes before touching the source**
+- [x] **Step 2: Run the updated test to verify it still passes before touching
+      the source**
 
 ```bash
 npx vitest run tests/unit/core/ui/settings-ui.test.js
 ```
 
-Expected: all tests pass. (The `_validate` method still exists and the save path calls it.)
+Expected: all tests pass. (The `_validate` method still exists and the save path
+calls it.)
 
 - [x] **Step 3: Apply all renames in `src/core/ui/settings-ui.js`**
 
@@ -867,11 +952,14 @@ Each method definition and each call site must be updated. Call sites are:
 - `render()` calls `this._injectStyles()` → `this.#injectStyles()`
 - `render()` calls `this._groupFields()` → `this.#groupFields()`
 - `render()` uses `this.fields` in `_groupFields` body → `this.#fields`
-- `render()` calls `this._createField(field, settings)` → `this.#createField(field, settings)`
-- `render()` uses `this.adapter.storageGetAll()` → `this.#adapter.storageGetAll()`
+- `render()` calls `this._createField(field, settings)` →
+  `this.#createField(field, settings)`
+- `render()` uses `this.adapter.storageGetAll()` →
+  `this.#adapter.storageGetAll()`
 - `save()` calls `this._validate()` → `this.#validate()`
 - `save()` uses `this.fields` → `this.#fields`
-- `save()` uses `this.onSave?.()` → `this.#onSave?.()` (the private field, bypassing getter — either works, use `this.#onSave?.()`)
+- `save()` uses `this.onSave?.()` → `this.#onSave?.()` (the private field,
+  bypassing getter — either works, use `this.#onSave?.()`)
 - `_validate` (now `#validate`) body uses `this.fields` → `this.#fields`
 - `_createField` (now `#createField`) body: no reference to adapter or fields
 - `_injectStyles` (now `#injectStyles`) body: no reference to adapter or fields
@@ -914,7 +1002,12 @@ export class SettingsUI {
         this.#onSave = fn;
     }
 
-    constructor(adapter, fields = CONFIG_FIELDS, cacheManager, disabledClientsManager) {
+    constructor(
+        adapter,
+        fields = CONFIG_FIELDS,
+        cacheManager,
+        disabledClientsManager
+    ) {
         this.#adapter = adapter;
         this.#fields = fields;
         this.#cacheManager = cacheManager;
@@ -980,7 +1073,8 @@ export class SettingsUI {
         resetBtn.id = 'fm-resetClientsBtn';
         resetBtn.className = 'secondary';
         resetBtn.textContent = 'Reset Disabled Clients';
-        resetBtn.title = 'Re-enable API providers that were turned off after repeated errors.';
+        resetBtn.title =
+            'Re-enable API providers that were turned off after repeated errors.';
         resetBtn.onclick = () => this.resetClients();
         actionsDiv.appendChild(resetBtn);
 
@@ -998,7 +1092,11 @@ export class SettingsUI {
             if (field.row && last && last.row === field.row) {
                 last.fields.push(field);
             } else {
-                groups.push({ row: field.row, section: field.section, fields: [field] });
+                groups.push({
+                    row: field.row,
+                    section: field.section,
+                    fields: [field],
+                });
             }
         }
         return groups;
@@ -1038,17 +1136,26 @@ export class SettingsUI {
                 }
                 input.appendChild(option);
             });
-            input.value = settings[field.key] !== undefined ? settings[field.key] : field.default;
+            input.value =
+                settings[field.key] !== undefined
+                    ? settings[field.key]
+                    : field.default;
         } else if (field.type === 'checkbox') {
             input = document.createElement('input');
             input.type = 'checkbox';
             input.className = 'field-input';
-            input.checked = settings[field.key] !== undefined ? settings[field.key] : field.default;
+            input.checked =
+                settings[field.key] !== undefined
+                    ? settings[field.key]
+                    : field.default;
         } else {
             input = document.createElement('input');
             input.type = 'text';
             input.className = 'field-input';
-            input.value = settings[field.key] !== undefined ? settings[field.key] : field.default;
+            input.value =
+                settings[field.key] !== undefined
+                    ? settings[field.key]
+                    : field.default;
         }
 
         input.name = field.key;
@@ -1075,14 +1182,18 @@ export class SettingsUI {
         this.#fields.forEach(field => {
             const input = this.#container.querySelector(`#fm-${field.key}`);
             if (!input) return;
-            allValues[field.key] = input.type === 'checkbox' ? input.checked : input.value;
+            allValues[field.key] =
+                input.type === 'checkbox' ? input.checked : input.value;
         });
         this.#fields.forEach(field => {
             const input = this.#container.querySelector(`#fm-${field.key}`);
             if (!input) return;
 
-            const fieldValue = input.type === 'checkbox' ? input.checked : input.value;
-            const errorMsg = field.validate ? field.validate(fieldValue, allValues) : null;
+            const fieldValue =
+                input.type === 'checkbox' ? input.checked : input.value;
+            const errorMsg = field.validate
+                ? field.validate(fieldValue, allValues)
+                : null;
             let errorEl = input.parentElement.querySelector('.error-message');
 
             if (errorMsg) {
@@ -1174,7 +1285,11 @@ export class SettingsUI {
 }
 ```
 
-Note: this is the final state of the file inclusive of the Task 5 changes (error handling in `clearCache`/`resetClients`) and the Task 8 change (no `setConfigData` call). If Tasks 5 and 8 have already been applied, only apply the renames; the error-handling bodies and the removed `setConfigData` line should already be in place.
+Note: this is the final state of the file inclusive of the Task 5 changes (error
+handling in `clearCache`/`resetClients`) and the Task 8 change (no
+`setConfigData` call). If Tasks 5 and 8 have already been applied, only apply
+the renames; the error-handling bodies and the removed `setConfigData` line
+should already be in place.
 
 - [x] **Step 4: Run tests to verify they pass**
 
@@ -1182,7 +1297,8 @@ Note: this is the final state of the file inclusive of the Task 5 changes (error
 npm test
 ```
 
-Expected: all tests pass. The test that previously called `ui._validate()` now calls `ui.save()` and passes.
+Expected: all tests pass. The test that previously called `ui._validate()` now
+calls `ui.save()` and passes.
 
 - [x] **Step 5: Commit**
 
@@ -1201,7 +1317,8 @@ git commit -m "refactor(settings-ui): standardize all members to # private field
 
 **Interfaces:**
 
-- CI now enforces `statements ≥ 97%` and `branches ≥ 90%` in addition to the existing `lines ≥ 90%` and `functions ≥ 90%`
+- CI now enforces `statements ≥ 97%` and `branches ≥ 90%` in addition to the
+  existing `lines ≥ 90%` and `functions ≥ 90%`
 
 - [x] **Step 1: Add the thresholds in `vitest.config.js`**
 
@@ -1223,7 +1340,9 @@ thresholds: { lines: 90, functions: 90, statements: 97, branches: 90 },
 npm test
 ```
 
-Expected: all tests pass and coverage report shows no threshold failures. Current measured values are statements 97.2% and branches 91.8%, both above the new floors.
+Expected: all tests pass and coverage report shows no threshold failures.
+Current measured values are statements 97.2% and branches 91.8%, both above the
+new floors.
 
 - [x] **Step 3: Commit**
 

@@ -1,10 +1,16 @@
 # E2E Testing Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build a unified E2E testing infrastructure using Playwright and the Adapter pattern to test Greasemonkey/Extension logic across Netflix surfaces.
+**Goal:** Build a unified E2E testing infrastructure using Playwright and the
+Adapter pattern to test Greasemonkey/Extension logic across Netflix surfaces.
 
-**Architecture:** Playwright connects to a local browser instance via CDP. A `TestAdapter` interface provides platform-agnostic methods (`navigate`, `click`, `evaluate`) and surface-specific interaction wrappers.
+**Architecture:** Playwright connects to a local browser instance via CDP. A
+`TestAdapter` interface provides platform-agnostic methods (`navigate`, `click`,
+`evaluate`) and surface-specific interaction wrappers.
 
 **Tech Stack:** Playwright, Node.js.
 
@@ -17,8 +23,7 @@
 - Create: `tests/e2e/playwright.config.js`
 - Modify: `package.json`
 
-- [x] **Step 1: Install Playwright**
-      Run: `npm install -D @playwright/test`
+- [x] **Step 1: Install Playwright** Run: `npm install -D @playwright/test`
 
 - [x] **Step 2: Create basic config**
 
@@ -33,8 +38,8 @@ module.exports = defineConfig({
 });
 ```
 
-- [x] **Step 3: Add test script to package.json**
-      Add: `"test:e2e": "playwright test tests/e2e"`
+- [x] **Step 3: Add test script to package.json** Add:
+      `"test:e2e": "playwright test tests/e2e"`
 
 ---
 
@@ -92,7 +97,10 @@ class UserscriptAdapter extends TestAdapter {
         /* Logic to trigger GM command */
     }
     async setExtensionSettings(settings) {
-        await this.page.evaluate(s => localStorage.setItem('flix-config', JSON.stringify(s)), settings);
+        await this.page.evaluate(
+            s => localStorage.setItem('flix-config', JSON.stringify(s)),
+            settings
+        );
     }
 }
 module.exports = UserscriptAdapter;
@@ -154,5 +162,5 @@ test('should play video in browse view', async ({ page }) => {
 
 - Create: `tests/e2e/options.ui.test.js`
 
-- [x] **Step 1: Create SettingsUIAdapter and test**
-      (Logic to target `options.html` and verify config persistence).
+- [x] **Step 1: Create SettingsUIAdapter and test** (Logic to target
+      `options.html` and verify config persistence).

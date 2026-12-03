@@ -1,12 +1,21 @@
 # FM-DB Search Replacement Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Replace IMDb suggestions API with FM-DB API for title search in AgregarrApiClient, while keeping Agregarr for ratings. Remove all references to v3.sg.media-imdb.com.
+**Goal:** Replace IMDb suggestions API with FM-DB API for title search in
+AgregarrApiClient, while keeping Agregarr for ratings. Remove all references to
+v3.sg.media-imdb.com.
 
-**Architecture:** Hybrid approach: AgregarrApiClient uses FM-DB (imdb.iamidiotareyoutoo.com) for search to get title metadata (IMDb ID, title, year), and continues using Agregarr (api.agregarr.org) for ratings. The client adapts to FM-DB's native response format with `#` prefixed keys.
+**Architecture:** Hybrid approach: AgregarrApiClient uses FM-DB
+(imdb.iamidiotareyoutoo.com) for search to get title metadata (IMDb ID, title,
+year), and continues using Agregarr (api.agregarr.org) for ratings. The client
+adapts to FM-DB's native response format with `#` prefixed keys.
 
-**Tech Stack:** JavaScript ES2022, existing FlixMonkey codebase, FM-DB API, Agregarr API
+**Tech Stack:** JavaScript ES2022, existing FlixMonkey codebase, FM-DB API,
+Agregarr API
 
 ## Global Constraints
 
@@ -81,8 +90,7 @@ const AGREGARR_TITLE_TYPES = new Set(['movie', 'tvSeries', 'tvMiniSeries']);
 
 - [x] **Step 3: Run linter to verify syntax**
 
-Run: `npm run lint`
-Expected: No errors in `src/core/api-clients.js`
+Run: `npm run lint` Expected: No errors in `src/core/api-clients.js`
 
 - [x] **Step 4: Commit search changes**
 
@@ -139,8 +147,7 @@ Replace the current `getDetails()` implementation:
 
 - [x] **Step 2: Run linter to verify syntax**
 
-Run: `npm run lint`
-Expected: No errors in `src/core/api-clients.js`
+Run: `npm run lint` Expected: No errors in `src/core/api-clients.js`
 
 - [x] **Step 3: Commit getDetails changes**
 
@@ -190,8 +197,7 @@ export const ALLOWED_DOMAINS = [
 
 - [x] **Step 2: Run linter to verify syntax**
 
-Run: `npm run lint`
-Expected: No errors in `src/targets/extension/domains.js`
+Run: `npm run lint` Expected: No errors in `src/targets/extension/domains.js`
 
 - [x] **Step 3: Commit domains changes**
 
@@ -241,8 +247,7 @@ With:
 
 - [x] **Step 2: Run linter to verify syntax**
 
-Run: `npm run lint`
-Expected: No errors in `src/core/config-fields.js`
+Run: `npm run lint` Expected: No errors in `src/core/config-fields.js`
 
 - [x] **Step 3: Commit config-fields changes**
 
@@ -294,8 +299,8 @@ With:
 
 - [x] **Step 2: Verify JSON is valid**
 
-Run: `node -e "require('./src/targets/chrome/manifest.json')"`
-Expected: No errors
+Run: `node -e "require('./src/targets/chrome/manifest.json')"` Expected: No
+errors
 
 - [x] **Step 3: Commit Chrome manifest changes**
 
@@ -347,8 +352,8 @@ With:
 
 - [x] **Step 2: Verify JSON is valid**
 
-Run: `node -e "require('./src/targets/firefox/manifest.json')"`
-Expected: No errors
+Run: `node -e "require('./src/targets/firefox/manifest.json')"` Expected: No
+errors
 
 - [x] **Step 3: Commit Firefox manifest changes**
 
@@ -394,8 +399,7 @@ With:
 
 - [x] **Step 2: Run linter to verify syntax**
 
-Run: `npm run lint`
-Expected: No errors in `src/targets/userscript/metadata.js`
+Run: `npm run lint` Expected: No errors in `src/targets/userscript/metadata.js`
 
 - [x] **Step 3: Commit userscript metadata changes**
 
@@ -435,7 +439,12 @@ it('should handle search with Agregarr format', async () => {
         createMockLogger()
     );
     const result = await client.search('Test Movie');
-    expect(result).toEqual({ id: 'tt123', l: 'Test Movie', qid: 'movie', y: 2020 });
+    expect(result).toEqual({
+        id: 'tt123',
+        l: 'Test Movie',
+        qid: 'movie',
+        y: 2020,
+    });
 });
 ```
 
@@ -446,7 +455,9 @@ it('should handle search with FM-DB format', async () => {
     const mockAdapter = createMockAdapter({
         httpFetch: vi.fn().mockResolvedValue({
             ok: true,
-            description: [{ '#IMDB_ID': 'tt123', '#TITLE': 'Test Movie', '#YEAR': 2020 }],
+            description: [
+                { '#IMDB_ID': 'tt123', '#TITLE': 'Test Movie', '#YEAR': 2020 },
+            ],
         }),
     });
     const client = new AgregarrApiClient(
@@ -456,7 +467,11 @@ it('should handle search with FM-DB format', async () => {
         createMockLogger()
     );
     const result = await client.search('Test Movie');
-    expect(result).toEqual({ '#IMDB_ID': 'tt123', '#TITLE': 'Test Movie', '#YEAR': 2020 });
+    expect(result).toEqual({
+        '#IMDB_ID': 'tt123',
+        '#TITLE': 'Test Movie',
+        '#YEAR': 2020,
+    });
 });
 ```
 
@@ -491,7 +506,9 @@ it('should handle getDetails with Agregarr match format', async () => {
             if (url.includes('api.agregarr.org')) {
                 return Promise.resolve([{ rating: '7.5' }]);
             }
-            return Promise.resolve({ d: [{ id: 'tt123', l: 'Test', qid: 'movie', y: 2020 }] });
+            return Promise.resolve({
+                d: [{ id: 'tt123', l: 'Test', qid: 'movie', y: 2020 }],
+            });
         }),
     });
     const client = new AgregarrApiClient(
@@ -521,7 +538,9 @@ it('should handle getDetails with FM-DB match format', async () => {
             }
             return Promise.resolve({
                 ok: true,
-                description: [{ '#IMDB_ID': 'tt123', '#TITLE': 'Test', '#YEAR': 2020 }],
+                description: [
+                    { '#IMDB_ID': 'tt123', '#TITLE': 'Test', '#YEAR': 2020 },
+                ],
             });
         }),
     });
@@ -531,7 +550,11 @@ it('should handle getDetails with FM-DB match format', async () => {
         { get: _k => '' },
         createMockLogger()
     );
-    const match = { '#IMDB_ID': 'tt123', '#TITLE': 'Test Movie', '#YEAR': 2020 };
+    const match = {
+        '#IMDB_ID': 'tt123',
+        '#TITLE': 'Test Movie',
+        '#YEAR': 2020,
+    };
     const result = await client.getDetails(match, 'Test Movie');
     expect(result).toBeInstanceOf(Title);
     expect(result.imdbId).toBe('tt123');
@@ -578,7 +601,8 @@ it('should handle getDetails with missing optional FM-DB fields', async () => {
 
 - [x] **Step 5: Run tests to verify they pass**
 
-Run: `npm run test:unit -- --reporter=verbose tests/unit/core/api-clients.test.js`
+Run:
+`npm run test:unit -- --reporter=verbose tests/unit/core/api-clients.test.js`
 Expected: All AgregarrApiClient tests pass
 
 - [x] **Step 6: Commit test updates**
@@ -603,28 +627,26 @@ git commit -m "test(api-clients): update AgregarrApiClient tests for FM-DB forma
 
 - [x] **Step 1: Run full lint check**
 
-Run: `npm run lint`
-Expected: No errors
+Run: `npm run lint` Expected: No errors
 
 - [x] **Step 2: Run full test suite**
 
-Run: `npm test`
-Expected: All tests pass (335+ unit tests, 5+ UI tests)
+Run: `npm test` Expected: All tests pass (335+ unit tests, 5+ UI tests)
 
 - [x] **Step 3: Run build**
 
-Run: `npm run build`
-Expected: All three targets (userscript, chrome, firefox) build successfully
+Run: `npm run build` Expected: All three targets (userscript, chrome, firefox)
+build successfully
 
 - [x] **Step 4: Verify no references to v3.sg.media-imdb.com remain**
 
-Run: `grep -r "v3.sg.media-imdb.com" src/ tests/ docs/`
-Expected: No matches (or only in this plan file)
+Run: `grep -r "v3.sg.media-imdb.com" src/ tests/ docs/` Expected: No matches (or
+only in this plan file)
 
 - [x] **Step 5: Verify new domain is present**
 
-Run: `grep -r "imdb.iamidiotareyoutoo.com" src/`
-Expected: Matches in domains.js, both manifests, userscript metadata, and api-clients.js
+Run: `grep -r "imdb.iamidiotareyoutoo.com" src/` Expected: Matches in
+domains.js, both manifests, userscript metadata, and api-clients.js
 
 ---
 
@@ -644,6 +666,7 @@ Expected: Matches in domains.js, both manifests, userscript metadata, and api-cl
 
 If issues are discovered after deployment:
 
-1. Revert to previous commit: `git revert HEAD~9..HEAD` (reverts all 9 commits from this plan)
+1. Revert to previous commit: `git revert HEAD~9..HEAD` (reverts all 9 commits
+   from this plan)
 2. Or cherry-pick individual revert commits for specific tasks
 3. All changes are isolated to the Agregarr client and domain configurations

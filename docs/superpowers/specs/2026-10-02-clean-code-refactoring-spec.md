@@ -9,13 +9,18 @@
 
 ## Executive Summary
 
-This specification defines a comprehensive refactoring of the FlixMonkey codebase to improve code readability, maintainability, and adherence to clean code principles. The refactoring focuses on **structural improvements only** - no functional changes will be made.
+This specification defines a comprehensive refactoring of the FlixMonkey
+codebase to improve code readability, maintainability, and adherence to clean
+code principles. The refactoring focuses on **structural improvements only** -
+no functional changes will be made.
 
 ### Primary Objectives
 
-1. **Manageable Sizes**: Split large files into smaller, focused modules (<200 lines where possible)
+1. **Manageable Sizes**: Split large files into smaller, focused modules (<200
+   lines where possible)
 2. **Readable Call Order**: Reorganize methods top-to-bottom by call hierarchy
-3. **Consistent Parameter Order**: Standardize constructor and method parameter ordering
+3. **Consistent Parameter Order**: Standardize constructor and method parameter
+   ordering
 4. **Maintainable Structure**: Prepare for potential TypeScript migration
 
 ### Non-Objectives
@@ -31,21 +36,27 @@ This specification defines a comprehensive refactoring of the FlixMonkey codebas
 
 ### Core Principle: Top-to-Bottom Call Order
 
-Methods are ordered based on their **call hierarchy**, not alphabetically or by visibility.
+Methods are ordered based on their **call hierarchy**, not alphabetically or by
+visibility.
 
 ### Specific Rules
 
 1. **Constructor** - Always first in class
-2. **Static Methods** - Grouped immediately after constructor (no instance dependencies)
-3. **Lifecycle Methods** - Grouped after static methods, before other public methods
+2. **Static Methods** - Grouped immediately after constructor (no instance
+   dependencies)
+3. **Lifecycle Methods** - Grouped after static methods, before other public
+   methods
 4. **Public Methods** - Ordered by first call appearance in the class
-5. **Private Methods** - Placed directly under the **first** public method that calls them, in call order
-6. **Getter/Setter Methods** - **Always at the end of the class, regardless of callers**
+5. **Private Methods** - Placed directly under the **first** public method that
+   calls them, in call order
+6. **Getter/Setter Methods** - **Always at the end of the class, regardless of
+   callers**
 7. **Inherited/Overridden Methods** - Maintain relative position to parent class
 
 ### Primary Caller Rule (Critical Clarification)
 
-When a private method is called by multiple public methods, it is placed under its **first** public method in call order:
+When a private method is called by multiple public methods, it is placed under
+its **first** public method in call order:
 
 ```javascript
 class Example {
@@ -154,7 +165,8 @@ class Example {
 
 ### Logical Grouping with Alphabetical Sorting Within Groups
 
-Parameters are organized into **logical categories**, with **alphabetical ordering within each category**.
+Parameters are organized into **logical categories**, with **alphabetical
+ordering within each category**.
 
 ### Parameter Categories (in order)
 
@@ -201,7 +213,16 @@ constructor(
 
 ```javascript
 // Current FlixMonkeyApp constructor
-constructor(cache, api, renderer, surfaces, fadeManager, config, logger, overrideManager);
+constructor(
+    cache,
+    api,
+    renderer,
+    surfaces,
+    fadeManager,
+    config,
+    logger,
+    overrideManager
+);
 
 // Refactored
 constructor(
@@ -405,7 +426,15 @@ Call hierarchy:
 ```javascript
 class BaseApiClient {
     // 1. Constructor
-    constructor(adapter, config, disabledManager, logger, overrideManager, queue, source) {}
+    constructor(
+        adapter,
+        config,
+        disabledManager,
+        logger,
+        overrideManager,
+        queue,
+        source
+    ) {}
 
     // 2. Static methods (none in this class)
 
@@ -435,7 +464,15 @@ class BaseApiClient {
 
 ```javascript
 // Current
-constructor(queue, source, disabledManager, adapter, config, logger, overrideManager);
+constructor(
+    queue,
+    source,
+    disabledManager,
+    adapter,
+    config,
+    logger,
+    overrideManager
+);
 
 // Refactored (logical + alphabetical within categories)
 constructor(
@@ -505,10 +542,25 @@ constructor(adapter, config, disabledManager, logger, overrideManager);
 
 ```javascript
 class FlixMonkeyApp {
-    constructor(cache, api, renderer, surfaces, fadeManager, config, logger, overrideManager) {}
+    constructor(
+        cache,
+        api,
+        renderer,
+        surfaces,
+        fadeManager,
+        config,
+        logger,
+        overrideManager
+    ) {}
 
     // Static methods
-    static createApiClient(config, disabledManager, adapter, logger, overrideManager) {}
+    static createApiClient(
+        config,
+        disabledManager,
+        adapter,
+        logger,
+        overrideManager
+    ) {}
 
     // Lifecycle methods
     init() {}
@@ -526,7 +578,12 @@ class FlixMonkeyApp {
     #initNavigationObservers() {}
 
     // Under decorateRoot() - decoration flow
-    async #decorateContainer(container, displayTitle, fadeable, showFadeToggle) {}
+    async #decorateContainer(
+        container,
+        displayTitle,
+        fadeable,
+        showFadeToggle
+    ) {}
     #getFadeOverride(dedupKey) {}
     #getTitleRequest(dedupKey, displayTitle) {}
     #renderTitle(container, data, options) {}
@@ -554,7 +611,16 @@ function startApp(adapter) {}
 
 ```javascript
 // Current
-constructor(cache, api, renderer, surfaces, fadeManager, config, logger, overrideManager);
+constructor(
+    cache,
+    api,
+    renderer,
+    surfaces,
+    fadeManager,
+    config,
+    logger,
+    overrideManager
+);
 
 // Refactored (logical + alphabetical within categories)
 constructor(
@@ -576,11 +642,13 @@ constructor(
 
 ### 4. Method Ordering for All Classes
 
-The following tables show the **current order** vs **refactored order** for each class that needs reordering.
+The following tables show the **current order** vs **refactored order** for each
+class that needs reordering.
 
 #### `CacheManager` (cache.js)
 
-**Current:** constructor, read(), #getCacheKey(), write(), #calculateTtl(), clear(), delete()
+**Current:** constructor, read(), #getCacheKey(), write(), #calculateTtl(),
+clear(), delete()
 
 **Call hierarchy:**
 
@@ -616,12 +684,15 @@ class CacheManager {
 
 #### `RequestQueue` (request-queue.js)
 
-**Current:** constructor, enqueue(), #process(), #getLastGlobalRequestTime(), #claimNextRequestSlot(), #syncClaimedRequestSlot(), #dispatchNextRequest(), clear()
+**Current:** constructor, enqueue(), #process(), #getLastGlobalRequestTime(),
+#claimNextRequestSlot(), #syncClaimedRequestSlot(), #dispatchNextRequest(),
+clear()
 
 **Call hierarchy:**
 
 - enqueue() calls #process()
-- #process() calls #getLastGlobalRequestTime(), #claimNextRequestSlot(), #syncClaimedRequestSlot(), #dispatchNextRequest()
+- #process() calls #getLastGlobalRequestTime(), #claimNextRequestSlot(),
+  #syncClaimedRequestSlot(), #dispatchNextRequest()
 
 **Refactored:**
 
@@ -652,9 +723,12 @@ class RequestQueue {
 
 #### `OverlayRenderer` (overlay.js)
 
-**Current:** constructor, injectStyles(), hasOverlay(), isLoading(), ensureRelative(), injectLoadingOverlay(), injectOverlay(), removeLoadingOverlay(), applyFade(), clearAllOverlays()
+**Current:** constructor, injectStyles(), hasOverlay(), isLoading(),
+ensureRelative(), injectLoadingOverlay(), injectOverlay(),
+removeLoadingOverlay(), applyFade(), clearAllOverlays()
 
-**Analysis:** Methods are generally well-grouped by functionality. No major reordering needed, but apply call order.
+**Analysis:** Methods are generally well-grouped by functionality. No major
+reordering needed, but apply call order.
 
 **Call hierarchy:**
 
@@ -682,7 +756,15 @@ class OverlayRenderer {
     injectLoadingOverlay(container) {}
     removeLoadingOverlay(container) {}
 
-    injectOverlay(container, titleObj, fadeToggleState, onFadeToggleClick, onEditClick, onRefreshClick, displayTitle) {}
+    injectOverlay(
+        container,
+        titleObj,
+        fadeToggleState,
+        onFadeToggleClick,
+        onEditClick,
+        onRefreshClick,
+        displayTitle
+    ) {}
 
     applyFade(container, shouldFade) {}
     clearAllOverlays() {}
@@ -727,7 +809,12 @@ function buildTooltip(titleParts, imdbId, apiTitle, year) {}
 
 // Setup functions
 function setupHoverActions(ratingsWrapper, actionsContainer, delayMs) {}
-function appendFadeToggle(container, showFadeToggle, fadeToggleState, onFadeToggleClick) {}
+function appendFadeToggle(
+    container,
+    showFadeToggle,
+    fadeToggleState,
+    onFadeToggleClick
+) {}
 
 // Main exports
 function createOverlayElement(title, options) {}
@@ -740,7 +827,8 @@ function createLoadingOverlayElement(overlayClass, loadingClass) {}
 
 ### Principle: 1:1 Mapping
 
-Every production file must have a corresponding test file with the same relative path structure.
+Every production file must have a corresponding test file with the same relative
+path structure.
 
 ### Current Test Structure
 
@@ -917,13 +1005,18 @@ tests/
 
 ## Decisions Made
 
-1. **Index File Strategy:** ✅ **USE INDEX.JS FILES** - Create comprehensive `index.js` files in each directory for cleaner imports (standard practice for both JavaScript and TypeScript)
+1. **Index File Strategy:** ✅ **USE INDEX.JS FILES** - Create comprehensive
+   `index.js` files in each directory for cleaner imports (standard practice for
+   both JavaScript and TypeScript)
 
-2. **TypeScript Preparation:** ❌ **NOT NOW** - Keep current documentation level, no additional JSDoc for TS prep
+2. **TypeScript Preparation:** ❌ **NOT NOW** - Keep current documentation
+   level, no additional JSDoc for TS prep
 
-3. **File Size Limits:** ❌ **NOT STRICT** - Use flexible <200 line targets, allow exceptions for tightly-coupled logic
+3. **File Size Limits:** ❌ **NOT STRICT** - Use flexible <200 line targets,
+   allow exceptions for tightly-coupled logic
 
-4. **Migration Strategy:** ✅ **MEDIUM-SIZED COMMITS** - One commit per related set of changes
+4. **Migration Strategy:** ✅ **MEDIUM-SIZED COMMITS** - One commit per related
+   set of changes
 
 ---
 

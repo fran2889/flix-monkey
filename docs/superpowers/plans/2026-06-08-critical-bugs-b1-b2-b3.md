@@ -1,12 +1,20 @@
 # Critical Bug Fixes B1/B2/B3 Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Fix three production bugs — Chrome sender-validation gap (B3), missing logger crash in options page (B1), and persistent loading spinner on API rejection (B2) — each with a targeted test.
+**Goal:** Fix three production bugs — Chrome sender-validation gap (B3), missing
+logger crash in options page (B1), and persistent loading spinner on API
+rejection (B2) — each with a targeted test.
 
-**Architecture:** Three sequential commits, one per bug, each following TDD: write the failing test first, apply the minimal fix, verify green. B3 ships first (security). No shared state between the three changes.
+**Architecture:** Three sequential commits, one per bug, each following TDD:
+write the failing test first, apply the minimal fix, verify green. B3 ships
+first (security). No shared state between the three changes.
 
-**Tech Stack:** JavaScript ES2022, Vitest, jsdom, webextension-polyfill, Chrome MV3 service worker
+**Tech Stack:** JavaScript ES2022, Vitest, jsdom, webextension-polyfill, Chrome
+MV3 service worker
 
 ---
 
@@ -35,7 +43,8 @@
 
 Open `tests/unit/targets/chrome/service-worker.test.js`.
 
-First, add `id: 'test-ext'` to `chrome.runtime` in the existing `beforeEach` mock so the guard has a value to compare against:
+First, add `id: 'test-ext'` to `chrome.runtime` in the existing `beforeEach`
+mock so the guard has a value to compare against:
 
 ```js
 global.chrome = {
@@ -58,57 +67,97 @@ global.chrome = {
 };
 ```
 
-Then update the `sender` argument in all existing `messageListener(...)` calls from `{}` to `{ id: 'test-ext' }`. There are 10 calls across the existing tests. Find every occurrence of `}, {}, ` and `}, {},` in the file and change the `{}` sender to `{ id: 'test-ext' }`. Affected lines (in the existing file):
+Then update the `sender` argument in all existing `messageListener(...)` calls
+from `{}` to `{ id: 'test-ext' }`. There are 10 calls across the existing tests.
+Find every occurrence of `}, {}, ` and `}, {},` in the file and change the `{}`
+sender to `{ id: 'test-ext' }`. Affected lines (in the existing file):
 
 ```js
 // should ignore non-FM_FETCH messages
 const result = messageListener({ type: 'OTHER' }, { id: 'test-ext' }, vi.fn());
 
 // should reject requests to disallowed domains
-const result = messageListener({ type: 'FM_FETCH', url: 'http://malicious.com' }, { id: 'test-ext' }, sendResponse);
+const result = messageListener(
+    { type: 'FM_FETCH', url: 'http://malicious.com' },
+    { id: 'test-ext' },
+    sendResponse
+);
 
 // should handle invalid URLs
-const result = messageListener({ type: 'FM_FETCH', url: 'not-a-url' }, { id: 'test-ext' }, sendResponse);
+const result = messageListener(
+    { type: 'FM_FETCH', url: 'not-a-url' },
+    { id: 'test-ext' },
+    sendResponse
+);
 
 // should respect custom timeout in options
 messageListener(
-    { type: 'FM_FETCH', url: 'https://xmdbapi.com', options: { timeout: customTimeout } },
+    {
+        type: 'FM_FETCH',
+        url: 'https://xmdbapi.com',
+        options: { timeout: customTimeout },
+    },
     { id: 'test-ext' },
     sendResponse
 );
 
 // should fall back to DEFAULT_FETCH_TIMEOUT (8000ms)
-messageListener({ type: 'FM_FETCH', url: 'https://xmdbapi.com', options: {} }, { id: 'test-ext' }, vi.fn());
+messageListener(
+    { type: 'FM_FETCH', url: 'https://xmdbapi.com', options: {} },
+    { id: 'test-ext' },
+    vi.fn()
+);
 
 // should actually abort fetch when timer fires
 messageListener(
-    { type: 'FM_FETCH', url: 'https://xmdbapi.com', options: { timeout: customTimeout } },
+    {
+        type: 'FM_FETCH',
+        url: 'https://xmdbapi.com',
+        options: { timeout: customTimeout },
+    },
     { id: 'test-ext' },
     vi.fn()
 );
 
 // should handle successful JSON response
 messageListener(
-    { type: 'FM_FETCH', url: 'https://xmdbapi.com', options: { responseType: 'json' } },
+    {
+        type: 'FM_FETCH',
+        url: 'https://xmdbapi.com',
+        options: { responseType: 'json' },
+    },
     { id: 'test-ext' },
     sendResponse
 );
 
 // should handle successful text response
 messageListener(
-    { type: 'FM_FETCH', url: 'https://xmdbapi.com', options: { responseType: 'text' } },
+    {
+        type: 'FM_FETCH',
+        url: 'https://xmdbapi.com',
+        options: { responseType: 'text' },
+    },
     { id: 'test-ext' },
     sendResponse
 );
 
 // should handle HTTP error response
-messageListener({ type: 'FM_FETCH', url: 'https://xmdbapi.com' }, { id: 'test-ext' }, sendResponse);
+messageListener(
+    { type: 'FM_FETCH', url: 'https://xmdbapi.com' },
+    { id: 'test-ext' },
+    sendResponse
+);
 
 // should handle fetch exception
-messageListener({ type: 'FM_FETCH', url: 'https://xmdbapi.com' }, { id: 'test-ext' }, sendResponse);
+messageListener(
+    { type: 'FM_FETCH', url: 'https://xmdbapi.com' },
+    { id: 'test-ext' },
+    sendResponse
+);
 ```
 
-Now add the new test at the end of the `describe` block (before the closing `}`):
+Now add the new test at the end of the `describe` block (before the closing
+`}`):
 
 ```js
 it('should reject FM_FETCH messages from a foreign sender', () => {
@@ -135,7 +184,10 @@ it('should reject FM_FETCH messages from a foreign sender', () => {
 npx vitest run tests/unit/targets/chrome/service-worker.test.js
 ```
 
-Expected: the new test FAILS (sender check not yet implemented, so the fetch IS triggered), and existing tests still pass. If existing tests now fail (domain/URL checks return wrong thing), confirm that `chrome.runtime.id` was added and sender args updated correctly.
+Expected: the new test FAILS (sender check not yet implemented, so the fetch IS
+triggered), and existing tests still pass. If existing tests now fail
+(domain/URL checks return wrong thing), confirm that `chrome.runtime.id` was
+added and sender args updated correctly.
 
 - [x] **Step 3: Apply the fix**
 
@@ -198,7 +250,9 @@ git commit -m "fix(chrome): validate sender identity in service worker message l
 
 Open `tests/unit/targets/options.test.js`.
 
-At the top of the file, add two module-level variables to capture constructor arguments, and add a `Logger` mock that is transparent (allows checking what was passed):
+At the top of the file, add two module-level variables to capture constructor
+arguments, and add a `Logger` mock that is transparent (allows checking what was
+passed):
 
 ```js
 // Add at the top, alongside the existing module-level spy declarations:
@@ -206,7 +260,8 @@ let cacheManagerConstructorArgs;
 let configManagerConstructorArgs;
 ```
 
-Update the existing `vi.mock('../../../src/core/config-manager.js', ...)` factory to capture args:
+Update the existing `vi.mock('../../../src/core/config-manager.js', ...)`
+factory to capture args:
 
 ```js
 vi.mock('../../../src/core/config-manager.js', () => ({
@@ -221,7 +276,8 @@ vi.mock('../../../src/core/config-manager.js', () => ({
 }));
 ```
 
-Update the existing `vi.mock('../../../src/core/cache.js', ...)` factory to capture args:
+Update the existing `vi.mock('../../../src/core/cache.js', ...)` factory to
+capture args:
 
 ```js
 vi.mock('../../../src/core/cache.js', () => ({
@@ -273,7 +329,8 @@ it('should pass a Logger instance as the second argument to ConfigManager', () =
 npx vitest run tests/unit/targets/options.test.js
 ```
 
-Expected: the two new tests FAIL (`cacheManagerConstructorArgs[2]` is `undefined`). Existing tests still pass.
+Expected: the two new tests FAIL (`cacheManagerConstructorArgs[2]` is
+`undefined`). Existing tests still pass.
 
 - [x] **Step 3: Apply the fix**
 
@@ -311,7 +368,12 @@ const config = new ConfigManager(adapter, logger);
 const cacheManager = new CacheManager(adapter, config, logger);
 const disabledClientsManager = new DisabledClientsManager(adapter);
 
-const ui = new SettingsUI(adapter, undefined, cacheManager, disabledClientsManager);
+const ui = new SettingsUI(
+    adapter,
+    undefined,
+    cacheManager,
+    disabledClientsManager
+);
 ui.onSave = async () => {
     const tabs = await browser.tabs.query({ url: '*://*.netflix.com/*' });
     await Promise.all(tabs.map(tab => browser.tabs.reload(tab.id)));
@@ -355,11 +417,15 @@ git commit -m "fix(options): pass Logger to ConfigManager and CacheManager const
 
 - [x] **Step 1: Write the failing test**
 
-Open `tests/unit/core/app.test.js`. Add this test inside the existing `describe('App', ...)` block, after the existing `'should inject loading overlay while fetching'` test:
+Open `tests/unit/core/app.test.js`. Add this test inside the existing
+`describe('App', ...)` block, after the existing
+`'should inject loading overlay while fetching'` test:
 
 ```js
 it('should remove the loading overlay when getData rejects', async () => {
-    const mockAdapter = createMockAdapter({ configGet: vi.fn().mockReturnValue(null) });
+    const mockAdapter = createMockAdapter({
+        configGet: vi.fn().mockReturnValue(null),
+    });
 
     document.body.innerHTML = `
         <div class="title-card">
@@ -367,7 +433,9 @@ it('should remove the loading overlay when getData rejects', async () => {
         </div>
     `;
 
-    vi.spyOn(ApiClientManager.prototype, 'getData').mockRejectedValue(new Error('API failure'));
+    vi.spyOn(ApiClientManager.prototype, 'getData').mockRejectedValue(
+        new Error('API failure')
+    );
 
     appRef = startApp(mockAdapter);
 
@@ -388,11 +456,13 @@ it('should remove the loading overlay when getData rejects', async () => {
 npx vitest run tests/unit/core/app.test.js -t "should remove the loading overlay when getData rejects"
 ```
 
-Expected: FAIL — `.fm-loading` is still present after the rejection because no cleanup happens.
+Expected: FAIL — `.fm-loading` is still present after the rejection because no
+cleanup happens.
 
 - [x] **Step 3: Add `removeLoadingOverlay` to OverlayRenderer**
 
-Open `src/core/overlay.js`. After the existing `injectLoadingOverlay` method (around line 202), add:
+Open `src/core/overlay.js`. After the existing `injectLoadingOverlay` method
+(around line 202), add:
 
 ```js
 removeLoadingOverlay(container) {
@@ -419,7 +489,9 @@ isLoading(container) {
 
 - [x] **Step 4: Add try/finally in `#decorateContainer`**
 
-Open `src/core/app.js`. Find the `#decorateContainer` method. Replace the block from the `const data = await promise;` line through the `applyFade` call with a try/finally:
+Open `src/core/app.js`. Find the `#decorateContainer` method. Replace the block
+from the `const data = await promise;` line through the `applyFade` call with a
+try/finally:
 
 Current code (lines 107–111):
 
@@ -445,7 +517,11 @@ try {
 }
 ```
 
-`removeLoadingOverlay` is a no-op on the success path because `injectOverlay` already removes the loading overlay (see `overlay.js` — `injectOverlay` calls `container.querySelector('.fm-rating-overlay')?.remove()` which covers the loading overlay too since it has the same base class). The finally call is safe in both paths.
+`removeLoadingOverlay` is a no-op on the success path because `injectOverlay`
+already removes the loading overlay (see `overlay.js` — `injectOverlay` calls
+`container.querySelector('.fm-rating-overlay')?.remove()` which covers the
+loading overlay too since it has the same base class). The finally call is safe
+in both paths.
 
 - [x] **Step 5: Run the tests to verify green**
 

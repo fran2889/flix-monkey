@@ -1,12 +1,20 @@
 # Settings UI Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Implement the Settings UI design specification to match the defined visual design and DOM structure while preserving all existing functionality.
+**Goal:** Implement the Settings UI design specification to match the defined
+visual design and DOM structure while preserving all existing functionality.
 
-**Architecture:** Refactor `settings-view.js` to use centralized UI metadata from `config-fields.js` (GROUPS, ROW_LABELS), introduce new field properties (suffix, disabled), and update `styles.js` with the new CSS. Maintain decoupling between configuration and rendering.
+**Architecture:** Refactor `settings-view.js` to use centralized UI metadata
+from `config-fields.js` (GROUPS, ROW_LABELS), introduce new field properties
+(suffix, disabled), and update `styles.js` with the new CSS. Maintain decoupling
+between configuration and rendering.
 
-**Tech Stack:** JavaScript ES2022, CSS Custom Properties, DOM manipulation, Vitest + jsdom for testing
+**Tech Stack:** JavaScript ES2022, CSS Custom Properties, DOM manipulation,
+Vitest + jsdom for testing
 
 ## Global Constraints
 
@@ -40,7 +48,8 @@
 
 **Interfaces:**
 
-- Produces: `GROUPS` object (exported), `ROW_LABELS` object (exported), new field properties: `suffix` (string), `disabled` (boolean)
+- Produces: `GROUPS` object (exported), `ROW_LABELS` object (exported), new
+  field properties: `suffix` (string), `disabled` (boolean)
 
 - [x] **Step 1: Add GROUPS export**
 
@@ -131,7 +140,11 @@ Create or update test file:
 
 ```javascript
 import { assert, describe, it } from 'vitest';
-import { GROUPS, ROW_LABELS, CONFIG_FIELDS } from '../../../src/core/config-fields.js';
+import {
+    GROUPS,
+    ROW_LABELS,
+    CONFIG_FIELDS,
+} from '../../../src/core/config-fields.js';
 
 describe('config-fields UI metadata', () => {
     it('should export GROUPS with all required groups', () => {
@@ -149,7 +162,9 @@ describe('config-fields UI metadata', () => {
     });
 
     it('should have cache fields with suffix property', () => {
-        const cacheFields = CONFIG_FIELDS.filter(f => f.group === 'cache' && f.type === 'text');
+        const cacheFields = CONFIG_FIELDS.filter(
+            f => f.group === 'cache' && f.type === 'text'
+        );
         cacheFields.forEach(field => {
             assert.hasOwnProperty(field, 'suffix');
             assert.equal(field.suffix, 'days');
@@ -166,13 +181,12 @@ describe('config-fields UI metadata', () => {
 
 - [x] **Step 6: Run tests**
 
-Run: `npm run test:unit -- tests/unit/core/config-fields.test.js`
-Expected: All tests PASS
+Run: `npm run test:unit -- tests/unit/core/config-fields.test.js` Expected: All
+tests PASS
 
 - [x] **Step 7: Run lint**
 
-Run: `npm run lint`
-Expected: No errors
+Run: `npm run lint` Expected: No errors
 
 - [x] **Step 8: Commit**
 
@@ -199,19 +213,23 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 
 - [x] **Step 1: Replace SETTINGS_STYLES**
 
-Replace the entire `SETTINGS_STYLES` string in `src/core/ui/styles.js` with the CSS from the design spec, ensuring it is scoped under `.fm-settings-container`. The CSS should include all sections: Custom Properties, Base Styles, Layout Components, Settings Groups, Field System, Field Labels, Field Values & Inputs, Checkbox Groups & Service Items, Action Buttons, Responsive Layout, Status & Notifications, and Utility classes.
+Replace the entire `SETTINGS_STYLES` string in `src/core/ui/styles.js` with the
+CSS from the design spec, ensuring it is scoped under `.fm-settings-container`.
+The CSS should include all sections: Custom Properties, Base Styles, Layout
+Components, Settings Groups, Field System, Field Labels, Field Values & Inputs,
+Checkbox Groups & Service Items, Action Buttons, Responsive Layout, Status &
+Notifications, and Utility classes.
 
-The complete CSS is available in the design specification document at `docs/superpowers/specs/2026-08-23-settings-ui-design.md` section 3.3.1.
+The complete CSS is available in the design specification document at
+`docs/superpowers/specs/2026-08-23-settings-ui-design.md` section 3.3.1.
 
 - [x] **Step 2: Verify CSS syntax**
 
-Run: `npm run build`
-Expected: Build completes without CSS errors
+Run: `npm run build` Expected: Build completes without CSS errors
 
 - [x] **Step 3: Run lint**
 
-Run: `npm run lint`
-Expected: No errors
+Run: `npm run lint` Expected: No errors
 
 - [x] **Step 4: Commit**
 
@@ -235,7 +253,8 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 **Interfaces:**
 
 - Consumes: `GROUPS` from config-fields.js, `ROW_LABELS` from config-fields.js
-- Produces: Updated DOM with .field classes, modifiers, suffix support, disabled handling
+- Produces: Updated DOM with .field classes, modifiers, suffix support, disabled
+  handling
 
 - [x] **Step 1: Update imports**
 
@@ -477,13 +496,12 @@ statusEl.className = 'status';
 
 - [x] **Step 12: Run build**
 
-Run: `npm run build`
-Expected: Build completes without errors
+Run: `npm run build` Expected: Build completes without errors
 
 - [x] **Step 13: Run existing tests**
 
-Run: `npm run test:unit -- tests/unit/core/ui/settings-view.test.js`
-Expected: Tests may fail due to selector changes - note failures for Task 4
+Run: `npm run test:unit -- tests/unit/core/ui/settings-view.test.js` Expected:
+Tests may fail due to selector changes - note failures for Task 4
 
 - [x] **Step 14: Commit**
 
@@ -523,7 +541,12 @@ Add test:
 it('should skip disabled fields in readValues', () => {
     const fields = [
         { key: 'enabledField', type: 'text', default: 'value' },
-        { key: 'disabledField', type: 'text', default: 'value', disabled: true },
+        {
+            key: 'disabledField',
+            type: 'text',
+            default: 'value',
+            disabled: true,
+        },
     ];
     const view = new SettingsView({ fields });
     const container = document.createElement('div');
@@ -541,7 +564,9 @@ Add test:
 
 ```javascript
 it('should render suffix text for fields with suffix property', () => {
-    const fields = [{ key: 'cacheDays', type: 'text', default: '30', suffix: 'days' }];
+    const fields = [
+        { key: 'cacheDays', type: 'text', default: '30', suffix: 'days' },
+    ];
     const view = new SettingsView({ fields });
     const container = document.createElement('div');
     view.render(container, { cacheDays: '30' });
@@ -574,8 +599,13 @@ Add test:
 
 ```javascript
 it('should add field--actions modifier and hide label for action rows', () => {
-    const fields = [{ key: 'clearCache', type: 'action', actionLabel: 'Clear' }];
-    const view = new SettingsView({ fields, actions: { clearCache: () => {} } });
+    const fields = [
+        { key: 'clearCache', type: 'action', actionLabel: 'Clear' },
+    ];
+    const view = new SettingsView({
+        fields,
+        actions: { clearCache: () => {} },
+    });
     const container = document.createElement('div');
     view.render(container, {});
 
@@ -589,8 +619,8 @@ it('should add field--actions modifier and hide label for action rows', () => {
 
 - [x] **Step 7: Run tests**
 
-Run: `npm run test:unit -- tests/unit/core/ui/settings-view.test.js`
-Expected: All tests PASS
+Run: `npm run test:unit -- tests/unit/core/ui/settings-view.test.js` Expected:
+All tests PASS
 
 - [x] **Step 8: Commit**
 
@@ -616,18 +646,15 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 
 - [x] **Step 1: Run full test suite**
 
-Run: `npm test`
-Expected: All tests PASS
+Run: `npm test` Expected: All tests PASS
 
 - [x] **Step 2: Run lint and format**
 
-Run: `npm run lint && npm run format`
-Expected: No errors, formatting applied
+Run: `npm run lint && npm run format` Expected: No errors, formatting applied
 
 - [x] **Step 3: Run build**
 
-Run: `npm run build`
-Expected: All targets build successfully
+Run: `npm run build` Expected: All targets build successfully
 
 - [x] **Step 4: Manual verification**
 
@@ -657,7 +684,8 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 
 **1. Spec coverage:**
 
-- [x] Task 1 covers config-fields.js changes (GROUPS, ROW_LABELS, suffix, disabled)
+- [x] Task 1 covers config-fields.js changes (GROUPS, ROW_LABELS, suffix,
+      disabled)
 - [x] Task 2 covers styles.js CSS replacement
 - [x] Task 3 covers settings-view.js DOM refactoring
 - [x] Task 4 covers test updates
@@ -677,12 +705,15 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 
 ---
 
-**Plan complete and saved to `docs/superpowers/plans/2026-08-24-settings-ui-implementation.md`.**
+**Plan complete and saved to
+`docs/superpowers/plans/2026-08-24-settings-ui-implementation.md`.**
 
 Two execution options:
 
-**1. Subagent-Driven (recommended)** - I dispatch a fresh subagent per task, review between tasks, fast iteration
+**1. Subagent-Driven (recommended)** - I dispatch a fresh subagent per task,
+review between tasks, fast iteration
 
-**2. Inline Execution** - Execute tasks in this session using executing-plans, batch execution with checkpoints
+**2. Inline Execution** - Execute tasks in this session using executing-plans,
+batch execution with checkpoints
 
 Which approach?

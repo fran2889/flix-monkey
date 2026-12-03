@@ -2,11 +2,13 @@
 
 ## Overview
 
-Significantly expand test coverage, particularly for critical logic, and enforce quality through thresholds.
+Significantly expand test coverage, particularly for critical logic, and enforce
+quality through thresholds.
 
 ## Tasks
 
-1. **Title Class**: Expand `tests/unit/core/title.test.js` to cover rating normalization, `isBetterThan` logic, and `fromJSON` serialization.
+1. **Title Class**: Expand `tests/unit/core/title.test.js` to cover rating
+   normalization, `isBetterThan` logic, and `fromJSON` serialization.
 2. **Coverage Enforcement**: Add `thresholds` to `vitest.config.js`.
 3. **Concurrency/Critical Path**:
     - Implement `inFlight` deduplication test in `app.test.js`.

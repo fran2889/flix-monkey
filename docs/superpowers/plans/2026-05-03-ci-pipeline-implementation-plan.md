@@ -1,10 +1,15 @@
 # CI Pipeline Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Implement a GitHub Actions CI pipeline that automatically runs linting and testing for the flixmonkey project.
+**Goal:** Implement a GitHub Actions CI pipeline that automatically runs linting
+and testing for the flixmonkey project.
 
-**Architecture:** Use `.github/workflows/ci.yml` with `actions/checkout@v4`, `actions/setup-node@v4` (Node 22), and standard `npm` scripts.
+**Architecture:** Use `.github/workflows/ci.yml` with `actions/checkout@v4`,
+`actions/setup-node@v4` (Node 22), and standard `npm` scripts.
 
 **Tech Stack:** GitHub Actions, Node.js, npm, vitest, eslint, prettier.
 
@@ -40,8 +45,8 @@ jobs:
             - run: npm test
 ```
 
-- [x] **Step 2: Verify workflow file structure**
-      Ensure the path is exactly `.github/workflows/ci.yml`.
+- [x] **Step 2: Verify workflow file structure** Ensure the path is exactly
+      `.github/workflows/ci.yml`.
 
 - [x] **Step 3: Commit**
 

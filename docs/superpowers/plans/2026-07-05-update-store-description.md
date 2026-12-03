@@ -1,12 +1,21 @@
 # Update Store Description Workflow Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Implement a GitHub Actions workflow that updates Chrome Web Store and Firefox AMO extension descriptions from `docs/store-description.txt` using direct REST API calls.
+**Goal:** Implement a GitHub Actions workflow that updates Chrome Web Store and
+Firefox AMO extension descriptions from `docs/store-description.txt` using
+direct REST API calls.
 
-**Architecture:** Two parallel GitHub Actions jobs, each running a dedicated Node.js script that reads the description file and calls the respective store API. Manual trigger via workflow_dispatch and auto-trigger on file changes to main.
+**Architecture:** Two parallel GitHub Actions jobs, each running a dedicated
+Node.js script that reads the description file and calls the respective store
+API. Manual trigger via workflow_dispatch and auto-trigger on file changes to
+main.
 
-**Tech Stack:** Node.js (built-in `https` module for API calls), GitHub Actions, Chrome Web Store API v2, Firefox AMO API v5.
+**Tech Stack:** Node.js (built-in `https` module for API calls), GitHub Actions,
+Chrome Web Store API v2, Firefox AMO API v5.
 
 ---
 
@@ -96,13 +105,21 @@ async function getAccessToken() {
             res.on('data', chunk => (data += chunk));
             res.on('end', () => {
                 if (res.statusCode !== 200) {
-                    return reject(new Error(`OAuth2 token request failed: ${res.statusCode} ${data}`));
+                    return reject(
+                        new Error(
+                            `OAuth2 token request failed: ${res.statusCode} ${data}`
+                        )
+                    );
                 }
                 try {
                     const parsed = JSON.parse(data);
                     resolve(parsed.access_token);
                 } catch (e) {
-                    reject(new Error(`Failed to parse token response: ${e.message}`));
+                    reject(
+                        new Error(
+                            `Failed to parse token response: ${e.message}`
+                        )
+                    );
                 }
             });
         });
@@ -137,7 +154,11 @@ async function updateChromeDescription(accessToken, extensionId, description) {
             res.on('data', chunk => (data += chunk));
             res.on('end', () => {
                 if (res.statusCode >= 400) {
-                    return reject(new Error(`API request failed: ${res.statusCode} ${data}`));
+                    return reject(
+                        new Error(
+                            `API request failed: ${res.statusCode} ${data}`
+                        )
+                    );
                 }
                 try {
                     const parsed = JSON.parse(data);
@@ -157,7 +178,9 @@ async function updateChromeDescription(accessToken, extensionId, description) {
 function validateDescription(content) {
     const maxLength = 132072; // Chrome Web Store limit
     if (content.length > maxLength) {
-        logError(`Description exceeds maximum length (${maxLength}). Truncating.`);
+        logError(
+            `Description exceeds maximum length (${maxLength}). Truncating.`
+        );
         return content.substring(0, maxLength);
     }
     return content;
@@ -187,7 +210,9 @@ async function main() {
         if (dryRun) {
             logInfo('Dry run complete. Description would be:');
             logInfo(description.substring(0, 200) + '...');
-            logInfo('To run for real, omit the DRY_RUN=true environment variable.');
+            logInfo(
+                'To run for real, omit the DRY_RUN=true environment variable.'
+            );
             process.exit(0);
         }
 
@@ -198,8 +223,14 @@ async function main() {
 
         // Update description
         const extensionId = getEnv('CHROME_EXTENSION_ID');
-        logInfo(`Updating Chrome Web Store description for extension ${extensionId}`);
-        const result = await updateChromeDescription(accessToken, extensionId, description);
+        logInfo(
+            `Updating Chrome Web Store description for extension ${extensionId}`
+        );
+        const result = await updateChromeDescription(
+            accessToken,
+            extensionId,
+            description
+        );
         logInfo('Chrome Web Store description updated successfully');
         logInfo(JSON.stringify(result, null, 2));
 
@@ -215,7 +246,8 @@ main();
 
 - [x] **Step 2: Verify script syntax**
 
-Run: `cd /home/fran/Projects/flix-monkey && node --check scripts/update-chrome-description.js`
+Run:
+`cd /home/fran/Projects/flix-monkey && node --check scripts/update-chrome-description.js`
 Expected: No syntax errors
 
 - [x] **Step 3: Commit the script**
@@ -284,11 +316,18 @@ function generateJWT(issuer, secret) {
     const header = { alg: 'HS256', typ: 'JWT' };
     const payload = { iss: issuer };
 
-    const encodedHeader = Buffer.from(JSON.stringify(header)).toString('base64url');
-    const encodedPayload = Buffer.from(JSON.stringify(payload)).toString('base64url');
+    const encodedHeader = Buffer.from(JSON.stringify(header)).toString(
+        'base64url'
+    );
+    const encodedPayload = Buffer.from(JSON.stringify(payload)).toString(
+        'base64url'
+    );
 
     const signatureInput = `${encodedHeader}.${encodedPayload}`;
-    const signature = crypto.createHmac('sha256', secret).update(signatureInput).digest('base64url');
+    const signature = crypto
+        .createHmac('sha256', secret)
+        .update(signatureInput)
+        .digest('base64url');
 
     return `${signatureInput}.${signature}`;
 }
@@ -314,7 +353,11 @@ function makeAMORequest(method, path, jwt, payload = null) {
             res.on('data', chunk => (data += chunk));
             res.on('end', () => {
                 if (res.statusCode >= 400) {
-                    return reject(new Error(`AMO API request failed: ${res.statusCode} ${data}`));
+                    return reject(
+                        new Error(
+                            `AMO API request failed: ${res.statusCode} ${data}`
+                        )
+                    );
                 }
                 try {
                     const parsed = data ? JSON.parse(data) : {};
@@ -336,7 +379,9 @@ function makeAMORequest(method, path, jwt, payload = null) {
 function validateDescription(content) {
     const maxLength = 10000; // AMO limit
     if (content.length > maxLength) {
-        logError(`Description exceeds AMO maximum length (${maxLength}). Truncating.`);
+        logError(
+            `Description exceeds AMO maximum length (${maxLength}). Truncating.`
+        );
         return content.substring(0, maxLength);
     }
     return content;
@@ -366,7 +411,9 @@ async function main() {
         if (dryRun) {
             logInfo('Dry run complete. Description would be:');
             logInfo(description.substring(0, 200) + '...');
-            logInfo('To run for real, omit the DRY_RUN=true environment variable.');
+            logInfo(
+                'To run for real, omit the DRY_RUN=true environment variable.'
+            );
             process.exit(0);
         }
 
@@ -385,7 +432,12 @@ async function main() {
             description: { 'en-US': description },
         });
 
-        const result = await makeAMORequest('PATCH', `/addons/addon/${addonId}`, jwt, payload);
+        const result = await makeAMORequest(
+            'PATCH',
+            `/addons/addon/${addonId}`,
+            jwt,
+            payload
+        );
         logInfo('Firefox AMO description updated successfully');
         logInfo(JSON.stringify(result, null, 2));
 
@@ -401,7 +453,8 @@ main();
 
 - [x] **Step 2: Verify script syntax**
 
-Run: `cd /home/fran/Projects/flix-monkey && node --check scripts/update-firefox-description.js`
+Run:
+`cd /home/fran/Projects/flix-monkey && node --check scripts/update-firefox-description.js`
 Expected: No syntax errors
 
 - [x] **Step 3: Commit the script**
@@ -483,8 +536,9 @@ jobs:
 
 - [x] **Step 2: Verify workflow syntax**
 
-Run: Navigate to GitHub Actions tab and verify the workflow appears and syntax is valid
-Expected: Workflow shows up in the repository's Actions tab without syntax errors
+Run: Navigate to GitHub Actions tab and verify the workflow appears and syntax
+is valid Expected: Workflow shows up in the repository's Actions tab without
+syntax errors
 
 - [x] **Step 3: Commit the workflow**
 
@@ -511,26 +565,27 @@ Add a new section at the end of `docs/STORE_PUBLISHING.md`:
 ```markdown
 ## Updating Store Descriptions
 
-The store listing descriptions for Chrome Web Store and Firefox AMO can be updated
-automatically using the `Update Store Description` GitHub Actions workflow
-(`update-store-description.yml`).
+The store listing descriptions for Chrome Web Store and Firefox AMO can be
+updated automatically using the `Update Store Description` GitHub Actions
+workflow (`update-store-description.yml`).
 
 ### Description File
 
-Store descriptions are maintained in `docs/store-description.txt`. This file contains
-the rich, formatted text that appears in both store listings.
+Store descriptions are maintained in `docs/store-description.txt`. This file
+contains the rich, formatted text that appears in both store listings.
 
 ### Automatic Updates
 
-The workflow runs automatically whenever `docs/store-description.txt` is modified
-and merged to the `main` branch. This ensures store listings stay in sync with the
-repository.
+The workflow runs automatically whenever `docs/store-description.txt` is
+modified and merged to the `main` branch. This ensures store listings stay in
+sync with the repository.
 
 ### Manual Updates
 
 To manually trigger a description update:
 
-1. Navigate to **Actions** > **Update Store Description** in the GitHub repository
+1. Navigate to **Actions** > **Update Store Description** in the GitHub
+   repository
 2. Click **Run workflow**
 3. Optionally enable **Dry run** to test without making actual changes
 4. Click **Run workflow**
@@ -558,16 +613,18 @@ The workflow requires the following repository secrets:
 
 ### Notes
 
-- Both store updates run in parallel and are independent; a failure in one does not block the other
+- Both store updates run in parallel and are independent; a failure in one does
+  not block the other
 - The workflow uses direct REST API calls (no additional npm dependencies)
-- Description length is validated against store limits (Chrome: 132,072 chars, Firefox: 10,000 chars)
+- Description length is validated against store limits (Chrome: 132,072 chars,
+  Firefox: 10,000 chars)
 - Excessively long descriptions are truncated with a warning
 ```
 
 - [x] **Step 2: Verify documentation renders correctly**
 
-Run: Open `docs/STORE_PUBLISHING.md` in a markdown viewer
-Expected: No formatting errors, links work (if any), tables render correctly
+Run: Open `docs/STORE_PUBLISHING.md` in a markdown viewer Expected: No
+formatting errors, links work (if any), tables render correctly
 
 - [x] **Step 3: Commit the documentation update**
 
@@ -612,12 +669,19 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 
 ## Notes for Implementation
 
-1. **Secret Requirements**: The workflow requires 7 secrets to be configured in the repository. The Chrome secrets are already configured (used by existing `publish-stores.yml`). Need to verify `AMO_ADDON_ID` exists or add it.
+1. **Secret Requirements**: The workflow requires 7 secrets to be configured in
+   the repository. The Chrome secrets are already configured (used by existing
+   `publish-stores.yml`). Need to verify `AMO_ADDON_ID` exists or add it.
 
-2. **AMO Add-on ID**: Currently `flixmonkey@fran` as defined in `src/targets/firefox/manifest.json`. This can be hardcoded but using a secret allows flexibility.
+2. **AMO Add-on ID**: Currently `flixmonkey@fran` as defined in
+   `src/targets/firefox/manifest.json`. This can be hardcoded but using a secret
+   allows flexibility.
 
-3. **API Compatibility**: Chrome Web Store API v2 is the current version. Firefox AMO API v5 is the current version as of July 2026.
+3. **API Compatibility**: Chrome Web Store API v2 is the current version.
+   Firefox AMO API v5 is the current version as of July 2026.
 
-4. **Error Handling**: Both scripts exit with appropriate error codes and log meaningful error messages for debugging via workflow logs.
+4. **Error Handling**: Both scripts exit with appropriate error codes and log
+   meaningful error messages for debugging via workflow logs.
 
-5. **Validation**: Both scripts validate the description file exists, is readable, and truncate if exceeding store limits.
+5. **Validation**: Both scripts validate the description file exists, is
+   readable, and truncate if exceeding store limits.

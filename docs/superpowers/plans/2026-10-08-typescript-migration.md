@@ -1,10 +1,18 @@
 # TypeScript Migration Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Migrate flix-monkey codebase from JavaScript to TypeScript with strict type safety, using `null` instead of `undefined`, while maintaining 100% functional parity.
+**Goal:** Migrate flix-monkey codebase from JavaScript to TypeScript with strict
+type safety, using `null` instead of `undefined`, while maintaining 100%
+functional parity.
 
-**Architecture:** Hybrid incremental migration - TypeScript and JavaScript coexist during migration. Rollup compiles `.ts` files while `.js` files pass through unchanged. Files migrated bottom-up (least to most dependent). Each commit migrates a source file + its test + corresponding mock as one unit.
+**Architecture:** Hybrid incremental migration - TypeScript and JavaScript
+coexist during migration. Rollup compiles `.ts` files while `.js` files pass
+through unchanged. Files migrated bottom-up (least to most dependent). Each
+commit migrates a source file + its test + corresponding mock as one unit.
 
 **Tech Stack:** TypeScript 5.3+, Rollup, ESLint, Vitest, Prettier
 
@@ -29,11 +37,16 @@
 
 ## Review Focus
 
-1. **null vs undefined**: Type errors from accidental `undefined` usage - tested by type-check and runtime tests
-2. **Explicit returns**: Functions missing return on some code paths - tested by type-check with noImplicitReturns
-3. **Optional properties**: Optional fields accepting `undefined` - tested by type-check with exactOptionalPropertyTypes
-4. **Type assertions**: Overuse of `as` casts masking type issues - tested by code review
-5. **Build output**: Bundle differences between JS and TS source - tested by build verification
+1. **null vs undefined**: Type errors from accidental `undefined` usage - tested
+   by type-check and runtime tests
+2. **Explicit returns**: Functions missing return on some code paths - tested by
+   type-check with noImplicitReturns
+3. **Optional properties**: Optional fields accepting `undefined` - tested by
+   type-check with exactOptionalPropertyTypes
+4. **Type assertions**: Overuse of `as` casts masking type issues - tested by
+   code review
+5. **Build output**: Bundle differences between JS and TS source - tested by
+   build verification
 
 ---
 
@@ -47,13 +60,13 @@
 
 - [x] **Step 1: Create rollback branch**
 
-Run: `git checkout -b pre-typescript-migration`
-Expected: New branch created from current HEAD
+Run: `git checkout -b pre-typescript-migration` Expected: New branch created
+from current HEAD
 
 - [x] **Step 2: Push branch to remote**
 
-Run: `git push origin pre-typescript-migration`
-Expected: Branch available on remote
+Run: `git push origin pre-typescript-migration` Expected: Branch available on
+remote
 
 - [x] **Step 3: Commit message verification**
 
@@ -61,8 +74,7 @@ Verify branch contains all pre-migration state (MSW removed, etc.)
 
 - [x] **Step 4: Return to main branch**
 
-Run: `git checkout main`
-Expected: Back on main branch
+Run: `git checkout main` Expected: Back on main branch
 
 ---
 
@@ -94,8 +106,7 @@ Add to package.json devDependencies:
 
 - [x] **Step 2: Run npm install**
 
-Run: `npm install`
-Expected: All dependencies installed successfully
+Run: `npm install` Expected: All dependencies installed successfully
 
 - [x] **Step 3: Commit**
 
@@ -147,8 +158,8 @@ Create file with content:
 
 - [x] **Step 2: Verify tsconfig syntax**
 
-Run: `npx tsc --noEmit`
-Expected: No errors (though will fail on JS files, that's OK for now)
+Run: `npx tsc --noEmit` Expected: No errors (though will fail on JS files,
+that's OK for now)
 
 - [x] **Step 3: Add type-check script to package.json**
 
@@ -196,8 +207,8 @@ const sharedPlugins = () => [resolve(), commonjs(), typescript()];
 
 - [x] **Step 3: Verify Rollup handles TypeScript**
 
-Run: `npm run build:userscript`
-Expected: Build succeeds (no TS files yet, but no errors)
+Run: `npm run build:userscript` Expected: Build succeeds (no TS files yet, but
+no errors)
 
 - [x] **Step 4: Commit**
 
@@ -216,7 +227,8 @@ git commit -m "chore: add TypeScript support to Rollup"
 
 **Interfaces:**
 
-- Consumes: `@typescript-eslint/parser` and `@typescript-eslint/eslint-plugin` from Task 1.1
+- Consumes: `@typescript-eslint/parser` and `@typescript-eslint/eslint-plugin`
+  from Task 1.1
 - Produces: ESLint can lint TypeScript files
 
 - [x] **Step 1: Update ESLint config**
@@ -246,8 +258,7 @@ Add `**/*.ts` to file patterns in the config
 
 - [x] **Step 3: Run ESLint to verify**
 
-Run: `npm run lint`
-Expected: Passes (no TS files yet, but no errors)
+Run: `npm run lint` Expected: Passes (no TS files yet, but no errors)
 
 - [x] **Step 4: Commit**
 
@@ -265,7 +276,8 @@ git commit -m "chore: add TypeScript support to ESLint"
 **Files:**
 
 - Modify: `src/core/constants.js` → `src/core/constants.ts`
-- Modify: `tests/unit/core/constants.test.js` → `tests/unit/core/constants.test.ts` (if exists)
+- Modify: `tests/unit/core/constants.test.js` →
+  `tests/unit/core/constants.test.ts` (if exists)
 
 **Interfaces:**
 
@@ -307,18 +319,15 @@ import { ApiSource, DAYS_TO_MS } from '../../../src/core/constants';
 
 - [x] **Step 4: Run type-check**
 
-Run: `npm run type-check`
-Expected: No errors for constants.ts
+Run: `npm run type-check` Expected: No errors for constants.ts
 
 - [x] **Step 5: Run tests**
 
-Run: `npm test`
-Expected: All tests pass
+Run: `npm test` Expected: All tests pass
 
 - [x] **Step 6: Run build**
 
-Run: `npm run build`
-Expected: Build succeeds
+Run: `npm run build` Expected: Build succeeds
 
 - [x] **Step 7: Commit**
 
@@ -347,26 +356,25 @@ Run: `mv src/core/title.js src/core/title.ts`
 
 - [x] **Step 2: Convert class to TypeScript**
 
-Add type annotations to all properties and methods. Added TitleOptions interface with explicit null types for all properties.
+Add type annotations to all properties and methods. Added TitleOptions interface
+with explicit null types for all properties.
 
 - [x] **Step 3: Update test file**
 
-Rename and ensure all assertions work with typed methods. Replaced undefined with null throughout test cases.
+Rename and ensure all assertions work with typed methods. Replaced undefined
+with null throughout test cases.
 
 - [x] **Step 4: Run type-check**
 
-Run: `npm run type-check`
-Expected: No errors ✓
+Run: `npm run type-check` Expected: No errors ✓
 
 - [x] **Step 5: Run tests**
 
-Run: `npm test`
-Expected: All tests pass ✓ (52 tests in title.test.ts)
+Run: `npm test` Expected: All tests pass ✓ (52 tests in title.test.ts)
 
 - [x] **Step 6: Run build**
 
-Run: `npm run build`
-Expected: Build succeeds ✓
+Run: `npm run build` Expected: Build succeeds ✓
 
 - [x] **Step 7: Commit**
 
@@ -384,13 +392,17 @@ git commit -m "feat: migrate Title class and tests to TypeScript (Task 2.2)"
 **Files:**
 
 - Modify: `src/core/utils/string-utils.js` → `src/core/utils/string-utils.ts`
-- Modify: `tests/unit/core/utils/string-utils.test.js` → `tests/unit/core/utils/string-utils.test.ts`
+- Modify: `tests/unit/core/utils/string-utils.test.js` →
+  `tests/unit/core/utils/string-utils.test.ts`
 - Modify: `src/core/utils/general-utils.js` → `src/core/utils/general-utils.ts`
-- Modify: `tests/unit/core/utils/general-utils.test.js` → `tests/unit/core/utils/general-utils.test.ts`
+- Modify: `tests/unit/core/utils/general-utils.test.js` →
+  `tests/unit/core/utils/general-utils.test.ts`
 - Modify: `src/core/utils/url-utils.js` → `src/core/utils/url-utils.ts`
-- Modify: `tests/unit/core/utils/url-utils.test.js` → `tests/unit/core/utils/url-utils.test.ts`
+- Modify: `tests/unit/core/utils/url-utils.test.js` →
+  `tests/unit/core/utils/url-utils.test.ts`
 - Modify: `src/core/utils/color-utils.js` → `src/core/utils/color-utils.ts`
-- Modify: `tests/unit/core/utils/color-utils.test.js` → `tests/unit/core/utils/color-utils.test.ts`
+- Modify: `tests/unit/core/utils/color-utils.test.js` →
+  `tests/unit/core/utils/color-utils.test.ts`
 - Modify: `src/core/utils/index.js` → `src/core/utils/index.ts`
 - Modify: `src/core/rate-limits.js` → `src/core/rate-limits.ts`
 
@@ -414,18 +426,15 @@ Update `src/core/utils/index.ts` to use TypeScript exports
 
 - [x] **Step 3: Run type-check**
 
-Run: `npm run type-check`
-Expected: No errors ✓
+Run: `npm run type-check` Expected: No errors ✓
 
 - [x] **Step 4: Run tests**
 
-Run: `npm test`
-Expected: All tests pass ✓
+Run: `npm test` Expected: All tests pass ✓
 
 - [x] **Step 5: Run build**
 
-Run: `npm run build`
-Expected: Build succeeds ✓
+Run: `npm run build` Expected: Build succeeds ✓
 
 - [x] **Step 6: Commit**
 
@@ -445,9 +454,11 @@ git commit -m "feat: migrate utility functions to TypeScript (Task 2.3)"
 **Files:**
 
 - Modify: `src/core/cache/cache-entry.js` → `src/core/cache/cache-entry.ts`
-- Modify: `tests/unit/core/cache/cache-entry.test.js` → `tests/unit/core/cache/cache-entry.test.ts`
+- Modify: `tests/unit/core/cache/cache-entry.test.js` →
+  `tests/unit/core/cache/cache-entry.test.ts`
 - Modify: `src/core/cache/cache-manager.js` → `src/core/cache/cache-manager.ts`
-- Modify: `tests/unit/core/cache/cache-manager.test.js` → `tests/unit/core/cache/cache-manager.test.ts`
+- Modify: `tests/unit/core/cache/cache-manager.test.js` →
+  `tests/unit/core/cache/cache-manager.test.ts`
 - Modify: `src/core/cache/index.js` → `src/core/cache/index.ts`
 
 **Interfaces:**
@@ -480,9 +491,12 @@ git commit -m "feat(ts-migration): migrate cache to TypeScript"
 
 **Files:**
 
-- Modify: `src/core/config/config-fields.js` → `src/core/config/config-fields.ts`
-- Modify: `src/core/config/config-manager.js` → `src/core/config/config-manager.ts`
-- Modify: `tests/unit/core/config/config-manager.test.js` → `tests/unit/core/config/config-manager.test.ts`
+- Modify: `src/core/config/config-fields.js` →
+  `src/core/config/config-fields.ts`
+- Modify: `src/core/config/config-manager.js` →
+  `src/core/config/config-manager.ts`
+- Modify: `tests/unit/core/config/config-manager.test.js` →
+  `tests/unit/core/config/config-manager.test.ts`
 - Modify: `src/core/config/index.js` → `src/core/config/index.ts`
 
 **Interfaces:**
@@ -516,7 +530,8 @@ git commit -m "feat(ts-migration): migrate config to TypeScript"
 **Files:**
 
 - Modify: `src/core/api-manager.js` → `src/core/api-manager.ts`
-- Modify: `tests/unit/core/api-manager.test.js` → `tests/unit/core/api-manager.test.ts`
+- Modify: `tests/unit/core/api-manager.test.js` →
+  `tests/unit/core/api-manager.test.ts`
 
 **Interfaces:**
 
@@ -544,7 +559,8 @@ git commit -m "feat(ts-migration): migrate API manager to TypeScript"
 
 **Files:**
 
-- Modify: `src/core/services/base-streaming-service.js` → `base-streaming-service.ts`
+- Modify: `src/core/services/base-streaming-service.js` →
+  `base-streaming-service.ts`
 - Modify: `src/core/services/netflix-service.js` → `netflix-service.ts`
 - Modify: `src/core/services/disney-plus-service.js` → `disney-plus-service.ts`
 - Modify: `src/core/services/hbo-max-service.js` → `hbo-max-service.ts`
@@ -991,28 +1007,24 @@ git commit -m "feat(ts-migration): migrate UI tests to TypeScript"
 
 - [x] **Step 1: Run type-check**
 
-Run: `npm run type-check`
-Expected: No errors
+Run: `npm run type-check` Expected: No errors
 
 - [x] **Step 2: Run full test suite**
 
-Run: `npm test`
-Expected: All tests pass
+Run: `npm test` Expected: All tests pass
 
 - [x] **Step 3: Run lint**
 
-Run: `npm run lint`
-Expected: No errors
+Run: `npm run lint` Expected: No errors
 
 - [x] **Step 4: Build all targets**
 
-Run: `npm run build`
-Expected: All three targets build successfully
+Run: `npm run build` Expected: All three targets build successfully
 
 - [x] **Step 5: Verify no JS files remain in src/ and tests/**
 
-Run: `find src tests -name "*.js" | grep -v node_modules`
-Expected: No results (all files are .ts)
+Run: `find src tests -name "*.js" | grep -v node_modules` Expected: No results
+(all files are .ts)
 
 - [x] **Step 6: Create migration complete tag**
 

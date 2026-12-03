@@ -2,22 +2,29 @@
 
 ## Goal
 
-Establish a robust, hybrid testing strategy for the `src/platform/` layer to ensure cross-platform compatibility and structural adherence to the `PlatformAdapter` contract.
+Establish a robust, hybrid testing strategy for the `src/platform/` layer to
+ensure cross-platform compatibility and structural adherence to the
+`PlatformAdapter` contract.
 
 ## Architecture & Principles
 
-- **Inheritance-Based Validation:** Leverage the existing `PlatformAdapter` base class to enforce structural contracts.
+- **Inheritance-Based Validation:** Leverage the existing `PlatformAdapter` base
+  class to enforce structural contracts.
 - **Hybrid Testing Approach:**
-    - **Contract Test Suite:** Shared tests that verify all adapters adhere to the required interface (structural).
-    - **Implementation-Specific Unit Tests:** Isolated tests for platform-specific behavior (e.g., environment mocks).
+    - **Contract Test Suite:** Shared tests that verify all adapters adhere to
+      the required interface (structural).
+    - **Implementation-Specific Unit Tests:** Isolated tests for
+      platform-specific behavior (e.g., environment mocks).
 - **Environment:** `vitest` with `jsdom` (or node environment, as appropriate).
 
 ## Implementation Strategy
 
 ### 1. Contract Test Suite (`tests/unit/platform/contract.test.js`)
 
-- Test each adapter class (`UserscriptAdapter`, `WebExtensionAdapter`) against the `PlatformAdapter` contract.
-- Verify presence of all abstract methods (ensure they are implemented and not throwing 'Not implemented').
+- Test each adapter class (`UserscriptAdapter`, `WebExtensionAdapter`) against
+  the `PlatformAdapter` contract.
+- Verify presence of all abstract methods (ensure they are implemented and not
+  throwing 'Not implemented').
 
 ### 2. Implementation-Specific Unit Tests
 

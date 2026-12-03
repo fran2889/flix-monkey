@@ -1,10 +1,17 @@
 # Review Fixes 2 Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Address the six remaining `[fix]` items from the code review that were not covered by the first quick-fixes batch.
+**Goal:** Address the six remaining `[fix]` items from the code review that were
+not covered by the first quick-fixes batch.
 
-**Architecture:** Each task is a self-contained commit touching one or two files. Tests ship in the same commit as the production change they cover, except Task 6 which is a pure test refactor. All tasks are independent and can be executed in any order.
+**Architecture:** Each task is a self-contained commit touching one or two
+files. Tests ship in the same commit as the production change they cover, except
+Task 6 which is a pure test refactor. All tasks are independent and can be
+executed in any order.
 
 **Tech Stack:** JavaScript ES2022, Vitest, Rollup
 
@@ -46,11 +53,14 @@
 lastGlobal = str ? parseInt(str, 10) : 0;
 ```
 
-If `str` is a non-numeric string (corrupted storage), `parseInt` returns `NaN`. The wait calculation on line 64 then produces `NaN`, which fails the `> 0` check silently — bypassing cross-tab rate limiting for the rest of the session.
+If `str` is a non-numeric string (corrupted storage), `parseInt` returns `NaN`.
+The wait calculation on line 64 then produces `NaN`, which fails the `> 0` check
+silently — bypassing cross-tab rate limiting for the rest of the session.
 
 - [x] **Step 1: Write the failing test**
 
-Add this test at the end of the `describe('RequestQueue', ...)` block in `tests/unit/core/request-queue.test.js`:
+Add this test at the end of the `describe('RequestQueue', ...)` block in
+`tests/unit/core/request-queue.test.js`:
 
 ```js
 it('should fall back to 0 when stored timestamp is not a valid number', async () => {
@@ -71,9 +81,15 @@ it('should fall back to 0 when stored timestamp is not a valid number', async ()
 npx vitest run tests/unit/core/request-queue.test.js -t "should fall back to 0"
 ```
 
-Expected: test hangs or fails (the rate limiter treats `NaN` as 0 via `NaN > 0 === false`, so it may actually pass by accident — if it passes, the bug is more subtle than expected; see note below). Either way, proceed to step 3 to apply the explicit guard.
+Expected: test hangs or fails (the rate limiter treats `NaN` as 0 via
+`NaN > 0 === false`, so it may actually pass by accident — if it passes, the bug
+is more subtle than expected; see note below). Either way, proceed to step 3 to
+apply the explicit guard.
 
-> **Note:** Because `NaN > 0` is `false`, the queue may dispatch the request immediately even without the fix, making this a "guard against future breakage" rather than a currently failing test. The test still belongs in the suite; run `npm test` after the fix to ensure it passes.
+> **Note:** Because `NaN > 0` is `false`, the queue may dispatch the request
+> immediately even without the fix, making this a "guard against future
+> breakage" rather than a currently failing test. The test still belongs in the
+> suite; run `npm test` after the fix to ensure it passes.
 
 - [x] **Step 3: Apply the fix**
 
@@ -125,11 +141,16 @@ git commit -m "fix(request-queue): isNaN guard for stored timestamp"
 
 ### Background
 
-`WebExtensionAdapter.configGet` accesses `this.#configData[key]` directly. Before `setConfigData()` is called, `#configData` is `{}`, so `configGet` silently returns `undefined` for all keys. Adding an explicit `#configLoaded` flag makes this behaviour intentional rather than an invisible side-effect.
+`WebExtensionAdapter.configGet` accesses `this.#configData[key]` directly.
+Before `setConfigData()` is called, `#configData` is `{}`, so `configGet`
+silently returns `undefined` for all keys. Adding an explicit `#configLoaded`
+flag makes this behaviour intentional rather than an invisible side-effect.
 
 - [x] **Step 1: Write the failing test**
 
-In `tests/unit/platform/webextension.test.js`, add a new test inside the `describe('WebExtensionAdapter', ...)` block, after the existing `configGet` tests:
+In `tests/unit/platform/webextension.test.js`, add a new test inside the
+`describe('WebExtensionAdapter', ...)` block, after the existing `configGet`
+tests:
 
 ```js
 it('configGet should return undefined for all keys before setConfigData is called', () => {
@@ -145,11 +166,14 @@ it('configGet should return undefined for all keys before setConfigData is calle
 npx vitest run tests/unit/platform/webextension.test.js -t "before setConfigData"
 ```
 
-Expected: passes (current code already returns `undefined` from empty `{}`). The test documents the contract; the production change makes the early-return explicit.
+Expected: passes (current code already returns `undefined` from empty `{}`). The
+test documents the contract; the production change makes the early-return
+explicit.
 
 - [x] **Step 3: Apply the fix**
 
-In `src/platform/webextension.js`, update the class to add `#configLoaded`, update `setConfigData`, and update `configGet`:
+In `src/platform/webextension.js`, update the class to add `#configLoaded`,
+update `setConfigData`, and update `configGet`:
 
 ```js
 export class WebExtensionAdapter extends PlatformAdapter {
@@ -172,7 +196,8 @@ export class WebExtensionAdapter extends PlatformAdapter {
 }
 ```
 
-Only `#configLoaded`, `setConfigData`, and `configGet` change. All other methods (`storageGet`, `storageSet`, etc.) remain untouched.
+Only `#configLoaded`, `setConfigData`, and `configGet` change. All other methods
+(`storageGet`, `storageSet`, etc.) remain untouched.
 
 - [x] **Step 4: Run all WebExtensionAdapter tests**
 
@@ -201,13 +226,20 @@ git commit -m "fix(platform): guard configGet against pre-load in WebExtensionAd
 
 ### Background
 
-Each `ApiClientManager` creates its own `RequestQueue` instances. A second instantiation produces independent queues — silently breaking cross-tab rate-limit synchronisation. A static `#created` guard makes the single-instance requirement explicit and testable.
+Each `ApiClientManager` creates its own `RequestQueue` instances. A second
+instantiation produces independent queues — silently breaking cross-tab
+rate-limit synchronisation. A static `#created` guard makes the single-instance
+requirement explicit and testable.
 
-Because `app.test.js` creates a new `ApiClientManager` (via `startApp()`) for each test, the guard also needs to be reset in `FlixMonkeyApp.resetInternalState()` — the central test teardown hook already used by `app.test.js`.
+Because `app.test.js` creates a new `ApiClientManager` (via `startApp()`) for
+each test, the guard also needs to be reset in
+`FlixMonkeyApp.resetInternalState()` — the central test teardown hook already
+used by `app.test.js`.
 
 - [x] **Step 1: Write the failing test**
 
-In `tests/unit/core/api-manager.test.js`, add a `beforeEach` reset and a new test at the top of the `describe` block, right after the imports:
+In `tests/unit/core/api-manager.test.js`, add a `beforeEach` reset and a new
+test at the top of the `describe` block, right after the imports:
 
 ```js
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -225,14 +257,17 @@ describe('ApiClientManager', () => {
 
     it('should throw if instantiated more than once', () => {
         new ApiClientManager({}, {}, {}, mockConfig, {});
-        expect(() => new ApiClientManager({}, {}, {}, mockConfig, {})).toThrow('ApiClientManager already instantiated');
+        expect(() => new ApiClientManager({}, {}, {}, mockConfig, {})).toThrow(
+            'ApiClientManager already instantiated'
+        );
     });
 
     // ... existing tests unchanged ...
 });
 ```
 
-Note: `_resetForTest` does not exist yet — the test will fail at import time or throw `TypeError` when called.
+Note: `_resetForTest` does not exist yet — the test will fail at import time or
+throw `TypeError` when called.
 
 - [x] **Step 2: Run the failing test**
 
@@ -244,7 +279,8 @@ Expected: FAIL — `ApiClientManager._resetForTest is not a function`.
 
 - [x] **Step 3: Apply the fix to api-manager.js**
 
-In `src/core/api-manager.js`, add the static guard and reset method. The constructor block becomes:
+In `src/core/api-manager.js`, add the static guard and reset method. The
+constructor block becomes:
 
 ```js
 export class ApiClientManager {
@@ -256,7 +292,8 @@ export class ApiClientManager {
     #config;
 
     constructor(cacheManager, disabledManager, adapter, config, client = null) {
-        if (ApiClientManager.#created) throw new Error('ApiClientManager already instantiated');
+        if (ApiClientManager.#created)
+            throw new Error('ApiClientManager already instantiated');
         ApiClientManager.#created = true;
         this.#cache = cacheManager;
         this.#disabledManager = disabledManager;
@@ -264,7 +301,11 @@ export class ApiClientManager {
         this.#client = client;
 
         if (!this.#client) {
-            this.#client = ApiClientManager.#createClientFromConfig(this.#config, this.#disabledManager, adapter);
+            this.#client = ApiClientManager.#createClientFromConfig(
+                this.#config,
+                this.#disabledManager,
+                adapter
+            );
         }
     }
 
@@ -279,7 +320,8 @@ export class ApiClientManager {
 
 - [x] **Step 4: Update app.js to reset the guard in resetInternalState()**
 
-`ApiClientManager` is already imported at the top of `src/core/app.js` (line 20). Only the method body needs to change:
+`ApiClientManager` is already imported at the top of `src/core/app.js` (line
+20). Only the method body needs to change:
 
 ```js
 /** @internal for testing only */
@@ -317,11 +359,16 @@ git commit -m "fix(api-manager): prevent multiple ApiClientManager instantiation
 
 ### Background
 
-The `catch` block in `ConfigManager.get()` (line 36) silently returns a fallback for any error — storage unavailability, missing keys, and programming errors are all indistinguishable. Adding a `logger.warn` call makes silent degradation visible in the extension's debug logs.
+The `catch` block in `ConfigManager.get()` (line 36) silently returns a fallback
+for any error — storage unavailability, missing keys, and programming errors are
+all indistinguishable. Adding a `logger.warn` call makes silent degradation
+visible in the extension's debug logs.
 
 - [x] **Step 1: Write the failing test**
 
-In `tests/integration/config-manager.test.js`, update the existing "should handle errors in the getter function and fall back" test. The test currently does not assert logging:
+In `tests/integration/config-manager.test.js`, update the existing "should
+handle errors in the getter function and fall back" test. The test currently
+does not assert logging:
 
 ```js
 // Current test (lines 30–40):
@@ -370,11 +417,13 @@ import { logger } from '../../src/core/logger.js';
 npx vitest run tests/integration/config-manager.test.js -t "should handle errors in the getter function and fall back"
 ```
 
-Expected: FAIL — `warnSpy` is not called because the catch block has no logging yet.
+Expected: FAIL — `warnSpy` is not called because the catch block has no logging
+yet.
 
 - [x] **Step 3: Apply the fix**
 
-In `src/core/config-manager.js`, add the logger import and update the catch block:
+In `src/core/config-manager.js`, add the logger import and update the catch
+block:
 
 ```js
 import { CONFIG_DEFAULTS } from './config-fields.js';
@@ -394,10 +443,17 @@ export class ConfigManager {
 
     get(key, fallback) {
         try {
-            const val = this.#adapter ? this.#adapter.configGet(key) : this.#getter(key);
-            return val !== undefined && val !== null ? val : (fallback ?? CONFIG_DEFAULTS[key]);
+            const val = this.#adapter
+                ? this.#adapter.configGet(key)
+                : this.#getter(key);
+            return val !== undefined && val !== null
+                ? val
+                : (fallback ?? CONFIG_DEFAULTS[key]);
         } catch (err) {
-            logger.warn('ConfigManager.get error, using fallback', { key, err });
+            logger.warn('ConfigManager.get error, using fallback', {
+                key,
+                err,
+            });
             return fallback ?? CONFIG_DEFAULTS[key];
         }
     }
@@ -445,22 +501,29 @@ git commit -m "fix(config-manager): log warning in swallowed get() catch"
 
 ```js
 export default target
-    ? allConfigs.filter(c => c._target === target).map(({ _target, ...rest }) => rest)
+    ? allConfigs
+          .filter(c => c._target === target)
+          .map(({ _target, ...rest }) => rest)
     : allConfigs.map(({ _target, ...rest }) => rest);
 ```
 
-If `TARGET=typo`, the filter returns `[]`. Rollup exits silently with no output and no error — a confusing failure mode. A guard after line 57 makes an unrecognised value a hard error.
+If `TARGET=typo`, the filter returns `[]`. Rollup exits silently with no output
+and no error — a confusing failure mode. A guard after line 57 makes an
+unrecognised value a hard error.
 
 - [x] **Step 1: Apply the fix**
 
-In `rollup.config.js`, add the validation block immediately after line 57 (`const target = process.env.TARGET;`):
+In `rollup.config.js`, add the validation block immediately after line 57
+(`const target = process.env.TARGET;`):
 
 ```js
 const target = process.env.TARGET;
 
 const VALID_TARGETS = ['userscript', 'firefox', 'chrome'];
 if (target && !VALID_TARGETS.includes(target)) {
-    throw new Error(`Unknown TARGET "${target}". Valid values: ${VALID_TARGETS.join(', ')}`);
+    throw new Error(
+        `Unknown TARGET "${target}". Valid values: ${VALID_TARGETS.join(', ')}`
+    );
 }
 ```
 
@@ -504,11 +567,15 @@ git commit -m "build: fail fast on unrecognised TARGET env var"
 
 ### Background
 
-`createMockAdapter` only stubs `httpFetch`, `storageGet`, and `storageSet`. Tests that need `storageDelete` or `storageGetKeys` build their own inline objects. Several other tests also create inline adapter objects for these three methods — duplicating the factory. This task consolidates them all.
+`createMockAdapter` only stubs `httpFetch`, `storageGet`, and `storageSet`.
+Tests that need `storageDelete` or `storageGetKeys` build their own inline
+objects. Several other tests also create inline adapter objects for these three
+methods — duplicating the factory. This task consolidates them all.
 
 - [x] **Step 1: Expand createMockAdapter**
 
-Replace the entire body of `tests/mocks/adapter.js` (keep the license header) with:
+Replace the entire body of `tests/mocks/adapter.js` (keep the license header)
+with:
 
 ```js
 import { vi } from 'vitest';
@@ -563,7 +630,8 @@ beforeEach(() => {
 });
 ```
 
-The overrides preserve the existing per-test behaviour of calling `.mockResolvedValue(...)` on each mock after setup.
+The overrides preserve the existing per-test behaviour of calling
+`.mockResolvedValue(...)` on each mock after setup.
 
 - [x] **Step 3: Migrate app.test.js**
 
@@ -575,7 +643,8 @@ In `tests/unit/core/app.test.js`:
 import { createMockAdapter } from '../../mocks/adapter.js';
 ```
 
-2. Replace all five inline adapter object literals. Each location and its replacement:
+2. Replace all five inline adapter object literals. Each location and its
+   replacement:
 
 **Line 58–62** (initialize test):
 
@@ -587,14 +656,20 @@ const mockAdapter = {
     httpFetch: vi.fn(),
 };
 // After:
-const mockAdapter = createMockAdapter({ storageGet: vi.fn().mockResolvedValue({}) });
+const mockAdapter = createMockAdapter({
+    storageGet: vi.fn().mockResolvedValue({}),
+});
 ```
 
 **Line 81** (deduplication test):
 
 ```js
 // Before:
-const mockAdapter = { storageGet: vi.fn().mockResolvedValue(null), storageSet: vi.fn(), httpFetch: vi.fn() };
+const mockAdapter = {
+    storageGet: vi.fn().mockResolvedValue(null),
+    storageSet: vi.fn(),
+    httpFetch: vi.fn(),
+};
 // After:
 const mockAdapter = createMockAdapter();
 ```
@@ -603,25 +678,41 @@ const mockAdapter = createMockAdapter();
 
 ```js
 // Before:
-const mockAdapter = { storageGet: vi.fn().mockResolvedValue({}), storageSet: vi.fn(), httpFetch: vi.fn() };
+const mockAdapter = {
+    storageGet: vi.fn().mockResolvedValue({}),
+    storageSet: vi.fn(),
+    httpFetch: vi.fn(),
+};
 // After:
-const mockAdapter = createMockAdapter({ storageGet: vi.fn().mockResolvedValue({}) });
+const mockAdapter = createMockAdapter({
+    storageGet: vi.fn().mockResolvedValue({}),
+});
 ```
 
 **Line 150** (DOM mutation test):
 
 ```js
 // Before:
-const mockAdapter = { storageGet: vi.fn().mockResolvedValue({}), storageSet: vi.fn(), httpFetch: vi.fn() };
+const mockAdapter = {
+    storageGet: vi.fn().mockResolvedValue({}),
+    storageSet: vi.fn(),
+    httpFetch: vi.fn(),
+};
 // After:
-const mockAdapter = createMockAdapter({ storageGet: vi.fn().mockResolvedValue({}) });
+const mockAdapter = createMockAdapter({
+    storageGet: vi.fn().mockResolvedValue({}),
+});
 ```
 
 **Line 179** (container replacement test):
 
 ```js
 // Before:
-const mockAdapter = { storageGet: vi.fn().mockResolvedValue(null), storageSet: vi.fn(), httpFetch: vi.fn() };
+const mockAdapter = {
+    storageGet: vi.fn().mockResolvedValue(null),
+    storageSet: vi.fn(),
+    httpFetch: vi.fn(),
+};
 // After:
 const mockAdapter = createMockAdapter();
 ```
@@ -637,14 +728,20 @@ const mockAdapter = {
     configGet: vi.fn().mockReturnValue(null),
 };
 // After:
-const mockAdapter = createMockAdapter({ configGet: vi.fn().mockReturnValue(null) });
+const mockAdapter = createMockAdapter({
+    configGet: vi.fn().mockReturnValue(null),
+});
 ```
 
 **Line 257** (replaceState test):
 
 ```js
 // Before:
-const mockAdapter = { storageGet: vi.fn().mockResolvedValue(null), storageSet: vi.fn(), httpFetch: vi.fn() };
+const mockAdapter = {
+    storageGet: vi.fn().mockResolvedValue(null),
+    storageSet: vi.fn(),
+    httpFetch: vi.fn(),
+};
 // After:
 const mockAdapter = createMockAdapter();
 ```
@@ -653,18 +750,30 @@ const mockAdapter = createMockAdapter();
 
 ```js
 // Before:
-const mockAdapter = { storageGet: vi.fn().mockResolvedValue({}), storageSet: vi.fn(), httpFetch: vi.fn() };
+const mockAdapter = {
+    storageGet: vi.fn().mockResolvedValue({}),
+    storageSet: vi.fn(),
+    httpFetch: vi.fn(),
+};
 // After:
-const mockAdapter = createMockAdapter({ storageGet: vi.fn().mockResolvedValue({}) });
+const mockAdapter = createMockAdapter({
+    storageGet: vi.fn().mockResolvedValue({}),
+});
 ```
 
 **Line 310** (disconnect test):
 
 ```js
 // Before:
-const mockAdapter = { storageGet: vi.fn().mockResolvedValue({}), storageSet: vi.fn(), httpFetch: vi.fn() };
+const mockAdapter = {
+    storageGet: vi.fn().mockResolvedValue({}),
+    storageSet: vi.fn(),
+    httpFetch: vi.fn(),
+};
 // After:
-const mockAdapter = createMockAdapter({ storageGet: vi.fn().mockResolvedValue({}) });
+const mockAdapter = createMockAdapter({
+    storageGet: vi.fn().mockResolvedValue({}),
+});
 ```
 
 - [x] **Step 4: Migrate request-queue.test.js**
@@ -705,7 +814,9 @@ const mockAdapter = {
     storageSet: vi.fn(),
 };
 // After:
-const mockAdapter = createMockAdapter({ storageGet: vi.fn().mockResolvedValue('corrupted') });
+const mockAdapter = createMockAdapter({
+    storageGet: vi.fn().mockResolvedValue('corrupted'),
+});
 ```
 
 - [x] **Step 5: Run the full test suite**

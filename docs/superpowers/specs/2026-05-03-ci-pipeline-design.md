@@ -2,7 +2,10 @@
 
 ## Overview
 
-This design outlines the implementation of a GitHub Actions CI pipeline for the flixmonkey project. The primary goal is to ensure code quality and stability by automatically running linting and testing on pull requests and pushes to the main branch.
+This design outlines the implementation of a GitHub Actions CI pipeline for the
+flixmonkey project. The primary goal is to ensure code quality and stability by
+automatically running linting and testing on pull requests and pushes to the
+main branch.
 
 ## Architecture
 
@@ -27,4 +30,6 @@ A single `ci` job will perform the following steps:
 
 ## Trade-offs
 
-- **actions/setup-node vs. Docker:** Standard `setup-node` is chosen for faster startup and native GitHub Actions caching integration, which outweighs the benefit of pure environment containerization for this project's requirements.
+- **actions/setup-node vs. Docker:** Standard `setup-node` is chosen for faster
+  startup and native GitHub Actions caching integration, which outweighs the
+  benefit of pure environment containerization for this project's requirements.

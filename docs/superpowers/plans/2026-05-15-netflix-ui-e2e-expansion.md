@@ -1,10 +1,16 @@
 # Netflix UI E2E Test Expansion Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Provide comprehensive E2E coverage for FlixMonkey rating overlays across Browse, Search, Hover, and Preview Modal surfaces.
+**Goal:** Provide comprehensive E2E coverage for FlixMonkey rating overlays
+across Browse, Search, Hover, and Preview Modal surfaces.
 
-**Architecture:** Implements the Surface-Object Pattern. Each Netflix surface is encapsulated in a class that manages triggering the UI and accessing the `OverlayComponent`.
+**Architecture:** Implements the Surface-Object Pattern. Each Netflix surface is
+encapsulated in a class that manages triggering the UI and accessing the
+`OverlayComponent`.
 
 **Tech Stack:** Node.js, Playwright (CDP mode).
 
@@ -119,7 +125,10 @@ class SearchSurface {
     async searchFor(query) {
         const url = `https://www.netflix.com/search?q=${encodeURIComponent(query)}`;
         await this.adapter.navigate(url);
-        await this.page.waitForSelector('[data-uia="search-gallery-video-card"]', { timeout: 10000 });
+        await this.page.waitForSelector(
+            '[data-uia="search-gallery-video-card"]',
+            { timeout: 10000 }
+        );
     }
 
     async getResults() {
@@ -171,7 +180,10 @@ class BobSurface {
     }
 
     getOverlay() {
-        return new OverlayComponent(this.page, this.page.locator('.bob-container'));
+        return new OverlayComponent(
+            this.page,
+            this.page.locator('.bob-container')
+        );
     }
 }
 module.exports = BobSurface;
@@ -190,7 +202,9 @@ class PreviewModalSurface {
 
     async open(cardLocator) {
         // Find the 'More Info' button or just click the card if it triggers modal
-        const moreInfo = cardLocator.locator('[data-uia="play-button"] + button, .play-button + button');
+        const moreInfo = cardLocator.locator(
+            '[data-uia="play-button"] + button, .play-button + button'
+        );
         if (await moreInfo.isVisible()) {
             await moreInfo.click();
         } else {
@@ -200,11 +214,16 @@ class PreviewModalSurface {
         const modal = this.page.locator('.previewModal');
         await modal.waitFor({ state: 'visible', timeout: 10000 });
         // Wait for title treatment to be visible (indicates modal loaded)
-        await modal.locator('.previewModal--player-titleTreatmentWrapper').waitFor({ state: 'attached' });
+        await modal
+            .locator('.previewModal--player-titleTreatmentWrapper')
+            .waitFor({ state: 'attached' });
     }
 
     getOverlay() {
-        return new OverlayComponent(this.page, this.page.locator('.previewModal'));
+        return new OverlayComponent(
+            this.page,
+            this.page.locator('.previewModal')
+        );
     }
 }
 module.exports = PreviewModalSurface;
@@ -244,8 +263,18 @@ test.describe('Netflix UI Overlays', () => {
         // Using localStorage for UserscriptAdapter (as seen in its implementation)
         await adapter.setExtensionSettings({
             cache: {
-                tt0111161: { rating: 9.3, title: 'The Shawshank Redemption', year: '1994', fetchedAt: Date.now() },
-                tt0068646: { rating: 9.2, title: 'The Godfather', year: '1972', fetchedAt: Date.now() },
+                tt0111161: {
+                    rating: 9.3,
+                    title: 'The Shawshank Redemption',
+                    year: '1994',
+                    fetchedAt: Date.now(),
+                },
+                tt0068646: {
+                    rating: 9.2,
+                    title: 'The Godfather',
+                    year: '1972',
+                    fetchedAt: Date.now(),
+                },
             },
             showRtRating: false,
             showMcRating: false,
@@ -308,10 +337,11 @@ test.describe('Netflix UI Overlays', () => {
 });
 ```
 
-- [x] **Step 2: Run the new suite (Manual verification required as it needs local Chrome)**
+- [x] **Step 2: Run the new suite (Manual verification required as it needs
+      local Chrome)**
 
-Run: `npx playwright test tests/e2e/overlay.ui.test.cjs`
-Expected: PASS (Assuming Chrome is running with `--remote-debugging-port=9222`)
+Run: `npx playwright test tests/e2e/overlay.ui.test.cjs` Expected: PASS
+(Assuming Chrome is running with `--remote-debugging-port=9222`)
 
 - [x] **Step 3: Commit**
 

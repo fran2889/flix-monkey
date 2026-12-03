@@ -2,8 +2,10 @@
 
 ## 1. Objectives
 
-- Replace HTML fixture files with JS module fixtures containing single-title HTML snippets.
-- Improve test maintainability by isolating each surface into its own fixture entry.
+- Replace HTML fixture files with JS module fixtures containing single-title
+  HTML snippets.
+- Improve test maintainability by isolating each surface into its own fixture
+  entry.
 - Enable automatic detection of unsupported surfaces via failing tests.
 - Remove dependency on Python extraction script.
 
@@ -35,10 +37,13 @@ tests/
 
 ### 2.2 Problems
 
-- HTML fixtures contain multiple titles, making it hard to isolate individual surface tests.
-- Adding a new unsupported surface snippet does not automatically create a failing test.
+- HTML fixtures contain multiple titles, making it hard to isolate individual
+  surface tests.
+- Adding a new unsupported surface snippet does not automatically create a
+  failing test.
 - HTML fixtures are hard to read and maintain due to escaping requirements.
-- Python extraction script (`capture-surface-fixtures.py`) adds unnecessary complexity.
+- Python extraction script (`capture-surface-fixtures.py`) adds unnecessary
+  complexity.
 
 ## 3. Proposed Design
 
@@ -126,7 +131,10 @@ export function testSurfaceFixtures(surfaceManager, overlayRenderer, fixtures) {
 
         // Discover surfaces
         const surfaces = surfaceManager.discover(document.body);
-        expect(surfaces, `Expected exactly one surface for ${entry.name}`).toHaveLength(1);
+        expect(
+            surfaces,
+            `Expected exactly one surface for ${entry.name}`
+        ).toHaveLength(1);
 
         // Verify surface properties
         const surface = surfaces[0];
@@ -140,7 +148,9 @@ export function testSurfaceFixtures(surfaceManager, overlayRenderer, fixtures) {
             imdbUrl: 'https://www.imdb.com/title/tt1234567/',
             imdbId: 'tt1234567',
         });
-        expect(surface.container.querySelector('.fm-rating-overlay')).not.toBeNull();
+        expect(
+            surface.container.querySelector('.fm-rating-overlay')
+        ).not.toBeNull();
     });
 }
 ```
@@ -169,7 +179,10 @@ describe('Netflix surfaces', () => {
 
     beforeEach(() => {
         surfaceManager = new NetflixSurfaceManager(createMockLogger());
-        overlayRenderer = new OverlayRenderer(new ConfigManager(createMockAdapter()), new NetflixService().constants);
+        overlayRenderer = new OverlayRenderer(
+            new ConfigManager(createMockAdapter()),
+            new NetflixService().constants
+        );
         overlayRenderer.injectStyles();
     });
 
@@ -181,11 +194,14 @@ describe('Netflix surfaces', () => {
 
 ### 3.5 Fixture Extraction
 
-Fixtures are manually extracted from current HTML fixture files with a **1:1 mapping to surface definitions**.
+Fixtures are manually extracted from current HTML fixture files with a **1:1
+mapping to surface definitions**.
 
-For each surface type in the platform's `*_SURFACES` array, extract **one representative snippet**:
+For each surface type in the platform's `*_SURFACES` array, extract **one
+representative snippet**:
 
-- Netflix: 6 entries (TITLE_CARD, SEARCH_CARD, PROGRESS_CARD, RANKED_CARD, PREVIEW_MINI, PREVIEW_DETAIL)
+- Netflix: 6 entries (TITLE_CARD, SEARCH_CARD, PROGRESS_CARD, RANKED_CARD,
+  PREVIEW_MINI, PREVIEW_DETAIL)
 - Disney+: 2 entries (SHELF_CARD, CONTINUE_WATCHING)
 - HBO Max: 1 entry (TILE)
 
@@ -193,7 +209,8 @@ Extraction process:
 
 1. Open the relevant HTML fixture file
 2. Find one example of the surface type in the HTML
-3. Copy the minimal HTML for that single surface (including all necessary parent elements for selectors to work)
+3. Copy the minimal HTML for that single surface (including all necessary parent
+   elements for selectors to work)
 4. Create a fixture entry with:
     - `name`: Descriptive name including platform and surface type
     - `html`: The extracted snippet as a template literal
@@ -224,7 +241,8 @@ The helper function verifies:
 
 ### 5.1 Automatic Unsupport Detection
 
-If a new surface snippet is added to a fixture file but no corresponding surface definition exists in `src/core/surfaces.js`, the test will fail at:
+If a new surface snippet is added to a fixture file but no corresponding surface
+definition exists in `src/core/surfaces.js`, the test will fail at:
 
 ```javascript
 expect(surfaces).toHaveLength(1); // Fails: received []
@@ -270,7 +288,8 @@ This provides immediate feedback that the surface is not yet supported.
 
 ### 6.4 Phase 4: Commit
 
-- Commit with message: `refactor(ui-tests): migrate from HTML fixtures to JS-based single-title snippets`
+- Commit with message:
+  `refactor(ui-tests): migrate from HTML fixtures to JS-based single-title snippets`
 
 ## 7. File Changes Summary
 

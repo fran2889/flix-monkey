@@ -1,10 +1,16 @@
 # Extension Packaging Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Implement an automated post-build packaging workflow to create `.zip` (Chrome) and `.xpi` (Firefox) artifacts.
+**Goal:** Implement an automated post-build packaging workflow to create `.zip`
+(Chrome) and `.xpi` (Firefox) artifacts.
 
-**Architecture:** A Node.js post-build script using `archiver` will read the current package version and compress the `dist/` subdirectories into versioned artifacts in the same root `dist/` directory.
+**Architecture:** A Node.js post-build script using `archiver` will read the
+current package version and compress the `dist/` subdirectories into versioned
+artifacts in the same root `dist/` directory.
 
 **Tech Stack:** Node.js, `archiver` library.
 
@@ -14,8 +20,8 @@
 
 - [x] **Step 1: Install `archiver`**
 
-Run: `npm install archiver --save-dev`
-Expected: `archiver` listed in `devDependencies` in `package.json`.
+Run: `npm install archiver --save-dev` Expected: `archiver` listed in
+`devDependencies` in `package.json`.
 
 ### Task 2: Implement Packaging Script
 
@@ -35,7 +41,9 @@ function zipDirectory(sourceDir, outPath) {
     const output = fs.createWriteStream(outPath);
     const archive = archiver('zip', { zlib: { level: 9 } });
 
-    output.on('close', () => console.log(`Created ${outPath} (${archive.pointer()} total bytes)`));
+    output.on('close', () =>
+        console.log(`Created ${outPath} (${archive.pointer()} total bytes)`)
+    );
     archive.pipe(output);
     archive.directory(sourceDir, false);
     archive.finalize();
@@ -45,13 +53,19 @@ const chromeDir = path.join('dist', 'chrome');
 const firefoxDir = path.join('dist', 'firefox');
 
 if (fs.existsSync(chromeDir)) {
-    zipDirectory(chromeDir, path.join('dist', `FlixMonkey-v${version}-chrome.zip`));
+    zipDirectory(
+        chromeDir,
+        path.join('dist', `FlixMonkey-v${version}-chrome.zip`)
+    );
 } else {
     console.error('Chrome dist directory missing');
 }
 
 if (fs.existsSync(firefoxDir)) {
-    zipDirectory(firefoxDir, path.join('dist', `FlixMonkey-v${version}-firefox.xpi`));
+    zipDirectory(
+        firefoxDir,
+        path.join('dist', `FlixMonkey-v${version}-firefox.xpi`)
+    );
 } else {
     console.error('Firefox dist directory missing');
 }
@@ -69,8 +83,8 @@ Modify: `package.json` to update the `build` script:
 
 - [x] **Step 3: Run Build**
 
-Run: `npm run build`
-Expected: `dist/FlixMonkey-v<version>-chrome.zip` and `dist/FlixMonkey-v<version>-firefox.xpi` created in `dist/`.
+Run: `npm run build` Expected: `dist/FlixMonkey-v<version>-chrome.zip` and
+`dist/FlixMonkey-v<version>-firefox.xpi` created in `dist/`.
 
 ### Task 3: Cleanup and Commit
 

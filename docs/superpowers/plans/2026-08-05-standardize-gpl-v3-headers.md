@@ -1,16 +1,24 @@
 # Standardize GPL v3 Headers Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Use concise SPDX notices and make all FlixMonkey project metadata declare GPL-3.0-only.
+**Goal:** Use concise SPDX notices and make all FlixMonkey project metadata
+declare GPL-3.0-only.
 
-**Architecture:** `LICENSE_HEADER.template` remains the canonical notice consumed by ESLint. The package license field remains the canonical source for build-time userscript metadata. Repository documents repeat the same SPDX identifier, and static test fixtures contain no per-file notice.
+**Architecture:** `LICENSE_HEADER.template` remains the canonical notice
+consumed by ESLint. The package license field remains the canonical source for
+build-time userscript metadata. Repository documents repeat the same SPDX
+identifier, and static test fixtures contain no per-file notice.
 
 **Tech Stack:** JavaScript, HTML, JSON, Markdown, ESLint, Prettier.
 
 ## Global Constraints
 
-- Use the SPDX identifier `GPL-3.0-only`, never `GPL-3.0-or-later`, for FlixMonkey-owned files and metadata.
+- Use the SPDX identifier `GPL-3.0-only`, never `GPL-3.0-or-later`, for
+  FlixMonkey-owned files and metadata.
 - Preserve the root `LICENSE` file, which already contains GPL version 3.
 - Keep copyright years in JavaScript source and test headers.
 - Do not alter third-party dependency license entries in `package-lock.json`.
@@ -34,8 +42,10 @@
 
 **Interfaces:**
 
-- Consumes: ESLint's `headers/header-format` rule, which reads `LICENSE_HEADER.template` with the `year` placeholder.
-- Produces: a consistent JavaScript header and `package.json` license string used by userscript build metadata.
+- Consumes: ESLint's `headers/header-format` rule, which reads
+  `LICENSE_HEADER.template` with the `year` placeholder.
+- Produces: a consistent JavaScript header and `package.json` license string
+  used by userscript build metadata.
 
 - [x] **Step 1: Replace the canonical header template**
 
@@ -64,10 +74,10 @@ files, leaving fixture markup unchanged.
 
 - [x] **Step 3: Change project metadata and public copy**
 
-Set the root package license in both package manifests to `GPL-3.0-only`.
-Update the README badge image, its badge label, and the License-section link
-text to `GPL-3.0-only`. Replace the contributing and store-description license
-sentences with explicit `GPL-3.0-only` wording.
+Set the root package license in both package manifests to `GPL-3.0-only`. Update
+the README badge image, its badge label, and the License-section link text to
+`GPL-3.0-only`. Replace the contributing and store-description license sentences
+with explicit `GPL-3.0-only` wording.
 
 - [x] **Step 4: Format changed text files**
 
@@ -90,12 +100,15 @@ git commit -m "chore: standardize GPL v3 license notices"
 
 **Files:**
 
-- Verify: `LICENSE_HEADER.template`, `src/**/*.js`, `tests/**/*.js`, `tests/fixtures/*.html`, `package.json`, `package-lock.json`, `README.md`, `CONTRIBUTING.md`, `docs/store-description.txt`
+- Verify: `LICENSE_HEADER.template`, `src/**/*.js`, `tests/**/*.js`,
+  `tests/fixtures/*.html`, `package.json`, `package-lock.json`, `README.md`,
+  `CONTRIBUTING.md`, `docs/store-description.txt`
 
 **Interfaces:**
 
 - Consumes: the migrated files from Task 1.
-- Produces: verified lint and formatting compliance with no old FlixMonkey GPL designation.
+- Produces: verified lint and formatting compliance with no old FlixMonkey GPL
+  designation.
 
 - [x] **Step 1: Run format and lint checks**
 

@@ -15,7 +15,8 @@ Define the visual design and DOM structure for the Settings UI.
 ### 1.2 Goals
 
 - Implement the defined DOM structure and CSS styling
-- Preserve all existing functionality: autosave, validation, action handlers, status display
+- Preserve all existing functionality: autosave, validation, action handlers,
+  status display
 - Keep CONFIG_FIELDS as the single source of truth for field definitions
 - Consolidate all UI metadata (groups, row labels, icons) in `config-fields.js`
 - Maintain decoupling between configuration and rendering
@@ -41,9 +42,11 @@ settings-ui.js (unchanged)
 ### 2.2 Data Flow
 
 1. `SettingsUI.render()` calls `SettingsView.render()` with current settings
-2. `SettingsView` reads `CONFIG_FIELDS`, `GROUPS`, `ROW_LABELS` from `config-fields.js`
+2. `SettingsView` reads `CONFIG_FIELDS`, `GROUPS`, `ROW_LABELS` from
+   `config-fields.js`
 3. `SettingsView` generates DOM matching the defined structure
-4. `SettingsView` injects CSS from `styles.js` (scoped under `.fm-settings-container`)
+4. `SettingsView` injects CSS from `styles.js` (scoped under
+   `.fm-settings-container`)
 5. User interactions trigger callbacks defined in `SettingsUI` constructor
 
 ---
@@ -158,7 +161,8 @@ import { CONFIG_FIELDS, GROUPS, ROW_LABELS } from '../config-fields.js';
 
 #### 3.2.2 Constructor Changes
 
-No changes to constructor signature. Accept `fields` parameter (defaults to `CONFIG_FIELDS`).
+No changes to constructor signature. Accept `fields` parameter (defaults to
+`CONFIG_FIELDS`).
 
 #### 3.2.3 DOM Structure Changes
 
@@ -301,7 +305,8 @@ showStatus(message, type) {
 
 #### 3.3.1 Replace SETTINGS_STYLES
 
-Replace entire `SETTINGS_STYLES` string with the following, scoped under `.fm-settings-container`:
+Replace entire `SETTINGS_STYLES` string with the following, scoped under
+`.fm-settings-container`:
 
 ```css
 /* =============================================
@@ -337,7 +342,9 @@ Replace entire `SETTINGS_STYLES` string with the following, scoped under `.fm-se
     --font-size-sm: 0.8125rem;
     --font-size-base: 0.875rem;
     --font-size-lg: 1.25rem;
-    --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+    --font-family:
+        -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu,
+        sans-serif;
 
     /* Spacing */
     --space-xs: 0.25rem;
@@ -443,7 +450,9 @@ Replace entire `SETTINGS_STYLES` string with the following, scoped under `.fm-se
    ============================================= */
 .fm-settings-container .field {
     display: grid;
-    grid-template-columns: minmax(var(--label-min-width), var(--label-max-width)) minmax(0, 1fr);
+    grid-template-columns:
+        minmax(var(--label-min-width), var(--label-max-width))
+        minmax(0, 1fr);
     gap: var(--space-md);
     align-items: center;
     margin-block-end: var(--space-sm);
@@ -455,11 +464,15 @@ Replace entire `SETTINGS_STYLES` string with the following, scoped under `.fm-se
 
 /* Field modifiers */
 .fm-settings-container .field--checkbox {
-    grid-template-columns: minmax(var(--label-min-width), var(--label-max-width)) auto;
+    grid-template-columns:
+        minmax(var(--label-min-width), var(--label-max-width))
+        auto;
 }
 
 .fm-settings-container .field--actions {
-    grid-template-columns: minmax(var(--label-min-width), var(--label-max-width)) auto;
+    grid-template-columns:
+        minmax(var(--label-min-width), var(--label-max-width))
+        auto;
 }
 
 .fm-settings-container .field--actions .field-label {
@@ -669,7 +682,9 @@ Replace entire `SETTINGS_STYLES` string with the following, scoped under `.fm-se
     }
 
     /* Text input rows: align label with input text baseline */
-    .fm-settings-container .field:not(.field--checkbox):not(.field--actions) .field-label {
+    .fm-settings-container
+        .field:not(.field--checkbox):not(.field--actions)
+        .field-label {
         margin-top: 0;
     }
 
@@ -754,7 +769,8 @@ Replace entire `SETTINGS_STYLES` string with the following, scoped under `.fm-se
 | ----------- | ---------------------------------------------- | ------------------------------ |
 | `fm-status` | Keep `fm-status` as ID, but add `status` class | Add class alongside ID for CSS |
 
-Note: Keep all `fm-*` IDs for JavaScript selector compatibility, but add appropriate classes for CSS styling.
+Note: Keep all `fm-*` IDs for JavaScript selector compatibility, but add
+appropriate classes for CSS styling.
 
 ---
 
@@ -780,7 +796,8 @@ Note: Keep all `fm-*` IDs for JavaScript selector compatibility, but add appropr
 
 ### 4.4 Status Display
 
-- **Current:** `showStatus(message, type)` with `fm-status--error`, `fm-status--success`
+- **Current:** `showStatus(message, type)` with `fm-status--error`,
+  `fm-status--success`
 - **New Design:** `status`, `status--error`, `status--success` classes
 - **Implementation:** Update class names in `showStatus()` method
 
@@ -788,7 +805,8 @@ Note: Keep all `fm-*` IDs for JavaScript selector compatibility, but add appropr
 
 ## 5. DOM ID Conventions
 
-All input elements must have IDs matching the pattern `fm-{field.key}` for JavaScript selectors:
+All input elements must have IDs matching the pattern `fm-{field.key}` for
+JavaScript selectors:
 
 ```
 fm-enableNetflix
@@ -820,7 +838,8 @@ Status element: `fm-status` (ID preserved for compatibility)
 
 ### 6.1 Unit Tests
 
-- Update selectors in `tests/unit/ui/settings-view.test.js` to match new class names
+- Update selectors in `tests/unit/ui/settings-view.test.js` to match new class
+  names
 - Verify `readValues()` skips disabled fields
 - Verify `validate()` skips disabled fields
 - Verify new `suffix` property renders correctly
@@ -997,7 +1016,8 @@ win.CONFIG_FIELDS = [
         default: '6.0',
         title: 'IMDb rating threshold (0-10)',
         validate: val => {
-            if (typeof val === 'string' && val.trim() === '') return 'Fade threshold must be a number between 0 and 10';
+            if (typeof val === 'string' && val.trim() === '')
+                return 'Fade threshold must be a number between 0 and 10';
             const n = Number(val);
             return !Number.isNaN(n) && n >= 0.0 && n <= 10.0
                 ? null

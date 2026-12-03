@@ -1,12 +1,17 @@
 # Project Setup, Build, and CI Improvement Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Refactor build configuration, optimize CI pipeline, enhance test scoping, and unify linting/formatting.
+**Goal:** Refactor build configuration, optimize CI pipeline, enhance test
+scoping, and unify linting/formatting.
 
 **Architecture:**
 
-- Modularize rollup configuration into target-specific definitions using a factory pattern.
+- Modularize rollup configuration into target-specific definitions using a
+  factory pattern.
 - Decouple lint/audit and build/test jobs in GitHub Actions.
 - Explicitly split test runs (unit, integration, ui) into parallel jobs in CI.
 
@@ -16,7 +21,8 @@
 
 ### Task 1: Refactor Rollup Configuration
 
-- Create: `rollup.config.mjs` (renaming for modern module support, modularizing targets)
+- Create: `rollup.config.mjs` (renaming for modern module support, modularizing
+  targets)
 - Modify: `package.json` (update build scripts if needed)
 
 - [x] **Step 1: Create modular rollup base**

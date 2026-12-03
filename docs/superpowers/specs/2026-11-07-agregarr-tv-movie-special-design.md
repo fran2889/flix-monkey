@@ -1,7 +1,7 @@
 # Agregarr TV Movies and TV Specials Design
 
-> Date: 2026-11-07
-> Issue: [#273](https://github.com/fran2889/flix-monkey/issues/273)
+> Date: 2026-11-07 Issue:
+> [#273](https://github.com/fran2889/flix-monkey/issues/273)
 
 ## Context
 
@@ -13,8 +13,8 @@ through the IMDb Suggestions endpoint, then fetches the rating from Agregarr.
 and TV specials are discarded before the rating lookup. The title is then cached
 as not found, and no rating appears.
 
-Live examples include _A Charlie Brown Christmas_ (`tt0059026`, `tvMovie`),
-_The Office Retrospective_ (`tt3150140`, `tvMovie`), _Bo Burnham: Inside_
+Live examples include _A Charlie Brown Christmas_ (`tt0059026`, `tvMovie`), _The
+Office Retrospective_ (`tt3150140`, `tvMovie`), _Bo Burnham: Inside_
 (`tt14544192`, `tvSpecial`), and _Friends: The Reunion_ (`tt11337862`,
 `tvSpecial`).
 
@@ -22,14 +22,14 @@ _The Office Retrospective_ (`tt3150140`, `tvMovie`), _Bo Burnham: Inside_
 
 - Resolve `tvMovie` and `tvSpecial` IMDb Suggestions results to their IMDb IDs.
 - Map both to the existing `TitleType.MOVIE` value.
-- Keep the current search behavior otherwise: return the first supported
-  result and leave all other `qid` values excluded.
+- Keep the current search behavior otherwise: return the first supported result
+  and leave all other `qid` values excluded.
 
 ## Non-goals
 
 - `tvShort` and `short`. They stay excluded in this fix because the original
-  design deliberately excluded short-form content and the false-positive risk
-  is higher.
+  design deliberately excluded short-form content and the false-positive risk is
+  higher.
 - `video`, `videoGame`, `musicVideo`, and `podcastSeries`.
 - Changing the search URL, response parsing, rating lookup, or caching.
 - Deduplicating `AGREGARR_TITLE_TYPES` against the mapper.

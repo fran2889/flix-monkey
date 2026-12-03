@@ -1,23 +1,34 @@
 # Agregarr API Client Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add Agregarr as the new default ratings provider, replacing the unreliable IMDb API Dev client.
+**Goal:** Add Agregarr as the new default ratings provider, replacing the
+unreliable IMDb API Dev client.
 
-**Architecture:** Two-step flow: IMDb Suggestions API resolves Netflix display title to IMDb ID, then Agregarr public API fetches the IMDb rating. Both APIs are keyless. The new `AgregarrApiClient` extends `BaseApiClient` using the same search→getDetails template as all other clients.
+**Architecture:** Two-step flow: IMDb Suggestions API resolves Netflix display
+title to IMDb ID, then Agregarr public API fetches the IMDb rating. Both APIs
+are keyless. The new `AgregarrApiClient` extends `BaseApiClient` using the same
+search→getDetails template as all other clients.
 
-**Tech Stack:** Vanilla JS (ES modules), Vitest for tests. Browser extension + userscript targets.
+**Tech Stack:** Vanilla JS (ES modules), Vitest for tests. Browser extension +
+userscript targets.
 
 **Spec:** `docs/superpowers/specs/2026-06-23-agregarr-api-client-design.md`
 
 ## Global Constraints
 
 - IMDb API Dev (`ImdbApiDevClient`) stays as a non-default selectable option
-- Agregarr returns IMDb ratings only (no RT, no Metacritic) — `rtRating` and `mcRating` are `null`
+- Agregarr returns IMDb ratings only (no RT, no Metacritic) — `rtRating` and
+  `mcRating` are `null`
 - No API keys required for either endpoint
-- IMDb Suggestions titles-only URL pattern: `https://v3.sg.media-imdb.com/suggestion/titles/{firstChar}/{encodedQuery}.json`
+- IMDb Suggestions titles-only URL pattern:
+  `https://v3.sg.media-imdb.com/suggestion/titles/{firstChar}/{encodedQuery}.json`
 - Agregarr ratings URL: `https://api.agregarr.org/api/ratings?id={imdbId}`
-- All source files require the GPLv3 copyright header (copy from any existing source file)
+- All source files require the GPLv3 copyright header (copy from any existing
+  source file)
 
 ---
 
@@ -30,7 +41,9 @@
 
 **Interfaces:**
 
-- Produces: `ApiSource.AGREGARR` (`'agregarr'`), `RATE_LIMITS[ApiSource.AGREGARR]` (`250`), `TITLE_TYPE_MAP` entry for `tvMiniSeries`
+- Produces: `ApiSource.AGREGARR` (`'agregarr'`),
+  `RATE_LIMITS[ApiSource.AGREGARR]` (`250`), `TITLE_TYPE_MAP` entry for
+  `tvMiniSeries`
 
 - [x] **Step 1: Add AGREGARR to ApiSource and RATE_LIMITS**
 
@@ -69,8 +82,8 @@ const TITLE_TYPE_MAP = {
 
 - [x] **Step 3: Run existing tests to confirm no regressions**
 
-Run: `npx vitest run tests/unit/core/api-clients.test.js`
-Expected: All existing tests PASS.
+Run: `npx vitest run tests/unit/core/api-clients.test.js` Expected: All existing
+tests PASS.
 
 - [x] **Step 4: Commit**
 
@@ -86,11 +99,13 @@ git commit -m "feat: add Agregarr to ApiSource and RATE_LIMITS, add tvMiniSeries
 **Files:**
 
 - Modify: `src/core/api-clients.js`
-- Create: `tests/unit/core/agregarr-api-client.test.js` (or add to existing test file)
+- Create: `tests/unit/core/agregarr-api-client.test.js` (or add to existing test
+  file)
 
 **Interfaces:**
 
-- Consumes: `BaseApiClient`, `RequestQueue`, `ApiSource.AGREGARR`, `RATE_LIMITS[ApiSource.AGREGARR]`, `Title`, `mapTitleType`
+- Consumes: `BaseApiClient`, `RequestQueue`, `ApiSource.AGREGARR`,
+  `RATE_LIMITS[ApiSource.AGREGARR]`, `Title`, `mapTitleType`
 - Produces: `AgregarrApiClient` class (exported)
 
 - [x] **Step 1: Write failing tests for AgregarrApiClient.search**
@@ -98,7 +113,12 @@ git commit -m "feat: add Agregarr to ApiSource and RATE_LIMITS, add tvMiniSeries
 Add to `tests/unit/core/api-clients.test.js`:
 
 ```js
-import { XmdbApiClient, OmdbApiClient, ImdbApiDevClient, AgregarrApiClient } from '../../../src/core/api-clients.js';
+import {
+    XmdbApiClient,
+    OmdbApiClient,
+    ImdbApiDevClient,
+    AgregarrApiClient,
+} from '../../../src/core/api-clients.js';
 
 // ... existing tests ...
 
@@ -108,7 +128,12 @@ describe('AgregarrApiClient', () => {
             httpFetch: vi.fn().mockResolvedValue({
                 d: [
                     { id: 'tt1375666', l: 'Inception', qid: 'movie', y: 2010 },
-                    { id: 'tt1790736', l: 'Inception: The Cobol Job', qid: 'video', y: 2010 },
+                    {
+                        id: 'tt1790736',
+                        l: 'Inception: The Cobol Job',
+                        qid: 'video',
+                        y: 2010,
+                    },
                 ],
             }),
         });
@@ -129,7 +154,12 @@ describe('AgregarrApiClient', () => {
                 d: [
                     { id: 'tt0001', l: 'Some Video', qid: 'video', y: 2020 },
                     { id: 'tt0002', l: 'Some Short', qid: 'short', y: 2020 },
-                    { id: 'tt0003', l: 'The Real Movie', qid: 'movie', y: 2020 },
+                    {
+                        id: 'tt0003',
+                        l: 'The Real Movie',
+                        qid: 'movie',
+                        y: 2020,
+                    },
                 ],
             }),
         });
@@ -146,7 +176,14 @@ describe('AgregarrApiClient', () => {
     it('should accept tvMiniSeries results', async () => {
         const mockAdapter = createMockAdapter({
             httpFetch: vi.fn().mockResolvedValue({
-                d: [{ id: 'tt9999', l: 'Mini Show', qid: 'tvMiniSeries', y: 2023 }],
+                d: [
+                    {
+                        id: 'tt9999',
+                        l: 'Mini Show',
+                        qid: 'tvMiniSeries',
+                        y: 2023,
+                    },
+                ],
             }),
         });
         const client = new AgregarrApiClient(
@@ -196,7 +233,9 @@ describe('AgregarrApiClient', () => {
         );
         await client.search('The Matrix');
         const calledUrl = httpFetch.mock.calls[0][0];
-        expect(calledUrl).toContain('v3.sg.media-imdb.com/suggestion/titles/t/');
+        expect(calledUrl).toContain(
+            'v3.sg.media-imdb.com/suggestion/titles/t/'
+        );
         expect(calledUrl).toContain('.json');
     });
 });
@@ -204,8 +243,8 @@ describe('AgregarrApiClient', () => {
 
 - [x] **Step 2: Run tests to verify they fail**
 
-Run: `npx vitest run tests/unit/core/api-clients.test.js`
-Expected: FAIL — `AgregarrApiClient` is not exported.
+Run: `npx vitest run tests/unit/core/api-clients.test.js` Expected: FAIL —
+`AgregarrApiClient` is not exported.
 
 - [x] **Step 3: Implement AgregarrApiClient.search**
 
@@ -229,19 +268,25 @@ export class AgregarrApiClient extends BaseApiClient {
     async search(displayTitle) {
         const encoded = encodeURIComponent(displayTitle.toLowerCase());
         const firstChar = encoded.charAt(0);
-        this.logger?.debug(`Searching IMDb suggestions for title: "${displayTitle}"`);
+        this.logger?.debug(
+            `Searching IMDb suggestions for title: "${displayTitle}"`
+        );
         const data = await this.queuedFetch(
             `https://v3.sg.media-imdb.com/suggestion/titles/${firstChar}/${encoded}.json`,
             0
         );
         const results = data?.d;
         if (!results?.length) {
-            this.logger?.debug(`No search results found in IMDb suggestions for: "${displayTitle}"`);
+            this.logger?.debug(
+                `No search results found in IMDb suggestions for: "${displayTitle}"`
+            );
             return null;
         }
         const match = results.find(r => AGREGARR_TITLE_TYPES.has(r.qid));
         if (!match) {
-            this.logger?.debug(`No title results found in IMDb suggestions for: "${displayTitle}"`);
+            this.logger?.debug(
+                `No title results found in IMDb suggestions for: "${displayTitle}"`
+            );
             return null;
         }
         return match;
@@ -249,8 +294,13 @@ export class AgregarrApiClient extends BaseApiClient {
 
     async getDetails(match, displayTitle) {
         const { id, l: title, qid, y: year } = match;
-        this.logger?.debug(`Fetching Agregarr rating for ID: ${id} ("${displayTitle}")`);
-        const ratings = await this.queuedFetch(`https://api.agregarr.org/api/ratings?id=${encodeURIComponent(id)}`, 1);
+        this.logger?.debug(
+            `Fetching Agregarr rating for ID: ${id} ("${displayTitle}")`
+        );
+        const ratings = await this.queuedFetch(
+            `https://api.agregarr.org/api/ratings?id=${encodeURIComponent(id)}`,
+            1
+        );
         const entry = ratings?.[0];
         return new Title({
             apiTitle: title ?? null,
@@ -267,17 +317,22 @@ export class AgregarrApiClient extends BaseApiClient {
 
 - [x] **Step 4: Run tests to verify search tests pass**
 
-Run: `npx vitest run tests/unit/core/api-clients.test.js`
-Expected: All AgregarrApiClient search tests PASS. Existing tests still PASS.
+Run: `npx vitest run tests/unit/core/api-clients.test.js` Expected: All
+AgregarrApiClient search tests PASS. Existing tests still PASS.
 
 - [x] **Step 5: Write failing tests for AgregarrApiClient.getDetails**
 
-Add to the `AgregarrApiClient` describe block in `tests/unit/core/api-clients.test.js`:
+Add to the `AgregarrApiClient` describe block in
+`tests/unit/core/api-clients.test.js`:
 
 ```js
 it('should fetch rating from Agregarr and return Title', async () => {
     const mockAdapter = createMockAdapter({
-        httpFetch: vi.fn().mockResolvedValue([{ imdbId: 'tt1375666', rating: 8.8, votes: 2500000 }]),
+        httpFetch: vi
+            .fn()
+            .mockResolvedValue([
+                { imdbId: 'tt1375666', rating: 8.8, votes: 2500000 },
+            ]),
     });
     const client = new AgregarrApiClient(
         { isDisabled: vi.fn().mockResolvedValue(false) },
@@ -285,7 +340,10 @@ it('should fetch rating from Agregarr and return Title', async () => {
         undefined,
         createMockLogger()
     );
-    const result = await client.getDetails({ id: 'tt1375666', l: 'Inception', qid: 'movie', y: 2010 }, 'Inception');
+    const result = await client.getDetails(
+        { id: 'tt1375666', l: 'Inception', qid: 'movie', y: 2010 },
+        'Inception'
+    );
     expect(result.apiTitle).toBe('Inception');
     expect(result.imdbId).toBe('tt1375666');
     expect(result.year).toBe(2010);
@@ -297,7 +355,11 @@ it('should fetch rating from Agregarr and return Title', async () => {
 
 it('should handle null rating from Agregarr', async () => {
     const mockAdapter = createMockAdapter({
-        httpFetch: vi.fn().mockResolvedValue([{ imdbId: 'tt999999', rating: null, votes: null }]),
+        httpFetch: vi
+            .fn()
+            .mockResolvedValue([
+                { imdbId: 'tt999999', rating: null, votes: null },
+            ]),
     });
     const client = new AgregarrApiClient(
         { isDisabled: vi.fn().mockResolvedValue(false) },
@@ -314,7 +376,11 @@ it('should handle null rating from Agregarr', async () => {
 
 it('should map tvSeries type to series', async () => {
     const mockAdapter = createMockAdapter({
-        httpFetch: vi.fn().mockResolvedValue([{ imdbId: 'tt0903747', rating: 9.5, votes: 2000000 }]),
+        httpFetch: vi
+            .fn()
+            .mockResolvedValue([
+                { imdbId: 'tt0903747', rating: 9.5, votes: 2000000 },
+            ]),
     });
     const client = new AgregarrApiClient(
         { isDisabled: vi.fn().mockResolvedValue(false) },
@@ -331,7 +397,11 @@ it('should map tvSeries type to series', async () => {
 
 it('should map tvMiniSeries type to series', async () => {
     const mockAdapter = createMockAdapter({
-        httpFetch: vi.fn().mockResolvedValue([{ imdbId: 'tt5180504', rating: 8.6, votes: 500000 }]),
+        httpFetch: vi
+            .fn()
+            .mockResolvedValue([
+                { imdbId: 'tt5180504', rating: 8.6, votes: 500000 },
+            ]),
     });
     const client = new AgregarrApiClient(
         { isDisabled: vi.fn().mockResolvedValue(false) },
@@ -353,7 +423,9 @@ it('should handle full fetch flow (search + details)', async () => {
             .mockResolvedValueOnce({
                 d: [{ id: 'tt1375666', l: 'Inception', qid: 'movie', y: 2010 }],
             })
-            .mockResolvedValueOnce([{ imdbId: 'tt1375666', rating: 8.8, votes: 2500000 }]),
+            .mockResolvedValueOnce([
+                { imdbId: 'tt1375666', rating: 8.8, votes: 2500000 },
+            ]),
     });
     const client = new AgregarrApiClient(
         { isDisabled: vi.fn().mockResolvedValue(false) },
@@ -372,8 +444,8 @@ it('should handle full fetch flow (search + details)', async () => {
 
 - [x] **Step 6: Run all tests to verify they pass**
 
-Run: `npx vitest run tests/unit/core/api-clients.test.js`
-Expected: All tests PASS.
+Run: `npx vitest run tests/unit/core/api-clients.test.js` Expected: All tests
+PASS.
 
 - [x] **Step 7: Commit**
 
@@ -395,21 +467,29 @@ git commit -m "feat: add AgregarrApiClient with IMDb suggestions search and Agre
 **Interfaces:**
 
 - Consumes: `AgregarrApiClient`, `ApiSource.AGREGARR`
-- Produces: Agregarr as selectable (and default) provider in config and app wiring
+- Produces: Agregarr as selectable (and default) provider in config and app
+  wiring
 
 - [x] **Step 1: Import and register AgregarrApiClient in app.js**
 
 In `src/core/app.js`, update the import:
 
 ```js
-import { XmdbApiClient, OmdbApiClient, ImdbApiDevClient, AgregarrApiClient } from './api-clients.js';
+import {
+    XmdbApiClient,
+    OmdbApiClient,
+    ImdbApiDevClient,
+    AgregarrApiClient,
+} from './api-clients.js';
 ```
 
 Update `createApiClient()`:
 
 ```js
 function createApiClient(config, disabledManager, adapter, logger) {
-    const provider = (config.get('apiClient') ?? 'agregarr').trim().toLowerCase();
+    const provider = (config.get('apiClient') ?? 'agregarr')
+        .trim()
+        .toLowerCase();
     const clientMap = {
         [ApiSource.AGREGARR]: AgregarrApiClient,
         [ApiSource.XMDB]: XmdbApiClient,
@@ -443,7 +523,9 @@ In `src/core/config-fields.js`, update the `apiClient` field:
 
 - [x] **Step 3: Update config-fields tests**
 
-In `tests/unit/core/config-fields.test.js`, the API key validation test uses `'imdbapi'` as the "not selected" provider. Update to use `'agregarr'` since that's the new default:
+In `tests/unit/core/config-fields.test.js`, the API key validation test uses
+`'imdbapi'` as the "not selected" provider. Update to use `'agregarr'` since
+that's the new default:
 
 ```js
 describe.each([
@@ -460,8 +542,8 @@ describe.each([
 
 - [x] **Step 4: Run tests**
 
-Run: `npx vitest run tests/unit/core/config-fields.test.js`
-Expected: All tests PASS.
+Run: `npx vitest run tests/unit/core/config-fields.test.js` Expected: All tests
+PASS.
 
 - [x] **Step 5: Commit**
 
@@ -483,7 +565,8 @@ git commit -m "feat: wire up AgregarrApiClient as default ratings provider"
 
 **Interfaces:**
 
-- Produces: Network access to `v3.sg.media-imdb.com` and `api.agregarr.org` across all targets
+- Produces: Network access to `v3.sg.media-imdb.com` and `api.agregarr.org`
+  across all targets
 
 - [x] **Step 1: Update domains.js**
 
@@ -516,7 +599,8 @@ In `src/targets/chrome/manifest.json`, update `host_permissions`:
 
 - [x] **Step 3: Update Firefox manifest**
 
-In `src/targets/firefox/manifest.json`, update `host_permissions` (same entries as Chrome):
+In `src/targets/firefox/manifest.json`, update `host_permissions` (same entries
+as Chrome):
 
 ```json
     "host_permissions": [
@@ -531,7 +615,8 @@ In `src/targets/firefox/manifest.json`, update `host_permissions` (same entries 
 
 - [x] **Step 4: Update userscript metadata**
 
-In `src/targets/userscript/metadata.js`, add `@connect` directives after the existing ones:
+In `src/targets/userscript/metadata.js`, add `@connect` directives after the
+existing ones:
 
 ```js
 // @connect      www.omdbapi.com
@@ -543,8 +628,7 @@ In `src/targets/userscript/metadata.js`, add `@connect` directives after the exi
 
 - [x] **Step 5: Build all targets to verify**
 
-Run: `npm run build`
-Expected: Build succeeds with no errors.
+Run: `npm run build` Expected: Build succeeds with no errors.
 
 - [x] **Step 6: Commit**
 
@@ -570,7 +654,12 @@ git commit -m "feat: add Agregarr and IMDb suggestions domains to allowlists and
 In `tests/integration/api-clients.test.js`, add the import:
 
 ```js
-import { XmdbApiClient, OmdbApiClient, ImdbApiDevClient, AgregarrApiClient } from '../../src/core/api-clients';
+import {
+    XmdbApiClient,
+    OmdbApiClient,
+    ImdbApiDevClient,
+    AgregarrApiClient,
+} from '../../src/core/api-clients';
 ```
 
 Add Agregarr test cases alongside existing providers in each describe block:
@@ -580,7 +669,11 @@ describe('movie with all ratings', () => {
     // ... existing XMDB, OMDB, IMDBAPI tests ...
 
     it('Agregarr', async () => {
-        const client = new AgregarrApiClient(disabledManager, adapter, configManager);
+        const client = new AgregarrApiClient(
+            disabledManager,
+            adapter,
+            configManager
+        );
         const result = await client.fetch(TITLE);
         expectCommonTitleFields(result, ApiSource.AGREGARR, common);
         expect(result.rtRating).toBeNull();
@@ -592,7 +685,11 @@ describe('TV show', () => {
     // ... existing tests ...
 
     it('Agregarr', async () => {
-        const client = new AgregarrApiClient(disabledManager, adapter, configManager);
+        const client = new AgregarrApiClient(
+            disabledManager,
+            adapter,
+            configManager
+        );
         const result = await client.fetch(TITLE);
         expectCommonTitleFields(result, ApiSource.AGREGARR, common);
     });
@@ -602,7 +699,11 @@ describe('invalid title search', () => {
     // ... existing tests ...
 
     it('Agregarr', async () => {
-        const client = new AgregarrApiClient(disabledManager, adapter, configManager);
+        const client = new AgregarrApiClient(
+            disabledManager,
+            adapter,
+            configManager
+        );
         expect(await client.search(TITLE)).toBeNull();
     });
 });
@@ -611,7 +712,11 @@ describe('non-ASCII title', () => {
     // ... existing tests ...
 
     it('Agregarr', async () => {
-        const client = new AgregarrApiClient(disabledManager, adapter, configManager);
+        const client = new AgregarrApiClient(
+            disabledManager,
+            adapter,
+            configManager
+        );
         const result = await client.fetch(TITLE);
         expectCommonTitleFields(result, ApiSource.AGREGARR, common);
     });
@@ -621,7 +726,11 @@ describe('foreign original title', () => {
     // ... existing tests ...
 
     it('Agregarr', async () => {
-        const client = new AgregarrApiClient(disabledManager, adapter, configManager);
+        const client = new AgregarrApiClient(
+            disabledManager,
+            adapter,
+            configManager
+        );
         const result = await client.fetch(TITLE);
         expectCommonTitleFields(result, ApiSource.AGREGARR, common);
     });
@@ -630,8 +739,8 @@ describe('foreign original title', () => {
 
 - [x] **Step 2: Run integration tests**
 
-Run: `npx vitest run tests/integration/api-clients.test.js`
-Expected: All Agregarr tests PASS (these hit real APIs).
+Run: `npx vitest run tests/integration/api-clients.test.js` Expected: All
+Agregarr tests PASS (these hit real APIs).
 
 - [x] **Step 3: Commit**
 

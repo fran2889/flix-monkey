@@ -14,10 +14,10 @@ environment-scoped secrets.
 - `publish-chrome` and `publish-firefox` declare `environment: store-publish`.
 - `update-firefox-description` declares the same environment, because `AMO_*`
   moves too.
-- `CHROME_*` and `AMO_*` credentials live in the `store-publish` environment, not
-  as repository secrets.
-- A run dispatched from `main` or a `v*` tag can read the credentials; a run from
-  another ref fails at the environment gate before any publish step.
+- `CHROME_*` and `AMO_*` credentials live in the `store-publish` environment,
+  not as repository secrets.
+- A run dispatched from `main` or a `v*` tag can read the credentials; a run
+  from another ref fails at the environment gate before any publish step.
 - The environment keeps no required reviewers, and `Prevent self-review` stays
   disabled.
 - `docs/STORE_PUBLISHING.md` names the environment and says the credentials live

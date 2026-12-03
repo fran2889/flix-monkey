@@ -1,12 +1,19 @@
 # Per-Item Cache Storage Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Refactor CacheManager to store each title's rating in its own storage key (`fmc:<title_key>`) instead of a single massive JSON blob.
+**Goal:** Refactor CacheManager to store each title's rating in its own storage
+key (`fmc:<title_key>`) instead of a single massive JSON blob.
 
-**Architecture:** Update PlatformAdapter with `storageDelete` and `storageGetKeys` methods. Update CacheManager to use O(1) storage operations for read/write. Remove the global `fm_cache` dependency.
+**Architecture:** Update PlatformAdapter with `storageDelete` and
+`storageGetKeys` methods. Update CacheManager to use O(1) storage operations for
+read/write. Remove the global `fm_cache` dependency.
 
-**Tech Stack:** JavaScript (ESM), Vitest, WebExtensions API, Userscript (GM\_\*) APIs.
+**Tech Stack:** JavaScript (ESM), Vitest, WebExtensions API, Userscript (GM\_\*)
+APIs.
 
 ---
 
@@ -23,12 +30,16 @@ export class PlatformAdapter {
     // ... existing methods
     /** @abstract */
     async storageDelete(_key) {
-        throw new Error('PlatformAdapter: storageDelete() must be implemented by subclass');
+        throw new Error(
+            'PlatformAdapter: storageDelete() must be implemented by subclass'
+        );
     }
 
     /** @abstract */
     async storageGetKeys(_prefix) {
-        throw new Error('PlatformAdapter: storageGetKeys() must be implemented by subclass');
+        throw new Error(
+            'PlatformAdapter: storageGetKeys() must be implemented by subclass'
+        );
     }
 }
 ```
@@ -109,8 +120,8 @@ git commit -m "feat(extension): implement storageDelete and storageGetKeys"
 
 - Modify: `src/core/cache.js`
 
-- [x] **Step 1: Update CacheManager methods**
-      Replace `#storageKey` with `#prefix = 'fmc:'`. Refactor `read`, `write`, and `clear`.
+- [x] **Step 1: Update CacheManager methods** Replace `#storageKey` with
+      `#prefix = 'fmc:'`. Refactor `read`, `write`, and `clear`.
 
 ```javascript
 export class CacheManager {
@@ -136,7 +147,9 @@ export class CacheManager {
         if (!raw) return null;
         try {
             const entry = JSON.parse(raw);
-            return Date.now() > entry.expires ? null : Title.fromJSON(entry.data);
+            return Date.now() > entry.expires
+                ? null
+                : Title.fromJSON(entry.data);
         } catch {
             return null;
         }
@@ -159,7 +172,9 @@ export class CacheManager {
         for (const key of keys) {
             await this.#adapter.storageDelete(key);
         }
-        logger.info(`Cache cleared – removed ${count} entr${count === 1 ? 'y' : 'ies'}.`);
+        logger.info(
+            `Cache cleared – removed ${count} entr${count === 1 ? 'y' : 'ies'}.`
+        );
     }
 }
 ```
@@ -179,11 +194,11 @@ git commit -m "feat(core): refactor CacheManager to use per-item storage keys"
 
 - Modify: `tests/unit/core/cache.test.js`
 
-- [x] **Step 1: Update mocks and assertions**
-      Ensure `storageGet` is called with the prefixed key and `storageSet` is called with individual data. Add `storageDelete` and `storageGetKeys` to the mock adapter.
+- [x] **Step 1: Update mocks and assertions** Ensure `storageGet` is called with
+      the prefixed key and `storageSet` is called with individual data. Add
+      `storageDelete` and `storageGetKeys` to the mock adapter.
 
-- [x] **Step 2: Run tests**
-      Run: `npm test tests/unit/core/cache.test.js`
+- [x] **Step 2: Run tests** Run: `npm test tests/unit/core/cache.test.js`
       Expected: PASS
 
 - [x] **Step 3: Commit changes**

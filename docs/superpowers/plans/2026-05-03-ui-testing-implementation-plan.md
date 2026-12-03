@@ -1,12 +1,19 @@
 # UI Testing Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Implement high-fidelity UI integration tests for Netflix Browse, Search, Zoomed (Hover), and Info (Modal) surfaces using HTML snapshots.
+**Goal:** Implement high-fidelity UI integration tests for Netflix Browse,
+Search, Zoomed (Hover), and Info (Modal) surfaces using HTML snapshots.
 
-**Architecture:** Load real Netflix HTML snapshots into JSDOM, use `SurfaceManager` to discover injection points, and `OverlayRenderer` to verify correct badge injection and behavioral logic.
+**Architecture:** Load real Netflix HTML snapshots into JSDOM, use
+`SurfaceManager` to discover injection points, and `OverlayRenderer` to verify
+correct badge injection and behavioral logic.
 
-**Tech Stack:** Vitest, JSDOM, @testing-library/dom, Chrome DevTools MCP (for harvesting).
+**Tech Stack:** Vitest, JSDOM, @testing-library/dom, Chrome DevTools MCP (for
+harvesting).
 
 ---
 
@@ -21,23 +28,29 @@
 
 - [x] **Step 1: Capture Browse snapshot**
 
-Use Chrome MCP to navigate to `https://www.netflix.com/browse`, wait for titles to load, and save the `document.documentElement.outerHTML` to `tests/fixtures/netflix-browse.html`.
+Use Chrome MCP to navigate to `https://www.netflix.com/browse`, wait for titles
+to load, and save the `document.documentElement.outerHTML` to
+`tests/fixtures/netflix-browse.html`.
 
 - [x] **Step 2: Capture Search snapshot**
 
-Navigate to `https://www.netflix.com/search?q=action`, wait for results, and save to `tests/fixtures/netflix-search.html`.
+Navigate to `https://www.netflix.com/search?q=action`, wait for results, and
+save to `tests/fixtures/netflix-search.html`.
 
 - [x] **Step 3: Capture Hover snapshot**
 
-On the Browse page, hover over a title card until the zoom "bob" appears. Capture the DOM and save to `tests/fixtures/netflix-hover.html`.
+On the Browse page, hover over a title card until the zoom "bob" appears.
+Capture the DOM and save to `tests/fixtures/netflix-hover.html`.
 
 - [x] **Step 4: Capture Modal snapshot**
 
-On the Browse page, click "More Info" on a title to open the preview modal. Capture the DOM and save to `tests/fixtures/netflix-modal.html`.
+On the Browse page, click "More Info" on a title to open the preview modal.
+Capture the DOM and save to `tests/fixtures/netflix-modal.html`.
 
 - [x] **Step 5: Clean fixtures (Optional but recommended)**
 
-Manually or via script, remove personal data (usernames, profile pics) from the captured HTML files to ensure privacy.
+Manually or via script, remove personal data (usernames, profile pics) from the
+captured HTML files to ensure privacy.
 
 - [x] **Step 6: Commit fixtures**
 

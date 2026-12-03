@@ -1,18 +1,26 @@
 # Correctness Bugs Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Fix seven correctness bugs in the FlixMonkey core, each committed separately.
+**Goal:** Fix seven correctness bugs in the FlixMonkey core, each committed
+separately.
 
-**Architecture:** Every fix is a targeted, self-contained edit to one or two files; no new files are created. Tests are added to the existing `tests/unit/core/` test files that already cover each module.
+**Architecture:** Every fix is a targeted, self-contained edit to one or two
+files; no new files are created. Tests are added to the existing
+`tests/unit/core/` test files that already cover each module.
 
-**Tech Stack:** Vanilla JS (ESM), Vitest (jsdom environment), `tests/mocks/adapter.js` and `tests/mocks/logger.js` for shared mock factories.
+**Tech Stack:** Vanilla JS (ESM), Vitest (jsdom environment),
+`tests/mocks/adapter.js` and `tests/mocks/logger.js` for shared mock factories.
 
 ## Global Constraints
 
 - Test runner: `npm run test:unit` (runs `vitest run tests/unit`)
 - Single-file run: `npx vitest run tests/unit/core/<file>.test.js`
-- All test files use `import { describe, it, expect, vi } from 'vitest'` (no globals)
+- All test files use `import { describe, it, expect, vi } from 'vitest'` (no
+  globals)
 - Mock adapter: `createMockAdapter(overrides?)` from `tests/mocks/adapter.js`
 - Mock logger: `createMockLogger()` from `tests/mocks/logger.js`
 - Commit message format: `fix(<scope>): <description>` (conventional commits)
@@ -22,7 +30,8 @@
 
 ### Task 1: Re-read storage before claiming timeslot on no-wait path
 
-**Spec:** `docs/superpowers/specs/2026-06-26-correctness-bugs-design.md` — "Cross-tab rate-limit race in the request queue"
+**Spec:** `docs/superpowers/specs/2026-06-26-correctness-bugs-design.md` —
+"Cross-tab rate-limit race in the request queue"
 
 **Files:**
 
@@ -31,12 +40,16 @@
 
 **Interfaces:**
 
-- Consumes: `RequestQueue(minInterval, globalSyncKey, adapter)` constructor — unchanged
-- Produces: same public API; internal `#process` now calls `adapter.storageGet` twice per request on the no-wait path when a sync key is configured
+- Consumes: `RequestQueue(minInterval, globalSyncKey, adapter)` constructor —
+  unchanged
+- Produces: same public API; internal `#process` now calls `adapter.storageGet`
+  twice per request on the no-wait path when a sync key is configured
 
-- [x] **Step 1: Add two new failing tests to `tests/unit/core/request-queue.test.js`**
+- [x] **Step 1: Add two new failing tests to
+      `tests/unit/core/request-queue.test.js`**
 
-Add inside the existing `describe('RequestQueue', () => { ... })` block, after the last test:
+Add inside the existing `describe('RequestQueue', () => { ... })` block, after
+the last test:
 
 ```js
 it('should re-read global storage before claiming timeslot on no-wait path', async () => {
@@ -80,7 +93,8 @@ it('should re-loop when pre-claim read shows another tab fired recently', async 
 npx vitest run tests/unit/core/request-queue.test.js
 ```
 
-Expected: two new tests FAIL with `storageGet` call count mismatches; all other tests in the file PASS.
+Expected: two new tests FAIL with `storageGet` call count mismatches; all other
+tests in the file PASS.
 
 - [x] **Step 3: Implement the fix in `src/core/request-queue.js`**
 
@@ -97,7 +111,10 @@ if (this.#globalSyncKey && this.#adapter) {
 
 this.#lastLocalReqTime = Date.now();
 if (this.#globalSyncKey && this.#adapter) {
-    await this.#adapter.storageSet(this.#globalSyncKey, this.#lastLocalReqTime.toString());
+    await this.#adapter.storageSet(
+        this.#globalSyncKey,
+        this.#lastLocalReqTime.toString()
+    );
 }
 ```
 
@@ -113,7 +130,10 @@ while (this.#queue.length > 0) {
         lastGlobal = Number.isNaN(parsed) ? 0 : parsed;
     }
 
-    const wait = Math.max(0, this.#minInterval - (now - Math.max(this.#lastLocalReqTime, lastGlobal)));
+    const wait = Math.max(
+        0,
+        this.#minInterval - (now - Math.max(this.#lastLocalReqTime, lastGlobal))
+    );
     if (wait > 0) {
         await new Promise(r => setTimeout(r, wait));
         // Re-read storage after waiting, then restart loop
@@ -130,7 +150,10 @@ while (this.#queue.length > 0) {
 
     this.#lastLocalReqTime = Date.now();
     if (this.#globalSyncKey && this.#adapter) {
-        await this.#adapter.storageSet(this.#globalSyncKey, this.#lastLocalReqTime.toString());
+        await this.#adapter.storageSet(
+            this.#globalSyncKey,
+            this.#lastLocalReqTime.toString()
+        );
     }
 
     const { url, resolve, reject, fetchFn, responseType } = this.#queue.shift();
@@ -145,7 +168,8 @@ while (this.#queue.length > 0) {
 
 - [x] **Step 4: Update the existing test whose expected call count changed**
 
-In `tests/unit/core/request-queue.test.js`, find and update the test "should read global storage only once per request when no wait is needed":
+In `tests/unit/core/request-queue.test.js`, find and update the test "should
+read global storage only once per request when no wait is needed":
 
 ```js
 // BEFORE
@@ -191,14 +215,16 @@ git commit -m "fix(request-queue): re-read storage before claiming timeslot on n
 
 ### Task 2: Extract slugify helper and align dedup key with cache key
 
-**Spec:** `docs/superpowers/specs/2026-06-26-correctness-bugs-design.md` — "In-flight dedup key ≠ cache key"
+**Spec:** `docs/superpowers/specs/2026-06-26-correctness-bugs-design.md` —
+"In-flight dedup key ≠ cache key"
 
 **Files:**
 
 - Modify: `src/core/utils.js` (add `slugify` export)
 - Modify: `src/core/cache.js` (import and use `slugify`)
 - Modify: `src/core/app.js` (import and use `slugify` for `dedupKey`)
-- Test: `tests/unit/core/utils.test.js`, `tests/unit/core/cache.test.js`, `tests/unit/core/app.test.js`
+- Test: `tests/unit/core/utils.test.js`, `tests/unit/core/cache.test.js`,
+  `tests/unit/core/app.test.js`
 
 **Interfaces:**
 
@@ -219,7 +245,8 @@ import { debounce, runIdle } from '../../../src/core/utils.js';
 import { debounce, runIdle, slugify } from '../../../src/core/utils.js';
 ```
 
-Add a new `describe('slugify', ...)` block inside the existing `describe('core/utils', () => { ... })`, after the `runIdle` block:
+Add a new `describe('slugify', ...)` block inside the existing
+`describe('core/utils', () => { ... })`, after the `runIdle` block:
 
 ```js
 describe('slugify', () => {
@@ -240,7 +267,8 @@ describe('slugify', () => {
 });
 ```
 
-Add to `tests/unit/core/cache.test.js`, inside the existing `describe('CacheManager', ...)` block:
+Add to `tests/unit/core/cache.test.js`, inside the existing
+`describe('CacheManager', ...)` block:
 
 ```js
 it('should produce the same cache key for titles that differ only by punctuation', async () => {
@@ -255,7 +283,8 @@ it('should produce the same cache key for titles that differ only by punctuation
 });
 ```
 
-Add to `tests/unit/core/app.test.js`, inside the existing `describe('App', ...)` block (the test uses the same `beforeEach`/`afterEach` setup already present):
+Add to `tests/unit/core/app.test.js`, inside the existing `describe('App', ...)`
+block (the test uses the same `beforeEach`/`afterEach` setup already present):
 
 ```js
 it('should deduplicate in-flight requests for titles that differ only by punctuation', async () => {
@@ -266,13 +295,16 @@ it('should deduplicate in-flight requests for titles that differ only by punctua
             <div class="title-card" id="card2"><div class="fallback-text">Test Movie</div></div>
         </div>
     `;
-    const getDataSpy = vi.spyOn(ApiClientManager.prototype, 'getData').mockResolvedValue({
-        apiTitle: 'Test Movie',
-        rating: 7.0,
-    });
+    const getDataSpy = vi
+        .spyOn(ApiClientManager.prototype, 'getData')
+        .mockResolvedValue({
+            apiTitle: 'Test Movie',
+            rating: 7.0,
+        });
     appRef = startApp(mockAdapter);
     await vi.waitFor(() => {
-        if (getDataSpy.mock.calls.length === 0) throw new Error('Not called yet');
+        if (getDataSpy.mock.calls.length === 0)
+            throw new Error('Not called yet');
     });
     expect(getDataSpy.mock.calls.length).toBeLessThanOrEqual(1);
     getDataSpy.mockRestore();
@@ -285,7 +317,9 @@ it('should deduplicate in-flight requests for titles that differ only by punctua
 npx vitest run tests/unit/core/utils.test.js tests/unit/core/cache.test.js tests/unit/core/app.test.js
 ```
 
-Expected: `slugify` tests in utils FAIL (not exported), cache key collision test PASSES (coincidentally same slug already), app punctuation dedup test FAILS (two separate in-flight requests because dedupKeys differ).
+Expected: `slugify` tests in utils FAIL (not exported), cache key collision test
+PASSES (coincidentally same slug already), app punctuation dedup test FAILS (two
+separate in-flight requests because dedupKeys differ).
 
 - [x] **Step 3: Implement `slugify` in `src/core/utils.js`**
 
@@ -375,7 +409,8 @@ git commit -m "fix(dedup): extract slugify helper and align dedup key with cache
 
 ### Task 3: Guarantee numeric return from `getInt` and `getFloat`
 
-**Spec:** `docs/superpowers/specs/2026-06-26-correctness-bugs-design.md` — "`getInt` / `getFloat` can return a non-numeric fallback"
+**Spec:** `docs/superpowers/specs/2026-06-26-correctness-bugs-design.md` —
+"`getInt` / `getFloat` can return a non-numeric fallback"
 
 **Files:**
 
@@ -384,7 +419,9 @@ git commit -m "fix(dedup): extract slugify helper and align dedup key with cache
 
 **Interfaces:**
 
-- Produces: `ConfigManager.getInt(key, fallback?)` and `ConfigManager.getFloat(key, fallback?)` — both always return a finite `number` (never `undefined`, `null`, or `NaN`)
+- Produces: `ConfigManager.getInt(key, fallback?)` and
+  `ConfigManager.getFloat(key, fallback?)` — both always return a finite
+  `number` (never `undefined`, `null`, or `NaN`)
 
 - [x] **Step 1: Add failing tests to `tests/unit/core/config-manager.test.js`**
 
@@ -392,26 +429,38 @@ Add inside the existing `describe('ConfigManager', ...)` block:
 
 ```js
 it('should return 0 from getInt when both value and fallback are non-numeric', () => {
-    const config = new ConfigManager(createMockAdapter({ configGet: () => 'not-a-number' }), createMockLogger());
+    const config = new ConfigManager(
+        createMockAdapter({ configGet: () => 'not-a-number' }),
+        createMockLogger()
+    );
     const result = config.getInt('someKey');
     expect(typeof result).toBe('number');
     expect(result).toBe(0);
 });
 
 it('should return 0 from getFloat when both value and fallback are non-numeric', () => {
-    const config = new ConfigManager(createMockAdapter({ configGet: () => 'not-a-number' }), createMockLogger());
+    const config = new ConfigManager(
+        createMockAdapter({ configGet: () => 'not-a-number' }),
+        createMockLogger()
+    );
     const result = config.getFloat('someKey');
     expect(typeof result).toBe('number');
     expect(result).toBe(0);
 });
 
 it('should return numeric fallback from getInt when value is non-numeric', () => {
-    const config = new ConfigManager(createMockAdapter({ configGet: () => undefined }), createMockLogger());
+    const config = new ConfigManager(
+        createMockAdapter({ configGet: () => undefined }),
+        createMockLogger()
+    );
     expect(config.getInt('someKey', 7)).toBe(7);
 });
 
 it('should return numeric fallback from getFloat when value is non-numeric', () => {
-    const config = new ConfigManager(createMockAdapter({ configGet: () => undefined }), createMockLogger());
+    const config = new ConfigManager(
+        createMockAdapter({ configGet: () => undefined }),
+        createMockLogger()
+    );
     expect(config.getFloat('someKey', 1.5)).toBe(1.5);
 });
 ```
@@ -422,7 +471,8 @@ it('should return numeric fallback from getFloat when value is non-numeric', () 
 npx vitest run tests/unit/core/config-manager.test.js
 ```
 
-Expected: the two `return 0` tests FAIL (current code returns `undefined`); the numeric-fallback tests PASS (current code already returns the fallback).
+Expected: the two `return 0` tests FAIL (current code returns `undefined`); the
+numeric-fallback tests PASS (current code already returns the fallback).
 
 - [x] **Step 3: Implement the fix in `src/core/config-manager.js`**
 
@@ -465,7 +515,8 @@ git commit -m "fix(config): guarantee numeric return from getInt and getFloat"
 
 ### Task 4: Use `!= null` checks to preserve zero ratings in overlay
 
-**Spec:** `docs/superpowers/specs/2026-06-26-correctness-bugs-design.md` — "Overlay truthiness checks drop legitimate `0` / `0%` ratings"
+**Spec:** `docs/superpowers/specs/2026-06-26-correctness-bugs-design.md` —
+"Overlay truthiness checks drop legitimate `0` / `0%` ratings"
 
 **Files:**
 
@@ -474,7 +525,8 @@ git commit -m "fix(config): guarantee numeric return from getInt and getFloat"
 
 **Interfaces:**
 
-- Produces: `OverlayRenderer.injectOverlay(container, titleObj)` — now renders badges when `rating`, `rtRating`, or `mcRating` is `0`
+- Produces: `OverlayRenderer.injectOverlay(container, titleObj)` — now renders
+  badges when `rating`, `rtRating`, or `mcRating` is `0`
 
 - [x] **Step 1: Add failing tests to `tests/unit/core/overlay.test.js`**
 
@@ -488,7 +540,9 @@ Add inside the existing `describe('OverlayRenderer', ...)` block:
 
 ```js
 it('should render an IMDb badge for a zero rating', () => {
-    const renderer = new OverlayRenderer(new ConfigManager(createMockAdapter()));
+    const renderer = new OverlayRenderer(
+        new ConfigManager(createMockAdapter())
+    );
     const container = document.createElement('div');
     document.body.appendChild(container);
     const title = new Title({ imdbId: 'tt1234567', rating: 0 });
@@ -513,12 +567,19 @@ it('should render RT and MC badges for zero percent ratings', () => {
     const renderer = new OverlayRenderer(config);
     const container = document.createElement('div');
     document.body.appendChild(container);
-    const title = new Title({ imdbId: 'tt1234567', rating: 5, rtRating: 0, mcRating: 0 });
+    const title = new Title({
+        imdbId: 'tt1234567',
+        rating: 5,
+        rtRating: 0,
+        mcRating: 0,
+    });
     renderer.injectOverlay(container, title);
     const overlay = container.querySelector('.fm-rating-overlay');
     expect(overlay).not.toBeNull();
     // rtRating=0 and mcRating=0 each format as "0%"
-    const percentBadges = [...overlay.querySelectorAll('.fm-value')].filter(el => el.textContent === '0%');
+    const percentBadges = [...overlay.querySelectorAll('.fm-value')].filter(
+        el => el.textContent === '0%'
+    );
     expect(percentBadges.length).toBe(2);
 });
 ```
@@ -578,7 +639,8 @@ git commit -m "fix(overlay): use != null checks to preserve zero ratings"
 
 ### Task 5: Guard `null` element in `parseRatings`
 
-**Spec:** `docs/superpowers/specs/2026-06-26-correctness-bugs-design.md` — "`parseRatings` can throw on a `null` array element"
+**Spec:** `docs/superpowers/specs/2026-06-26-correctness-bugs-design.md` —
+"`parseRatings` can throw on a `null` array element"
 
 **Files:**
 
@@ -587,11 +649,14 @@ git commit -m "fix(overlay): use != null checks to preserve zero ratings"
 
 **Interfaces:**
 
-- Produces: `parseRatings(ratings, sourcePattern)` (module-private) — no longer throws when `ratings` contains `null` or `undefined` elements; tested via `OmdbApiClient.fetch`
+- Produces: `parseRatings(ratings, sourcePattern)` (module-private) — no longer
+  throws when `ratings` contains `null` or `undefined` elements; tested via
+  `OmdbApiClient.fetch`
 
 - [x] **Step 1: Add a failing test to `tests/unit/core/api-clients.test.js`**
 
-`OmdbApiClient` is already imported at the top of that file. Add a new `describe` block after the existing ones:
+`OmdbApiClient` is already imported at the top of that file. Add a new
+`describe` block after the existing ones:
 
 ```js
 describe('OmdbApiClient', () => {
@@ -611,7 +676,12 @@ describe('OmdbApiClient', () => {
             isDisabled: vi.fn().mockResolvedValue(false),
             disable: vi.fn().mockResolvedValue(undefined),
         };
-        const client = new OmdbApiClient(mockDisabledManager, mockAdapter, { get: () => 'apikey' }, createMockLogger());
+        const client = new OmdbApiClient(
+            mockDisabledManager,
+            mockAdapter,
+            { get: () => 'apikey' },
+            createMockLogger()
+        );
         const result = await client.fetch('Some Title');
         expect(result).not.toBeNull();
         expect(result.mcRating).toBe(80);
@@ -656,7 +726,8 @@ git commit -m "fix(api-clients): guard null element in parseRatings"
 
 ### Task 6: Guard `document.contains()` before overlay injection
 
-**Spec:** `docs/superpowers/specs/2026-06-26-correctness-bugs-design.md` — "No `document.contains()` guard before injecting the overlay"
+**Spec:** `docs/superpowers/specs/2026-06-26-correctness-bugs-design.md` — "No
+`document.contains()` guard before injecting the overlay"
 
 **Files:**
 
@@ -665,17 +736,20 @@ git commit -m "fix(api-clients): guard null element in parseRatings"
 
 **Interfaces:**
 
-- Produces: `FlixMonkeyApp.#decorateContainer` — skips `injectOverlay` if the container is no longer in the document when data resolves
+- Produces: `FlixMonkeyApp.#decorateContainer` — skips `injectOverlay` if the
+  container is no longer in the document when data resolves
 
 - [x] **Step 1: Add a failing test to `tests/unit/core/app.test.js`**
 
-Add the following import at the top of `tests/unit/core/app.test.js` (after existing imports):
+Add the following import at the top of `tests/unit/core/app.test.js` (after
+existing imports):
 
 ```js
 import { OverlayRenderer } from '../../../src/core/overlay.js';
 ```
 
-Add inside the existing `describe('App', ...)` block (uses the same `beforeEach`/`afterEach` with `vi.useFakeTimers()`):
+Add inside the existing `describe('App', ...)` block (uses the same
+`beforeEach`/`afterEach` with `vi.useFakeTimers()`):
 
 ```js
 it('should not inject overlay when container is removed from DOM before data resolves', async () => {
@@ -720,7 +794,8 @@ it('should not inject overlay when container is removed from DOM before data res
 npx vitest run tests/unit/core/app.test.js
 ```
 
-Expected: the new test FAILS because `injectOverlay` is called even after the container is detached.
+Expected: the new test FAILS because `injectOverlay` is called even after the
+container is detached.
 
 - [x] **Step 3: Implement the fix in `src/core/app.js`**
 
@@ -757,7 +832,8 @@ git commit -m "fix(app): guard document.contains before overlay injection"
 
 ### Task 7: Normalize debug flag to handle string `"true"` from userscript host
 
-**Spec:** `docs/superpowers/specs/2026-06-26-correctness-bugs-design.md` — "`debug` logging silently broken on userscript host"
+**Spec:** `docs/superpowers/specs/2026-06-26-correctness-bugs-design.md` —
+"`debug` logging silently broken on userscript host"
 
 **Files:**
 
@@ -766,7 +842,8 @@ git commit -m "fix(app): guard document.contains before overlay injection"
 
 **Interfaces:**
 
-- Produces: `Logger.debug(message, ...args)` — activates when `configGet('debug')` returns boolean `true` **or** string `"true"`
+- Produces: `Logger.debug(message, ...args)` — activates when
+  `configGet('debug')` returns boolean `true` **or** string `"true"`
 
 - [x] **Step 1: Add a failing test to `tests/unit/core/logger.test.js`**
 
@@ -775,7 +852,9 @@ Add inside the existing `describe('core/logger', ...)` block:
 ```js
 it('should log debug when adapter returns string "true"', () => {
     const spy = vi.spyOn(console, 'log').mockImplementation(() => {});
-    const logger = new Logger({ configGet: key => (key === 'debug' ? 'true' : undefined) });
+    const logger = new Logger({
+        configGet: key => (key === 'debug' ? 'true' : undefined),
+    });
     logger.debug('test debug from userscript');
     expect(spy).toHaveBeenCalledWith('[FlixMonkey] test debug from userscript');
     spy.mockRestore();
@@ -783,7 +862,9 @@ it('should log debug when adapter returns string "true"', () => {
 
 it('should not log debug when adapter returns string "false"', () => {
     const spy = vi.spyOn(console, 'log').mockImplementation(() => {});
-    const logger = new Logger({ configGet: key => (key === 'debug' ? 'false' : undefined) });
+    const logger = new Logger({
+        configGet: key => (key === 'debug' ? 'false' : undefined),
+    });
     logger.debug('should not appear');
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
@@ -796,7 +877,8 @@ it('should not log debug when adapter returns string "false"', () => {
 npx vitest run tests/unit/core/logger.test.js
 ```
 
-Expected: the `string "true"` test FAILS (strict `=== true` misses it); the `string "false"` test PASSES.
+Expected: the `string "true"` test FAILS (strict `=== true` misses it); the
+`string "false"` test PASSES.
 
 - [x] **Step 3: Implement the fix in `src/core/logger.js`**
 

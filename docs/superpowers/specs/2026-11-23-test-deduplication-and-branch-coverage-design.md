@@ -6,12 +6,12 @@ Status: accepted
 
 ## Intent
 
-The test suite still carries coverage that is not an exact duplicate but restates
-the same behavior through a different fixture, and three settings-view tests loop
-over every field so the first failure hides the rest. Four defensive branches in
-`src/` are also uncovered. This change removes the restated coverage, isolates
-field failures, and records an explicit decision for each uncovered branch. No
-production behavior changes.
+The test suite still carries coverage that is not an exact duplicate but
+restates the same behavior through a different fixture, and three settings-view
+tests loop over every field so the first failure hides the rest. Four defensive
+branches in `src/` are also uncovered. This change removes the restated
+coverage, isolates field failures, and records an explicit decision for each
+uncovered branch. No production behavior changes.
 
 ## Goals
 
@@ -35,7 +35,8 @@ production behavior changes.
 
 - Deleting a behavior assertion only to reduce the test count.
 - Asserting an internal implementation detail instead of an observable result.
-- Hiding an uncovered branch with an ignore hint when a real caller can reach it.
+- Hiding an uncovered branch with an ignore hint when a real caller can reach
+  it.
 
 ## Constraints
 
@@ -54,11 +55,12 @@ production behavior changes.
 
 ### Chrome and Firefox setup
 
-- A. Extract the shared harness (chosen). Move listener capture, fake timers, the
-  never-resolving `fetch`, and the `AbortController` stub into one helper. The
-  two entry points keep their own behavior tests because their message contracts
-  differ: Chrome returns a boolean and calls `sendResponse`; Firefox returns a
-  promise. This removes the copied setup without hiding the difference.
+- A. Extract the shared harness (chosen). Move listener capture, fake timers,
+  the never-resolving `fetch`, and the `AbortController` stub into one helper.
+  The two entry points keep their own behavior tests because their message
+  contracts differ: Chrome returns a boolean and calls `sendResponse`; Firefox
+  returns a promise. This removes the copied setup without hiding the
+  difference.
 - B. Leave the copied setup. Nothing behavioral is duplicated today, so the cost
   is only maintenance. Rejected because the setup is long enough to drift and it
   was the remaining shared pattern.
@@ -66,12 +68,13 @@ production behavior changes.
 ### Settings-view field loops
 
 - A. Per-field `it.each` (chosen). Each field becomes its own case, so a failure
-  names the field and later fields still run. About 51 cases replace three tests.
-  The view renders in milliseconds under jsdom, so the case count is cheap.
-- B. Aggregate mismatch list. Keep three tests and collect every bad field before
-  asserting, so one failure lists all of them. Rejected because it invents a
-  custom assertion style the rest of the suite does not use and still stops at
-  the first non-field problem.
+  names the field and later fields still run. About 51 cases replace three
+  tests. The view renders in milliseconds under jsdom, so the case count is
+  cheap.
+- B. Aggregate mismatch list. Keep three tests and collect every bad field
+  before asserting, so one failure lists all of them. Rejected because it
+  invents a custom assertion style the rest of the suite does not use and still
+  stops at the first non-field problem.
 
 ### Defensive branches
 
@@ -79,9 +82,9 @@ production behavior changes.
   queue guard is reachable through `clear()` during a processing pass, the
   settings-view fallback is reachable before the first render, and the Chrome
   worker catch is the listener's response contract when the proxy rejects. The
-  config-fields guard is a module-load check that cannot fail because the defaults
-  map is built from the same field list; marking it is more honest than a
-  contrived test.
+  config-fields guard is a module-load check that cannot fail because the
+  defaults map is built from the same field list; marking it is more honest than
+  a contrived test.
 - B. Ignore all four. Smaller diff, but it hides two reachable paths and the
   worker's error response from the suite.
 - C. Leave them uncovered. Rejected because the gap stays invisible.
@@ -102,17 +105,18 @@ They exercise the same early branch and the same successful response mapping. A
 cached title is only a `Title` with a display title and an IMDb ID, which the
 other two tests already build. Replace all three with one test that asserts the
 ID endpoint URL, the updated `apiTitle`, the retained `displayTitle`, the IMDb
-ID, and the rating. Keep `returns the title unchanged when it already has an
-apiTitle`, which proves the other branch.
+ID, and the rating. Keep
+`returns the title unchanged when it already has an apiTitle`, which proves the
+other branch.
 
 ### 2. Cache read proves valid entries once
 
 File: `tests/unit/core/cache/cache.test.ts`, group `read`.
 
 - Merge the two valid-hit tests into one: `returns the cache entry on a hit` and
-  `returns a cache entry with a title for valid data`. Assert a `CacheEntry`, its
-  `Title`, the display title, the IMDb ID, the rating, and `isExpired === false`
-  from one future expiry.
+  `returns a cache entry with a title for valid data`. Assert a `CacheEntry`,
+  its `Title`, the display title, the IMDb ID, the rating, and
+  `isExpired === false` from one future expiry.
 - Merge the two never-expiring tests into one parameterized test. The cases are
   an entry with no `expires` property and an entry with `expires: null`. Both
   normalize through `optionalNumber` to `undefined`, so they differ only in
@@ -120,8 +124,8 @@ File: `tests/unit/core/cache/cache.test.ts`, group `read`.
   undefined, and the title keeps its display title.
 
 Keep `returns a title for an entry with empty title data`. Empty `data` is the
-shape `clear()` writes for retained IMDb IDs, which the valid-entry test does not
-cover. Keep the corrupt-entry, unknown-field, full-field, expired, and miss
+shape `clear()` writes for retained IMDb IDs, which the valid-entry test does
+not cover. Keep the corrupt-entry, unknown-field, full-field, expired, and miss
 tests.
 
 ### 3. Base health owns base behavior, providers keep their fallthrough
@@ -154,8 +158,8 @@ File: `tests/unit/core/api/xmdb-api-client.test.ts`.
 
 The `details` group already has a malformed-details table that asserts the
 observable result and the warning for `null`, a wrong-typed title, and an empty
-title. Remove the same three inputs from the details table under `response
-parsing`:
+title. Remove the same three inputs from the details table under
+`response parsing`:
 
 - `a null body`
 - `a non-string title`
@@ -182,8 +186,9 @@ Export one function that:
 
 Return the captured listeners typed as accepting `unknown[]` and returning the
 promise-or-sync result the entry point produces. Chrome callers keep asserting
-the synchronous boolean; Firefox callers keep awaiting the returned value. `vi.resetModules()` and the migration
-executor reset stay in each test file because they are module-specific.
+the synchronous boolean; Firefox callers keep awaiting the returned value.
+`vi.resetModules()` and the migration executor reset stay in each test file
+because they are module-specific.
 
 Use the helper in `tests/unit/targets/chrome/service-worker.test.ts` and
 `tests/unit/targets/firefox/background.test.ts`. Do not merge their behavior
@@ -198,11 +203,11 @@ Build `const settingFields = configFields.filter(isSettingField)` once. Replace
 the three loops with `it.each(settingFields)`:
 
 - `renders $key from its definition`: render an empty settings object and assert
-  the label, input ID, input type, select options, and linked versus plain label.
-  Action fields leave this group; the existing action-button, action-row, and
-  mixed-row tests already cover them.
-- `renders $key with its default`: render an empty settings object and compare the
-  input value or checked state with `field.default`.
+  the label, input ID, input type, select options, and linked versus plain
+  label. Action fields leave this group; the existing action-button, action-row,
+  and mixed-row tests already cover them.
+- `renders $key with its default`: render an empty settings object and compare
+  the input value or checked state with `field.default`.
 - `renders $key with its stored value`: derive one stored value for the field
   (`!default` for a checkbox, the first option that differs from the default for
   a select, and `stored-${key}` for text), render only that key, and compare.
@@ -225,8 +230,9 @@ Add one case that:
    `Client Disabled`.
 
 This reaches the `shift()` empty guard because the processing pass resumed after
-`clear()` removed the item. Use `flushAsyncWork()` to settle the pass. Attach the
-rejection handler before the pass resumes so the rejection is never unhandled.
+`clear()` removed the item. Use `flushAsyncWork()` to settle the pass. Attach
+the rejection handler before the pass resumes so the rejection is never
+unhandled.
 
 ### 8. Settings view tolerates a read before render
 
@@ -244,9 +250,10 @@ File: `tests/unit/targets/chrome/service-worker.test.ts`.
 Wrap the real `handleFetchMessage` in a `vi.fn` through
 `vi.mock(..., importOriginal)`, so the forwarding tests keep the real handler.
 Add a parameterized case for an `Error` rejection and a non-Error rejection that
-asserts the listener returns `true` and calls `sendResponse({ ok: false, error })`
-with the message or stringified value. This proves the listener's error contract
-without pretending the real proxy can reject.
+asserts the listener returns `true` and calls
+`sendResponse({ ok: false, error })` with the message or stringified value. This
+proves the listener's error contract without pretending the real proxy can
+reject.
 
 ### 10. Config defaults guard is marked as an invariant
 
@@ -254,8 +261,8 @@ File: `src/core/config/config-fields.ts`.
 
 Add a short comment and a `/* v8 ignore next 3 */` hint before the
 `isCompleteSettingsMap(configDefaults)` check. The defaults map is built by
-iterating `CONFIG_FIELDS` and copying every setting field's default, so the guard
-cannot fail unless the field list and the map construction drift. The type
+iterating `CONFIG_FIELDS` and copying every setting field's default, so the
+guard cannot fail unless the field list and the map construction drift. The type
 predicate still narrows `CONFIG_DEFAULTS`; only the runtime throw is ignored.
 
 ## Verification
@@ -265,8 +272,8 @@ predicate still narrows `CONFIG_DEFAULTS`; only the runtime throw is ignored.
   tests, minus one merged cache valid-hit test, minus three XMDB duplicate rows,
   unchanged by moving one health test from OMDb to XMDB, plus 48 settings-view
   cases, one queue case, one pre-render view case, and two worker catch cases.
-- `npm run test:coverage` clears the configured thresholds. The Chrome catch, the
-  request-queue guard, and the settings-view fallback are covered; the
+- `npm run test:coverage` clears the configured thresholds. The Chrome catch,
+  the request-queue guard, and the settings-view fallback are covered; the
   config-fields guard is the only ignored region.
 - `git diff -- src/` contains only the config-fields ignore comment.
 - `npm run build` succeeds.

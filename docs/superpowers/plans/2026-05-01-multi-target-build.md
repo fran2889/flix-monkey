@@ -1,12 +1,23 @@
 # Multi-Target Build Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (` - [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (` - [ ]`) syntax for tracking.
 
-**Goal:** Refactor FlixMonkey from a single-file IIFE userscript into three distribution targets (Tampermonkey userscript, Firefox MV3 extension, Chrome MV3 extension) built from shared ES modules using Rollup.
+**Goal:** Refactor FlixMonkey from a single-file IIFE userscript into three
+distribution targets (Tampermonkey userscript, Firefox MV3 extension, Chrome MV3
+extension) built from shared ES modules using Rollup.
 
-**Architecture:** Extract the existing IIFE into `src/core/` ES modules + a `PlatformAdapter` interface that abstracts `GM_*` / `browser.*` APIs. Migrate all storage calls to async. Wire three target entry points through a single Rollup config. The original `FlixMonkey.user.js` is preserved unchanged until the new build produces a verified equivalent.
+**Architecture:** Extract the existing IIFE into `src/core/` ES modules + a
+`PlatformAdapter` interface that abstracts `GM_*` / `browser.*` APIs. Migrate
+all storage calls to async. Wire three target entry points through a single
+Rollup config. The original `FlixMonkey.user.js` is preserved unchanged until
+the new build produces a verified equivalent.
 
-**Tech Stack:** Rollup, `@rollup/plugin-node-resolve`, `@rollup/plugin-commonjs`, `webextension-polyfill`, ES modules (`sourceType: module` in `src/`)
+**Tech Stack:** Rollup, `@rollup/plugin-node-resolve`,
+`@rollup/plugin-commonjs`, `webextension-polyfill`, ES modules
+(`sourceType: module` in `src/`)
 
 ---
 
@@ -59,7 +70,8 @@ cd /home/fran/Projects/flix-monkey
 npm install --save-dev rollup @rollup/plugin-node-resolve @rollup/plugin-commonjs webextension-polyfill
 ```
 
-Expected: `package-lock.json` updated, `node_modules/rollup` and `node_modules/webextension-polyfill` present.
+Expected: `package-lock.json` updated, `node_modules/rollup` and
+`node_modules/webextension-polyfill` present.
 
 - [x] **Step 2: Sync version in package.json to 0.10.0 and add build scripts**
 
@@ -93,11 +105,13 @@ Replace the `"scripts"` block and update `"version"` in `package.json`:
 }
 ```
 
-Note: `webextension-polyfill` is listed under `devDependencies` because Rollup bundles it into the extension output — it is not a runtime npm dependency.
+Note: `webextension-polyfill` is listed under `devDependencies` because Rollup
+bundles it into the extension output — it is not a runtime npm dependency.
 
 - [x] **Step 3: Create a stub rollup.config.js**
 
-This stub will be replaced in Task 16. Its purpose is to make `npm run build` runnable without errors before entry points exist.
+This stub will be replaced in Task 16. Its purpose is to make `npm run build`
+runnable without errors before entry points exist.
 
 ```js
 // rollup.config.js
@@ -182,7 +196,10 @@ export class Title {
         this.displayTitle = displayTitle;
         this.apiTitle = apiTitle;
         this.imdbId = imdbId;
-        this.year = year !== null && year !== undefined ? Number.parseInt(year, 10) : null;
+        this.year =
+            year !== null && year !== undefined
+                ? Number.parseInt(year, 10)
+                : null;
         this.rating = this.#normalizeRating(rating, v => {
             const num = parseFloat(v);
             return Number.isNaN(num) ? null : num;
@@ -262,7 +279,9 @@ export class PlatformAdapter {
 
 - [x] **Step 2: Create src/platform/userscript.js**
 
-`httpFetch` is the existing `gmFetch()` body moved here. Non-2xx responses reject with an error that carries a `status` property so `BaseApiClient.queuedFetch` can decide whether to disable the client.
+`httpFetch` is the existing `gmFetch()` body moved here. Non-2xx responses
+reject with an error that carries a `status` property so
+`BaseApiClient.queuedFetch` can decide whether to disable the client.
 
 ```js
 import { PlatformAdapter } from './adapter.js';
@@ -277,7 +296,10 @@ export class UserscriptAdapter extends PlatformAdapter {
         GM_setValue(key, value);
     }
 
-    async httpFetch(url, { responseType = 'json', timeout = HTTP_TIMEOUT } = {}) {
+    async httpFetch(
+        url,
+        { responseType = 'json', timeout = HTTP_TIMEOUT } = {}
+    ) {
         const ua = USER_AGENTS[Math.floor(Math.random() * USER_AGENTS.length)];
         return new Promise((resolve, reject) => {
             GM_xmlhttpRequest({
@@ -298,7 +320,11 @@ export class UserscriptAdapter extends PlatformAdapter {
                             resolve(responseText);
                         }
                     } else {
-                        reject(Object.assign(new Error(`HTTP ${status}`), { status }));
+                        reject(
+                            Object.assign(new Error(`HTTP ${status}`), {
+                                status,
+                            })
+                        );
                     }
                 },
                 onerror: () => reject(new Error('network error')),
@@ -324,7 +350,9 @@ git commit -m "refactor: add PlatformAdapter interface and UserscriptAdapter"
 
 ## Task 4: Extract `src/core/request-queue.js` with async migration
 
-The only changes from the original: constructor gains an `adapter` param, and the two `GM_getValue`/`GM_setValue` lines in `#process()` become `await this.#adapter.storageGet/Set(...)`.
+The only changes from the original: constructor gains an `adapter` param, and
+the two `GM_getValue`/`GM_setValue` lines in `#process()` become
+`await this.#adapter.storageGet/Set(...)`.
 
 **Files:**
 
@@ -349,7 +377,14 @@ export class RequestQueue {
 
     enqueue(url, priority, fetchFn, responseType) {
         return new Promise((resolve, reject) => {
-            this.#queue.push({ url, priority, resolve, reject, fetchFn, responseType });
+            this.#queue.push({
+                url,
+                priority,
+                resolve,
+                reject,
+                fetchFn,
+                responseType,
+            });
             this.#process();
         });
     }
@@ -375,18 +410,28 @@ export class RequestQueue {
                 lastGlobal = str ? parseInt(str, 10) : 0;
             }
 
-            const wait = Math.max(0, this.#minInterval - (now - Math.max(this.#lastLocalReqTime, lastGlobal)));
+            const wait = Math.max(
+                0,
+                this.#minInterval -
+                    (now - Math.max(this.#lastLocalReqTime, lastGlobal))
+            );
             if (wait > 0) {
-                await new Promise(r => setTimeout(r, wait + Math.random() * 50));
+                await new Promise(r =>
+                    setTimeout(r, wait + Math.random() * 50)
+                );
                 continue;
             }
 
             this.#lastLocalReqTime = Date.now();
             if (this.#globalSyncKey && this.#adapter) {
-                await this.#adapter.storageSet(this.#globalSyncKey, this.#lastLocalReqTime.toString());
+                await this.#adapter.storageSet(
+                    this.#globalSyncKey,
+                    this.#lastLocalReqTime.toString()
+                );
             }
 
-            const { url, resolve, reject, fetchFn, responseType } = this.#queue.shift();
+            const { url, resolve, reject, fetchFn, responseType } =
+                this.#queue.shift();
             try {
                 const result = await fetchFn(url, responseType);
                 resolve(result);
@@ -442,12 +487,17 @@ export class DisabledClientsManager {
 
     async disable(source, durationMs = CLIENT_DISABLE_DURATION) {
         const until = Date.now() + durationMs;
-        await this.#adapter.storageSet(`fm_disabled_${source}`, until.toString());
+        await this.#adapter.storageSet(
+            `fm_disabled_${source}`,
+            until.toString()
+        );
     }
 
     async resetAll() {
         await Promise.all(
-            Object.values(ApiSource).map(source => this.#adapter.storageSet(`fm_disabled_${source}`, '0'))
+            Object.values(ApiSource).map(source =>
+                this.#adapter.storageSet(`fm_disabled_${source}`, '0')
+            )
         );
     }
 }
@@ -464,7 +514,10 @@ git commit -m "refactor: extract DisabledClientsManager to src/core, migrate sto
 
 ## Task 6: Extract `src/core/cache.js` with async migration
 
-`read()`, `write()`, `clear()`, and `#loadCacheData()` all become `async`. `CONFIG` is imported from `./config.js` (which is created in Task 10 — Rollup resolves this at build time, not import time, so there is no circular-dependency issue during extraction).
+`read()`, `write()`, `clear()`, and `#loadCacheData()` all become `async`.
+`CONFIG` is imported from `./config.js` (which is created in Task 10 — Rollup
+resolves this at build time, not import time, so there is no circular-dependency
+issue during extraction).
 
 **Files:**
 
@@ -491,7 +544,9 @@ export class CacheManager {
 
     async #loadCacheData() {
         try {
-            return JSON.parse((await this.#adapter.storageGet(this.#storageKey)) ?? '{}');
+            return JSON.parse(
+                (await this.#adapter.storageGet(this.#storageKey)) ?? '{}'
+            );
         } catch {
             return {};
         }
@@ -503,12 +558,16 @@ export class CacheManager {
         if (!titleObj.year) return getTtlMs(CONFIG.cacheTtlRatedNewYear);
         const currentYear = new Date().getFullYear();
         const isOldRelease = currentYear - titleObj.year > 1;
-        const ttlDays = isOldRelease ? CONFIG.cacheTtlRatedOldYear : CONFIG.cacheTtlRatedNewYear;
+        const ttlDays = isOldRelease
+            ? CONFIG.cacheTtlRatedOldYear
+            : CONFIG.cacheTtlRatedNewYear;
         return getTtlMs(ttlDays);
     }
 
     async read(displayTitle, domYear) {
-        const entry = (await this.#loadCacheData())[this.#getCacheKey(displayTitle, domYear)];
+        const entry = (await this.#loadCacheData())[
+            this.#getCacheKey(displayTitle, domYear)
+        ];
         if (!entry) return null;
         return Date.now() > entry.expires ? null : Title.fromJSON(entry.data);
     }
@@ -531,7 +590,9 @@ export class CacheManager {
         const blob = await this.#loadCacheData();
         const count = Object.keys(blob).length;
         await this.#adapter.storageSet(this.#storageKey, '{}');
-        console.warn(`[FlixMonkey] Cache cleared – removed ${count} entr${count === 1 ? 'y' : 'ies'}.`);
+        console.warn(
+            `[FlixMonkey] Cache cleared – removed ${count} entr${count === 1 ? 'y' : 'ies'}.`
+        );
     }
 }
 ```
@@ -549,10 +610,13 @@ git commit -m "refactor: extract CacheManager to src/core, migrate storage to ad
 
 Key changes from the original:
 
-- `gmFetch()` is removed from `BaseApiClient`. `queuedFetch()` now calls `this.#adapter.httpFetch()` and handles 4xx → `disable()` here (previously inside `gmFetch`).
+- `gmFetch()` is removed from `BaseApiClient`. `queuedFetch()` now calls
+  `this.#adapter.httpFetch()` and handles 4xx → `disable()` here (previously
+  inside `gmFetch`).
 - `isDisabled` getter becomes `async isDisabled()` method.
 - `disable()` becomes `async`.
-- All three client constructors gain an `adapter` param, which they pass to `super()` and to the `RequestQueue` they create.
+- All three client constructors gain an `adapter` param, which they pass to
+  `super()` and to the `RequestQueue` they create.
 
 **Files:**
 
@@ -564,15 +628,28 @@ Key changes from the original:
 import { RequestQueue } from './request-queue.js';
 import { DisabledClientsManager } from './disabled-clients.js';
 import { Title } from './title.js';
-import { ApiSource, RATE_LIMITS, CLIENT_DISABLE_DURATION } from './constants.js';
+import {
+    ApiSource,
+    RATE_LIMITS,
+    CLIENT_DISABLE_DURATION,
+} from './constants.js';
 import { CONFIG } from './config.js';
 
 const createClientLogger = clientName => ({
     search: (title, year) =>
-        console.warn(`[FlixMonkey] Searching ${clientName} for title: "${title}"${year ? ` (${year})` : ''}`),
-    fetchDetails: (id, title) => console.warn(`[FlixMonkey] Fetching ${clientName} details for ID: ${id} ("${title}")`),
-    notFound: title => console.warn(`[FlixMonkey] No search results found in ${clientName} for: "${title}"`),
-    failed: message => console.warn(`[FlixMonkey] ${clientName} failed: ${message}`),
+        console.warn(
+            `[FlixMonkey] Searching ${clientName} for title: "${title}"${year ? ` (${year})` : ''}`
+        ),
+    fetchDetails: (id, title) =>
+        console.warn(
+            `[FlixMonkey] Fetching ${clientName} details for ID: ${id} ("${title}")`
+        ),
+    notFound: title =>
+        console.warn(
+            `[FlixMonkey] No search results found in ${clientName} for: "${title}"`
+        ),
+    failed: message =>
+        console.warn(`[FlixMonkey] ${clientName} failed: ${message}`),
 });
 
 function parseRatings(ratings, sourcePattern) {
@@ -636,7 +713,9 @@ class BaseApiClient {
             }
             return titleObj;
         } catch (err) {
-            console.warn(`[FlixMonkey] ${this.constructor.name} failed: ${err.message}`);
+            console.warn(
+                `[FlixMonkey] ${this.constructor.name} failed: ${err.message}`
+            );
             return null;
         }
     }
@@ -655,7 +734,11 @@ export class XmdbApiClient extends BaseApiClient {
 
     constructor(disabledManager, adapter) {
         super(
-            new RequestQueue(RATE_LIMITS[ApiSource.XMDB], 'fm_last_req', adapter),
+            new RequestQueue(
+                RATE_LIMITS[ApiSource.XMDB],
+                'fm_last_req',
+                adapter
+            ),
             ApiSource.XMDB,
             disabledManager,
             adapter
@@ -663,10 +746,18 @@ export class XmdbApiClient extends BaseApiClient {
     }
 
     async search(displayTitle, domYear) {
-        if (!CONFIG.xmdbApiKey || CONFIG.xmdbApiKey === 'YOUR_XMDB_API_KEY') return null;
-        const searchParams = new URLSearchParams({ apiKey: CONFIG.xmdbApiKey, q: displayTitle, limit: 5 });
+        if (!CONFIG.xmdbApiKey || CONFIG.xmdbApiKey === 'YOUR_XMDB_API_KEY')
+            return null;
+        const searchParams = new URLSearchParams({
+            apiKey: CONFIG.xmdbApiKey,
+            q: displayTitle,
+            limit: 5,
+        });
         this.#logger.search(displayTitle, domYear);
-        const { results } = await this.queuedFetch(`https://xmdbapi.com/api/v1/search?${searchParams}`, 0);
+        const { results } = await this.queuedFetch(
+            `https://xmdbapi.com/api/v1/search?${searchParams}`,
+            0
+        );
         if (!results?.length) {
             this.#logger.notFound(displayTitle);
             return null;
@@ -677,14 +768,20 @@ export class XmdbApiClient extends BaseApiClient {
             return null;
         }
         return domYear
-            ? (titleResults.find(r => String(r.year) === String(domYear)) ?? titleResults[0])
+            ? (titleResults.find(r => String(r.year) === String(domYear)) ??
+                  titleResults[0])
             : titleResults[0];
     }
 
     async getDetails({ id, title: searchResultTitle }, displayTitle) {
         this.#logger.fetchDetails(id, displayTitle);
-        const detailsParams = new URLSearchParams({ apiKey: CONFIG.xmdbApiKey });
-        const detailsJson = await this.queuedFetch(`https://xmdbapi.com/api/v1/movies/${id}?${detailsParams}`, 1);
+        const detailsParams = new URLSearchParams({
+            apiKey: CONFIG.xmdbApiKey,
+        });
+        const detailsJson = await this.queuedFetch(
+            `https://xmdbapi.com/api/v1/movies/${id}?${detailsParams}`,
+            1
+        );
         if (!detailsJson || detailsJson.error) return null;
         const { rating, ratings, year, title } = detailsJson;
         return new Title({
@@ -702,11 +799,17 @@ export class OmdbApiClient extends BaseApiClient {
     #logger = createClientLogger('OMDB');
 
     constructor(disabledManager, adapter) {
-        super(new RequestQueue(RATE_LIMITS[ApiSource.OMDB], null, adapter), ApiSource.OMDB, disabledManager, adapter);
+        super(
+            new RequestQueue(RATE_LIMITS[ApiSource.OMDB], null, adapter),
+            ApiSource.OMDB,
+            disabledManager,
+            adapter
+        );
     }
 
     async search(displayTitle, domYear) {
-        if (!CONFIG.omdbApiKey || CONFIG.omdbApiKey === 'YOUR_OMDB_API_KEY') return null;
+        if (!CONFIG.omdbApiKey || CONFIG.omdbApiKey === 'YOUR_OMDB_API_KEY')
+            return null;
         return { title: displayTitle, year: domYear };
     }
 
@@ -714,7 +817,10 @@ export class OmdbApiClient extends BaseApiClient {
         const params = new URLSearchParams({ apikey: CONFIG.omdbApiKey, t });
         if (y) params.set('y', y);
         this.#logger.fetchDetails(t, _displayTitle);
-        const json = await this.queuedFetch(`https://www.omdbapi.com/?${params}`, 1);
+        const json = await this.queuedFetch(
+            `https://www.omdbapi.com/?${params}`,
+            1
+        );
         if (json.Response === 'False') {
             this.#logger.notFound(t);
             return null;
@@ -747,14 +853,19 @@ export class ImdbApiDevClient extends BaseApiClient {
     async search(displayTitle, domYear) {
         const searchParams = new URLSearchParams({ query: displayTitle });
         this.#logger.search(displayTitle, domYear);
-        const { titles } = await this.queuedFetch(`https://api.imdbapi.dev/search/titles?${searchParams}`, 0);
+        const { titles } = await this.queuedFetch(
+            `https://api.imdbapi.dev/search/titles?${searchParams}`,
+            0
+        );
         if (!titles?.length) {
             this.#logger.notFound(displayTitle);
             return null;
         }
         if (domYear) {
             const targetYear = Number.parseInt(domYear);
-            const nearYear = titles.find(t => Math.abs(t.startYear - targetYear) <= 1);
+            const nearYear = titles.find(
+                t => Math.abs(t.startYear - targetYear) <= 1
+            );
             if (nearYear) return nearYear;
         }
         return titles[0];
@@ -785,7 +896,10 @@ git commit -m "refactor: extract API clients to src/core, remove gmFetch, migrat
 
 ## Task 8: Extract `src/core/api-manager.js`
 
-The constructor signature changes to `(cacheManager, disabledManager, adapter, clients = [])`. Client constructors now receive `(disabledManager, adapter)`. `resetDisabledClients()` becomes `async` because `DisabledClientsManager.resetAll()` is now async.
+The constructor signature changes to
+`(cacheManager, disabledManager, adapter, clients = [])`. Client constructors
+now receive `(disabledManager, adapter)`. `resetDisabledClients()` becomes
+`async` because `DisabledClientsManager.resetAll()` is now async.
 
 **Files:**
 
@@ -796,7 +910,11 @@ The constructor signature changes to `(cacheManager, disabledManager, adapter, c
 ```js
 import { CacheManager } from './cache.js';
 import { DisabledClientsManager } from './disabled-clients.js';
-import { XmdbApiClient, OmdbApiClient, ImdbApiDevClient } from './api-clients.js';
+import {
+    XmdbApiClient,
+    OmdbApiClient,
+    ImdbApiDevClient,
+} from './api-clients.js';
 import { ApiSource } from './constants.js';
 import { Title } from './title.js';
 import { CONFIG } from './config.js';
@@ -812,14 +930,19 @@ export class ApiClientManager {
         this.#clients = clients;
 
         if (this.#clients.length === 0) {
-            const configuredClients = (CONFIG.apiClients ?? 'imdbapi').split(',').map(c => c.trim().toLowerCase());
+            const configuredClients = (CONFIG.apiClients ?? 'imdbapi')
+                .split(',')
+                .map(c => c.trim().toLowerCase());
             const clientMap = {
                 [ApiSource.XMDB]: XmdbApiClient,
                 [ApiSource.OMDB]: OmdbApiClient,
                 [ApiSource.IMDBAPI]: ImdbApiDevClient,
             };
             configuredClients.forEach(name => {
-                if (clientMap[name]) this.#clients.push(new clientMap[name](this.#disabledManager, adapter));
+                if (clientMap[name])
+                    this.#clients.push(
+                        new clientMap[name](this.#disabledManager, adapter)
+                    );
             });
         }
     }
@@ -850,7 +973,11 @@ export class ApiClientManager {
             console.warn(
                 `[FlixMonkey] Total failure: No ratings found for "${displayTitle}"${domYear ? ` (${domYear})` : ''} using any configured client.`
             );
-            await this.#cache.write(displayTitle, domYear, Title.notFound(displayTitle));
+            await this.#cache.write(
+                displayTitle,
+                domYear,
+                Title.notFound(displayTitle)
+            );
             return null;
         }
 
@@ -871,7 +998,8 @@ git commit -m "refactor: extract ApiClientManager to src/core"
 
 ## Task 9: Extract `src/core/overlay.js` and `src/core/surfaces.js`
 
-Both are verbatim extractions — add imports for `CONFIG` and `export` keywords. No logic changes.
+Both are verbatim extractions — add imports for `CONFIG` and `export` keywords.
+No logic changes.
 
 **Files:**
 
@@ -895,7 +1023,8 @@ export class OverlayRenderer {
             'bottom-left': 'bottom:6px;left:6px;',
             'bottom-right': 'bottom:6px;right:6px;',
         };
-        const positionCss = cornerStyles[CONFIG.overlayCorner] ?? cornerStyles['top-left'];
+        const positionCss =
+            cornerStyles[CONFIG.overlayCorner] ?? cornerStyles['top-left'];
         const style = document.createElement('style');
         style.textContent = `
             .${this.#OVERLAY_CLASS} {
@@ -960,7 +1089,8 @@ export class OverlayRenderer {
     }
 
     #buildTooltip(titleParts, imdbId) {
-        if (titleParts.length) return `${titleParts.join(' · ')} – click to open IMDb`;
+        if (titleParts.length)
+            return `${titleParts.join(' · ')} – click to open IMDb`;
         if (imdbId) return 'No ratings available – click to open IMDb';
         return 'Not found on IMDb – click to search';
     }
@@ -1005,7 +1135,8 @@ export class OverlayRenderer {
     }
 
     ensureRelative(container) {
-        if (getComputedStyle(container).position === 'static') container.style.position = 'relative';
+        if (getComputedStyle(container).position === 'static')
+            container.style.position = 'relative';
     }
 
     #createLoadingOverlay(displayTitle) {
@@ -1092,7 +1223,10 @@ export class SurfaceManager {
                 '.previewModal--boxarttitle',
                 '.previewModal h3',
             ].join(','),
-            getTitle: el => el.getAttribute('alt')?.trim() ?? el.textContent?.trim() ?? null,
+            getTitle: el =>
+                el.getAttribute('alt')?.trim() ??
+                el.textContent?.trim() ??
+                null,
             containerSel: '.previewModal',
             fadeable: false,
         },
@@ -1107,8 +1241,12 @@ export class SurfaceManager {
                 '.previewModal--detailsMetadata .title',
                 '.previewModal--detailsMetadata [data-uia="previewModal-title"]',
             ].join(','),
-            getTitle: el => el.getAttribute('alt')?.trim() ?? el.textContent?.trim() ?? null,
-            containerSel: '.jawBone, .jawBoneContainer, .previewModal--detailsMetadata',
+            getTitle: el =>
+                el.getAttribute('alt')?.trim() ??
+                el.textContent?.trim() ??
+                null,
+            containerSel:
+                '.jawBone, .jawBoneContainer, .previewModal--detailsMetadata',
             fadeable: false,
         },
     ];
@@ -1126,10 +1264,16 @@ export class SurfaceManager {
             titleEls.forEach(titleEl => {
                 const title = surface.getTitle(titleEl);
                 if (!title) return;
-                const container = titleEl.closest(surface.containerSel) ?? titleEl.parentElement;
+                const container =
+                    titleEl.closest(surface.containerSel) ??
+                    titleEl.parentElement;
                 if (!container || seen.has(container)) return;
                 seen.add(container);
-                results.push({ container, title, fadeable: surface.fadeable ?? false });
+                results.push({
+                    container,
+                    title,
+                    fadeable: surface.fadeable ?? false,
+                });
             });
         });
         return results;
@@ -1155,7 +1299,9 @@ git commit -m "refactor: extract OverlayRenderer and SurfaceManager to src/core"
 
 ## Task 10: Create `src/core/config-fields.js` and `src/core/config.js`
 
-`config-fields.js` is the single source of truth for field definitions. `config.js` replaces the inline CONFIG object — same getters, but reads from `_configGet` which is set by `initConfig()` before `startApp()` is called.
+`config-fields.js` is the single source of truth for field definitions.
+`config.js` replaces the inline CONFIG object — same getters, but reads from
+`_configGet` which is set by `initConfig()` before `startApp()` is called.
 
 **Files:**
 
@@ -1246,7 +1392,9 @@ export const CONFIG_FIELDS = [
     },
 ];
 
-export const CONFIG_DEFAULTS = Object.fromEntries(CONFIG_FIELDS.map(f => [f.key, f.default]));
+export const CONFIG_DEFAULTS = Object.fromEntries(
+    CONFIG_FIELDS.map(f => [f.key, f.default])
+);
 ```
 
 - [x] **Step 2: Create src/core/config.js**
@@ -1322,7 +1470,9 @@ git commit -m "refactor: extract config system to src/core with initConfig injec
 
 ## Task 11: Extract `src/core/app.js` and create the userscript entry point
 
-`startApp(adapter)` is a new exported factory function. It constructs all classes, wires them together, and returns `{ api, cache }` so the entry point can attach menu commands.
+`startApp(adapter)` is a new exported factory function. It constructs all
+classes, wires them together, and returns `{ api, cache }` so the entry point
+can attach menu commands.
 
 **Files:**
 
@@ -1355,7 +1505,11 @@ class FlixMonkeyApp {
     }
 
     async #decorateContainer(container, displayTitle, fadeable) {
-        if (this.#renderer.hasOverlay(container) || this.#renderer.isLoading(container)) return;
+        if (
+            this.#renderer.hasOverlay(container) ||
+            this.#renderer.isLoading(container)
+        )
+            return;
 
         const domYear = this.#surfaces.extractYear(container);
         const cached = await this.#cache.read(displayTitle, domYear);
@@ -1372,20 +1526,27 @@ class FlixMonkeyApp {
         const dedupKey = `${displayTitle.toLowerCase()}_${domYear ?? ''}`;
         let promise = this.#inFlight.get(dedupKey);
         if (!promise) {
-            promise = this.#api.getData(displayTitle, domYear).finally(() => this.#inFlight.delete(dedupKey));
+            promise = this.#api
+                .getData(displayTitle, domYear)
+                .finally(() => this.#inFlight.delete(dedupKey));
             this.#inFlight.set(dedupKey, promise);
         }
 
         const data = await promise;
         this.#renderer.ensureRelative(container);
-        this.#renderer.injectOverlay(container, data ?? Title.notFound(displayTitle));
+        this.#renderer.injectOverlay(
+            container,
+            data ?? Title.notFound(displayTitle)
+        );
         this.#renderer.applyFade(container, data, fadeable);
     }
 
     decorateRoot(root) {
-        this.#surfaces.discover(root).forEach(({ container, title, fadeable }) => {
-            this.#decorateContainer(container, title, fadeable);
-        });
+        this.#surfaces
+            .discover(root)
+            .forEach(({ container, title, fadeable }) => {
+                this.#decorateContainer(container, title, fadeable);
+            });
     }
 
     #initNavigationObservers() {
@@ -1395,20 +1556,30 @@ class FlixMonkeyApp {
 
         history.pushState = (...args) => {
             pushState.apply(history, args);
-            setTimeout(() => this.decorateRoot(document), NAVIGATION_DEBOUNCE_MS);
+            setTimeout(
+                () => this.decorateRoot(document),
+                NAVIGATION_DEBOUNCE_MS
+            );
         };
         history.replaceState = (...args) => {
             replaceState.apply(history, args);
-            setTimeout(() => this.decorateRoot(document), NAVIGATION_DEBOUNCE_MS);
+            setTimeout(
+                () => this.decorateRoot(document),
+                NAVIGATION_DEBOUNCE_MS
+            );
         };
         window.addEventListener('popstate', () =>
-            setTimeout(() => this.decorateRoot(document), NAVIGATION_DEBOUNCE_MS)
+            setTimeout(
+                () => this.decorateRoot(document),
+                NAVIGATION_DEBOUNCE_MS
+            )
         );
 
         const observer = new MutationObserver(mutations => {
             mutations.forEach(({ addedNodes }) => {
                 addedNodes.forEach(node => {
-                    if (node.nodeType === Node.ELEMENT_NODE) this.decorateRoot(node);
+                    if (node.nodeType === Node.ELEMENT_NODE)
+                        this.decorateRoot(node);
                 });
             });
         });
@@ -1437,7 +1608,9 @@ export function startApp(adapter) {
 
 - [x] **Step 2: Create src/targets/userscript/entry.js**
 
-This file contains the full `GM_config.init()` block from the original `FlixMonkey.user.js`, adapted to use `CONFIG_FIELDS` for field generation and `initConfig` for the getter injection. The CSS block is preserved verbatim.
+This file contains the full `GM_config.init()` block from the original
+`FlixMonkey.user.js`, adapted to use `CONFIG_FIELDS` for field generation and
+`initConfig` for the getter injection. The CSS block is preserved verbatim.
 
 ```js
 import { UserscriptAdapter } from '../../platform/userscript.js';
@@ -1494,15 +1667,27 @@ GM_config.init({
             });
             const { api, cache } = startApp(adapter);
 
-            adapter.registerMenuCommand('FlixMonkey Settings', () => GM_config.open());
+            adapter.registerMenuCommand('FlixMonkey Settings', () =>
+                GM_config.open()
+            );
             adapter.registerMenuCommand('Clear Cache', () => {
-                if (confirm('Are you sure you want to clear the FlixMonkey cache?')) {
+                if (
+                    confirm(
+                        'Are you sure you want to clear the FlixMonkey cache?'
+                    )
+                ) {
                     cache.clear().then(() => alert('Cache cleared.'));
                 }
             });
             adapter.registerMenuCommand('Reset Disabled Clients', () => {
-                if (confirm('Are you sure you want to re-enable all failing API endpoints?')) {
-                    api.resetDisabledClients().then(() => alert('All API endpoints have been re-enabled.'));
+                if (
+                    confirm(
+                        'Are you sure you want to re-enable all failing API endpoints?'
+                    )
+                ) {
+                    api.resetDisabledClients().then(() =>
+                        alert('All API endpoints have been re-enabled.')
+                    );
                 }
             });
         },
@@ -1538,7 +1723,8 @@ git commit -m "refactor: extract FlixMonkeyApp and create userscript entry point
 
 ## Task 12: Wire the userscript Rollup config and verify the build
 
-Replace the stub `rollup.config.js` with a config that builds just the userscript. Verify the output is a valid userscript.
+Replace the stub `rollup.config.js` with a config that builds just the
+userscript. Verify the output is a valid userscript.
 
 **Files:**
 
@@ -1607,14 +1793,20 @@ const allConfigs = [
     {
         _target: 'userscript',
         input: 'src/targets/userscript/entry.js',
-        output: { file: 'dist/FlixMonkey.user.js', format: 'iife', banner: USERSCRIPT_BANNER },
+        output: {
+            file: 'dist/FlixMonkey.user.js',
+            format: 'iife',
+            banner: USERSCRIPT_BANNER,
+        },
         plugins: sharedPlugins(),
     },
     // Firefox and Chrome configs added in Task 16
 ];
 
 export default target
-    ? allConfigs.filter(c => c._target === target).map(({ _target, ...rest }) => rest)
+    ? allConfigs
+          .filter(c => c._target === target)
+          .map(({ _target, ...rest }) => rest)
     : allConfigs.map(({ _target, ...rest }) => rest);
 ```
 
@@ -1624,7 +1816,8 @@ export default target
 npm run build:userscript
 ```
 
-Expected: `dist/FlixMonkey.user.js` created. No errors. Output starts with `// ==UserScript==`.
+Expected: `dist/FlixMonkey.user.js` created. No errors. Output starts with
+`// ==UserScript==`.
 
 - [x] **Step 3: Verify the output header**
 
@@ -1686,9 +1879,15 @@ export class WebExtensionAdapter extends PlatformAdapter {
     }
 
     async httpFetch(url, options = {}) {
-        const response = await browser.runtime.sendMessage({ type: 'FM_FETCH', url, options });
+        const response = await browser.runtime.sendMessage({
+            type: 'FM_FETCH',
+            url,
+            options,
+        });
         if (response.error) {
-            throw Object.assign(new Error(response.error), { status: response.status });
+            throw Object.assign(new Error(response.error), {
+                status: response.status,
+            });
         }
         return response.data;
     }
@@ -1706,7 +1905,11 @@ git commit -m "refactor: add WebExtensionAdapter using browser.storage and sendM
 
 ## Task 14: Create background HTTP proxy scripts
 
-`background.js` (Firefox) uses the Promise-based `browser.*` API. `service-worker.js` (Chrome) uses the callback-based `chrome.*` API and must return `true` from the listener to keep the message channel open for async responses. `USER_AGENTS` is inlined in both since these files are not bundled by Rollup.
+`background.js` (Firefox) uses the Promise-based `browser.*` API.
+`service-worker.js` (Chrome) uses the callback-based `chrome.*` API and must
+return `true` from the listener to keep the message channel open for async
+responses. `USER_AGENTS` is inlined in both since these files are not bundled by
+Rollup.
 
 **Files:**
 
@@ -1739,7 +1942,8 @@ browser.runtime.onMessage.addListener(async msg => {
         });
         clearTimeout(timeoutId);
         if (!res.ok) return { error: `HTTP ${res.status}`, status: res.status };
-        const data = responseType === 'json' ? await res.json() : await res.text();
+        const data =
+            responseType === 'json' ? await res.json() : await res.text();
         return { data };
     } catch (err) {
         clearTimeout(timeoutId);
@@ -1774,10 +1978,14 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         .then(async res => {
             clearTimeout(timeoutId);
             if (!res.ok) {
-                sendResponse({ error: `HTTP ${res.status}`, status: res.status });
+                sendResponse({
+                    error: `HTTP ${res.status}`,
+                    status: res.status,
+                });
                 return;
             }
-            const data = responseType === 'json' ? await res.json() : await res.text();
+            const data =
+                responseType === 'json' ? await res.json() : await res.text();
             sendResponse({ data });
         })
         .catch(err => {
@@ -1799,7 +2007,9 @@ git commit -m "feat: add Firefox background and Chrome service-worker HTTP proxy
 
 ## Task 15: Create shared extension entry point and options page
 
-The content script entry and options page are shared between Firefox and Chrome — they live in `src/targets/extension/` and are built into both `dist/firefox/` and `dist/chrome/` by Rollup.
+The content script entry and options page are shared between Firefox and Chrome
+— they live in `src/targets/extension/` and are built into both `dist/firefox/`
+and `dist/chrome/` by Rollup.
 
 **Files:**
 
@@ -1938,7 +2148,9 @@ import { startApp } from '../../core/app.js';
         <div class="actions">
             <button id="saveBtn">Save</button>
             <button class="secondary" id="clearCacheBtn">Clear Cache</button>
-            <button class="secondary" id="resetClientsBtn">Reset Disabled Clients</button>
+            <button class="secondary" id="resetClientsBtn">
+                Reset Disabled Clients
+            </button>
         </div>
         <div id="status"></div>
         <script src="options.js"></script>
@@ -2027,12 +2239,16 @@ document.getElementById('clearCacheBtn').addEventListener('click', async () => {
     showStatus('Cache cleared.');
 });
 
-document.getElementById('resetClientsBtn').addEventListener('click', async () => {
-    if (!confirm('Re-enable all failing API endpoints?')) return;
-    const resets = Object.fromEntries(Object.values(ApiSource).map(s => [`fm_disabled_${s}`, '0']));
-    await browser.storage.local.set(resets);
-    showStatus('API clients re-enabled.');
-});
+document
+    .getElementById('resetClientsBtn')
+    .addEventListener('click', async () => {
+        if (!confirm('Re-enable all failing API endpoints?')) return;
+        const resets = Object.fromEntries(
+            Object.values(ApiSource).map(s => [`fm_disabled_${s}`, '0'])
+        );
+        await browser.storage.local.set(resets);
+        showStatus('API clients re-enabled.');
+    });
 
 loadValues();
 ```
@@ -2092,7 +2308,8 @@ git commit -m "feat: add shared extension content entry and options page"
 }
 ```
 
-Note: `"version": "0.0.0"` is a placeholder — the Rollup `injectManifestVersion` plugin overwrites it with the version from `package.json` at build time.
+Note: `"version": "0.0.0"` is a placeholder — the Rollup `injectManifestVersion`
+plugin overwrites it with the version from `package.json` at build time.
 
 - [x] **Step 2: Create src/targets/chrome/manifest.json**
 
@@ -2191,7 +2408,11 @@ const allConfigs = [
     {
         _target: 'userscript',
         input: 'src/targets/userscript/entry.js',
-        output: { file: 'dist/FlixMonkey.user.js', format: 'iife', banner: USERSCRIPT_BANNER },
+        output: {
+            file: 'dist/FlixMonkey.user.js',
+            format: 'iife',
+            banner: USERSCRIPT_BANNER,
+        },
         plugins: sharedPlugins(),
     },
     {
@@ -2201,10 +2422,19 @@ const allConfigs = [
         plugins: [
             ...sharedPlugins(),
             copyStatic([
-                ['src/targets/firefox/background.js', 'dist/firefox/background.js'],
-                ['src/targets/extension/options.html', 'dist/firefox/options.html'],
+                [
+                    'src/targets/firefox/background.js',
+                    'dist/firefox/background.js',
+                ],
+                [
+                    'src/targets/extension/options.html',
+                    'dist/firefox/options.html',
+                ],
             ]),
-            injectManifestVersion('src/targets/firefox/manifest.json', 'dist/firefox/manifest.json'),
+            injectManifestVersion(
+                'src/targets/firefox/manifest.json',
+                'dist/firefox/manifest.json'
+            ),
         ],
     },
     {
@@ -2220,10 +2450,19 @@ const allConfigs = [
         plugins: [
             ...sharedPlugins(),
             copyStatic([
-                ['src/targets/chrome/service-worker.js', 'dist/chrome/service-worker.js'],
-                ['src/targets/extension/options.html', 'dist/chrome/options.html'],
+                [
+                    'src/targets/chrome/service-worker.js',
+                    'dist/chrome/service-worker.js',
+                ],
+                [
+                    'src/targets/extension/options.html',
+                    'dist/chrome/options.html',
+                ],
             ]),
-            injectManifestVersion('src/targets/chrome/manifest.json', 'dist/chrome/manifest.json'),
+            injectManifestVersion(
+                'src/targets/chrome/manifest.json',
+                'dist/chrome/manifest.json'
+            ),
         ],
     },
     {
@@ -2235,7 +2474,9 @@ const allConfigs = [
 ];
 
 export default target
-    ? allConfigs.filter(c => c._target === target).map(({ _target, ...rest }) => rest)
+    ? allConfigs
+          .filter(c => c._target === target)
+          .map(({ _target, ...rest }) => rest)
     : allConfigs.map(({ _target, ...rest }) => rest);
 ```
 
@@ -2289,7 +2530,9 @@ git commit -m "feat: add Firefox and Chrome manifests, complete Rollup config fo
 
 ## Task 17: Update ESLint config for src/ modules
 
-`src/` files are ES modules (`sourceType: 'module'`). The existing config's `sourceType: 'script'` and `GM_*` globals should now apply only to the original `FlixMonkey.user.js`.
+`src/` files are ES modules (`sourceType: 'module'`). The existing config's
+`sourceType: 'script'` and `GM_*` globals should now apply only to the original
+`FlixMonkey.user.js`.
 
 **Files:**
 
@@ -2359,7 +2602,8 @@ export default [
 npm run lint
 ```
 
-Expected: zero errors. There may be warnings for `console.warn` calls — those are expected and allowed by the `no-console` rule config.
+Expected: zero errors. There may be warnings for `console.warn` calls — those
+are expected and allowed by the `no-console` rule config.
 
 - [x] **Step 3: Commit**
 
@@ -2386,7 +2630,8 @@ Expected: completes without errors.
 wc -l dist/FlixMonkey.user.js dist/firefox/content.js dist/chrome/content.js dist/firefox/options.js dist/chrome/options.js
 ```
 
-Expected: each file has at least 100 lines (the bundles include all core modules).
+Expected: each file has at least 100 lines (the bundles include all core
+modules).
 
 - [x] **Step 3: Confirm manifest versions**
 
@@ -2411,13 +2656,16 @@ Expected: no errors.
 
 - [x] **Step 5: Update AGENTS.md to reflect the new project structure**
 
-In `AGENTS.md`, update the **Project Overview**, **Setup**, **Development Workflow**, **Scripts**, and **Architecture** sections to reflect:
+In `AGENTS.md`, update the **Project Overview**, **Setup**, **Development
+Workflow**, **Scripts**, and **Architecture** sections to reflect:
 
 - The project now has a build step (`npm run build`)
 - Source lives in `src/`, output in `dist/`
 - Three build targets: userscript, firefox, chrome
-- `FlixMonkey.user.js` is the legacy source (still works standalone); `dist/FlixMonkey.user.js` is the built output going forward
-- Module-level architecture (list the new `src/core/` files and their responsibilities)
+- `FlixMonkey.user.js` is the legacy source (still works standalone);
+  `dist/FlixMonkey.user.js` is the built output going forward
+- Module-level architecture (list the new `src/core/` files and their
+  responsibilities)
 
 - [x] **Step 6: Commit**
 
@@ -2443,4 +2691,7 @@ git commit -m "docs: update AGENTS.md for multi-target build structure"
 - `isDisabled` getter → method: Task 7 ✓
 - `USER_AGENTS` inlined in background scripts: Task 14 ✓
 
-**Deviation from spec noted:** `options.html` and `options.js` are placed in `src/targets/extension/` (shared) rather than duplicated in `src/targets/firefox/` and `src/targets/chrome/`. This is strictly better — identical files in two locations was an oversight in the spec.
+**Deviation from spec noted:** `options.html` and `options.js` are placed in
+`src/targets/extension/` (shared) rather than duplicated in
+`src/targets/firefox/` and `src/targets/chrome/`. This is strictly better —
+identical files in two locations was an oversight in the spec.

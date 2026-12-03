@@ -4,18 +4,25 @@
 
 ## Summary
 
-Add IMDb vote count display to the rating overlay tooltip. The tooltip format changes from `"IMDb: 8.5 · RT: 92% · MC: 78 – click to open IMDb"` to `"IMDb: 8.5 (250k votes) - Open IMDb"`. Other ratings (RT, MC) are removed from the tooltip but remain visible as badges in the overlay UI.
+Add IMDb vote count display to the rating overlay tooltip. The tooltip format
+changes from `"IMDb: 8.5 · RT: 92% · MC: 78 – click to open IMDb"` to
+`"IMDb: 8.5 (250k votes) - Open IMDb"`. Other ratings (RT, MC) are removed from
+the tooltip but remain visible as badges in the overlay UI.
 
 ## Motivation
 
-Vote counts provide additional context for IMDb ratings, helping users gauge the reliability and popularity of a rating. This is especially useful for distinguishing between well-rated content with many votes versus niche content with fewer ratings.
+Vote counts provide additional context for IMDb ratings, helping users gauge the
+reliability and popularity of a rating. This is especially useful for
+distinguishing between well-rated content with many votes versus niche content
+with fewer ratings.
 
 ## Current State
 
 - Tooltip is built in `overlay.js` via `#buildTooltip(titleParts, imdbId)`
 - Shows all available ratings: IMDb, RT, MC
 - Format: `"IMDb: 8.5 · RT: 92% · MC: 78 – click to open IMDb"`
-- `Title` class has `rating`, `rtRating`, `mcRating` properties but no vote count
+- `Title` class has `rating`, `rtRating`, `mcRating` properties but no vote
+  count
 
 ## New Tooltip Format
 
@@ -38,7 +45,8 @@ Variations:
 - Add `imdbVotes` to `TitleOptions` typedef
 - Update constructor to accept and normalize `imdbVotes`
 - Update `fromJSON()` to handle `imdbVotes` field from cached entries
-- `hasRating` getter remains unchanged (votes alone does not constitute a rating)
+- `hasRating` getter remains unchanged (votes alone does not constitute a
+  rating)
 
 Normalization rules for `imdbVotes`:
 
@@ -57,7 +65,8 @@ Extract `imdbVotes` from each API client's response:
 | `ImdbApiDevClient`  | `rating.voteCount` | `detailsJson.rating?.voteCount ?? null`                                                 |
 | `XmdbApiClient`     | `vote_count`       | `detailsJson.vote_count ?? null`                                                        |
 
-Each client passes `imdbVotes` to the `Title` constructor in its `getDetails()` method.
+Each client passes `imdbVotes` to the `Title` constructor in its `getDetails()`
+method.
 
 ### `src/core/overlay.js`
 
@@ -70,7 +79,8 @@ Each client passes `imdbVotes` to the `Title` constructor in its `getDetails()` 
 
 - Update `#buildTooltip(titleParts, imdbId)`:
     - Remove RT and MC from `titleParts` array construction
-    - For IMDb rating, append formatted vote count: `"IMDb: {formattedRating}({formattedVotes})"`
+    - For IMDb rating, append formatted vote count:
+      `"IMDb: {formattedRating}({formattedVotes})"`
     - Change suffix from `" – click to open IMDb"` to `" - Open IMDb"`
 
 - Update `#createOverlay(titleObj)`:
@@ -79,8 +89,11 @@ Each client passes `imdbVotes` to the `Title` constructor in its `getDetails()` 
 
 ## Backwards Compatibility
 
-- **Cache**: Old cache entries lack `imdbVotes`. `Title.fromJSON()` treats missing fields as `null`, so vote count simply won't display. No cache invalidation required.
-- **Breaking changes**: None. The `rating` property is retained; `imdbVotes` is a new, optional field.
+- **Cache**: Old cache entries lack `imdbVotes`. `Title.fromJSON()` treats
+  missing fields as `null`, so vote count simply won't display. No cache
+  invalidation required.
+- **Breaking changes**: None. The `rating` property is retained; `imdbVotes` is
+  a new, optional field.
 
 ## Testing Strategy
 
@@ -91,19 +104,24 @@ Each client passes `imdbVotes` to the `Title` constructor in its `getDetails()` 
     - Test `fromJSON()` with and without `imdbVotes` field
 
 - `tests/unit/core/overlay.test.js`:
-    - Test `#formatVoteCount()` with edge cases (null, 0, 999, 1000, 1500, 999999, 1000000, 1500000)
-    - Test `#buildTooltip()` with various combinations (rating only, rating + votes, no rating)
+    - Test `#formatVoteCount()` with edge cases (null, 0, 999, 1000, 1500,
+      999999, 1000000, 1500000)
+    - Test `#buildTooltip()` with various combinations (rating only, rating +
+      votes, no rating)
 
 - `tests/unit/core/api-clients.test.js`:
     - Verify each client extracts `imdbVotes` correctly from mock responses
 
 ### UI Tests
 
-- Existing surface discovery and injection tests continue to pass (tooltip content is not asserted in UI tests per project conventions)
+- Existing surface discovery and injection tests continue to pass (tooltip
+  content is not asserted in UI tests per project conventions)
 
 ### Integration Tests
 
-- Add assertions in `tests/integration/api-clients.test.js` to verify that `imdbVotes` is populated from real API responses for each provider that supports it (Agregarr, OMDB, IMDb API Dev, XMDB)
+- Add assertions in `tests/integration/api-clients.test.js` to verify that
+  `imdbVotes` is populated from real API responses for each provider that
+  supports it (Agregarr, OMDB, IMDb API Dev, XMDB)
 
 ## Verification Commands
 

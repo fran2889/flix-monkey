@@ -1,10 +1,18 @@
 # Clean Code Refactoring Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Comprehensive refactoring of FlixMonkey codebase to improve readability, maintainability, and adherence to clean code principles through file organization, method reordering, and parameter standardization.
+**Goal:** Comprehensive refactoring of FlixMonkey codebase to improve
+readability, maintainability, and adherence to clean code principles through
+file organization, method reordering, and parameter standardization.
 
-**Architecture:** Split large files into focused modules (<200 lines), reorder methods top-to-bottom by call hierarchy, standardize constructor parameter ordering with logical grouping + alphabetical within categories, restructure test files to map 1:1 with production files.
+**Architecture:** Split large files into focused modules (<200 lines), reorder
+methods top-to-bottom by call hierarchy, standardize constructor parameter
+ordering with logical grouping + alphabetical within categories, restructure
+test files to map 1:1 with production files.
 
 **Tech Stack:** JavaScript ES2022, Rollup, ESLint, Prettier, Vitest, jsdom, MSW
 
@@ -18,7 +26,8 @@
 - **Test coverage** - maintain 90%+ coverage throughout
 - **Build** - all builds must pass (`npm run build`)
 - **Lint** - all code must pass linting (`npm run lint`)
-- **Index files** - create comprehensive `index.js` files in each directory for cleaner imports
+- **Index files** - create comprehensive `index.js` files in each directory for
+  cleaner imports
 - **File size** - target <200 lines per file, flexible for tightly-coupled logic
 - **Commits** - medium-sized commits, one per related set of changes
 - **Getters/setters** - always at end of class, regardless of callers
@@ -27,10 +36,14 @@
 
 ## Review Focus
 
-1. **Import resolution** - All new file paths must resolve correctly after restructuring
-2. **Circular dependencies** - New file organization must not introduce circular imports
-3. **Method call order** - Private methods must be placed under their first public caller
-4. **Parameter ordering** - Constructor parameters must follow logical + alphabetical within categories
+1. **Import resolution** - All new file paths must resolve correctly after
+   restructuring
+2. **Circular dependencies** - New file organization must not introduce circular
+   imports
+3. **Method call order** - Private methods must be placed under their first
+   public caller
+4. **Parameter ordering** - Constructor parameters must follow logical +
+   alphabetical within categories
 5. **Test coverage** - All existing test cases must pass in new structure
 
 ---
@@ -114,7 +127,8 @@ src/core/
 
 ### Phase 1: Non-Breaking File Organization (Lowest Risk)
 
-_Create directory structure and split files while maintaining backward compatibility_
+_Create directory structure and split files while maintaining backward
+compatibility_
 
 ### Phase 2: Method Reordering (Low Risk)
 
@@ -189,7 +203,8 @@ git commit -m "refactor: create directory structure for clean code organization"
 
 **Interfaces:**
 
-- Exports: `parseRatings`, `mapXmdbTitleType`, `mapOmdbTitleType`, `mapAgregarrTitleType`
+- Exports: `parseRatings`, `mapXmdbTitleType`, `mapOmdbTitleType`,
+  `mapAgregarrTitleType`
 
 - [x] **Step 1: Create title-type-mappers.js**
 
@@ -207,7 +222,9 @@ git commit -m "refactor: create directory structure for clean code organization"
  */
 export function parseRatings(ratings, sourcePattern) {
     if (!Array.isArray(ratings)) return null;
-    const entry = ratings.find(r => r && sourcePattern.test(r.source || r.Source));
+    const entry = ratings.find(
+        r => r && sourcePattern.test(r.source || r.Source)
+    );
     return entry?.value ?? entry?.Value ?? null;
 }
 
@@ -245,7 +262,8 @@ export function mapOmdbTitleType(apiValue) {
  */
 export function mapAgregarrTitleType(apiValue) {
     if (apiValue === 'movie') return TitleType.MOVIE;
-    if (apiValue === 'tvSeries' || apiValue === 'tvMiniSeries') return TitleType.SERIES;
+    if (apiValue === 'tvSeries' || apiValue === 'tvMiniSeries')
+        return TitleType.SERIES;
     return null;
 }
 ```
@@ -321,7 +339,15 @@ export class BaseApiClient {
      * @param {import('../request-queue.js').RequestQueue} queue - Rate-limited request queue for this client.
      * @param {typeof ApiSource[keyof typeof ApiSource]} source - ApiSource identifier.
      */
-    constructor(adapter, config, disabledManager, logger, overrideManager, queue, source) {
+    constructor(
+        adapter,
+        config,
+        disabledManager,
+        logger,
+        overrideManager,
+        queue,
+        source
+    ) {
         this.#adapter = adapter;
         this.#config = config;
         this.#disabledManager = disabledManager;
@@ -346,7 +372,9 @@ export class BaseApiClient {
 
         const overrideId = await this.#overrideManager.getImdbId(displayTitle);
         if (overrideId) {
-            this.#logger?.debug(`Using override IMDb ID ${overrideId} for "${displayTitle}"`);
+            this.#logger?.debug(
+                `Using override IMDb ID ${overrideId} for "${displayTitle}"`
+            );
             const searchTitle = new Title({
                 displayTitle,
                 imdbId: overrideId,
@@ -375,7 +403,10 @@ export class BaseApiClient {
     /** @returns {Promise<ClientStatus>} A health result suitable for provider selection. */
     async getStatus() {
         if (await this.isDisabled()) {
-            return { healthy: false, reason: 'Temporarily disabled due to errors' };
+            return {
+                healthy: false,
+                reason: 'Temporarily disabled due to errors',
+            };
         }
         return { healthy: true };
     }
@@ -519,12 +550,15 @@ git commit -m "refactor(api): add index.js exports"
 
 _Continue this pattern for cache, config, services, surfaces, utils directories_
 
-Due to length constraints, the full plan includes 25+ additional tasks following the same pattern:
+Due to length constraints, the full plan includes 25+ additional tasks following
+the same pattern:
 
 - **Cache splitting**: cache-entry.js, cache-manager.js, index.js
-- **Services splitting**: base-streaming-service.js, netflix-service.js, hbo-max-service.js, disney-plus-service.js, service-registry.js, index.js
+- **Services splitting**: base-streaming-service.js, netflix-service.js,
+  hbo-max-service.js, disney-plus-service.js, service-registry.js, index.js
 - **Surfaces splitting**: surface-manager.js, surface-definitions/*.js, index.js
-- **Utils splitting**: color-utils.js, dom-utils.js, string-utils.js, general-utils.js, index.js
+- **Utils splitting**: color-utils.js, dom-utils.js, string-utils.js,
+  general-utils.js, index.js
 - **Overlay splitting**: elements reorganization
 
 ---
@@ -750,7 +784,9 @@ describe('BaseApiClient', () => {
             mockDisabledManager.isDisabled.mockResolvedValue(true);
             const result = await client.isDisabled();
             expect(result).toBe(true);
-            expect(mockDisabledManager.isDisabled).toHaveBeenCalledWith(ApiSource.XMDB);
+            expect(mockDisabledManager.isDisabled).toHaveBeenCalledWith(
+                ApiSource.XMDB
+            );
         });
     });
 
@@ -817,7 +853,9 @@ git commit -m "refactor(tests): split API client tests to match production struc
 
 ## Execution Handoff
 
-**Plan complete and saved to `docs/superpowers/plans/2026-10-02-clean-code-refactoring-plan.md`. Please review the plan.**
+**Plan complete and saved to
+`docs/superpowers/plans/2026-10-02-clean-code-refactoring-plan.md`. Please
+review the plan.**
 
 For this plan I recommend **Subagent-driven** execution, because:
 
@@ -828,7 +866,10 @@ For this plan I recommend **Subagent-driven** execution, because:
 
 **Does the plan capture what you want, and which approach should we use?**
 
-- **Subagent-driven** - Fresh subagent for each task with independent review (recommended for this comprehensive refactor)
+- **Subagent-driven** - Fresh subagent for each task with independent review
+  (recommended for this comprehensive refactor)
 - **Native** - Single session implementation with final review
 
-**Note:** Given the scope (50+ tasks, 4 phases, highest risk parameter reordering), subagent-driven provides the best balance of quality and progress tracking.
+**Note:** Given the scope (50+ tasks, 4 phases, highest risk parameter
+reordering), subagent-driven provides the best balance of quality and progress
+tracking.

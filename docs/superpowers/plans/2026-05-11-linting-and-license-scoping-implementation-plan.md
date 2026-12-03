@@ -1,10 +1,16 @@
 # Refined Linting and License Scoping Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Restrict license header enforcement to `src/` and `tests/` while maintaining code quality rules across all project files.
+**Goal:** Restrict license header enforcement to `src/` and `tests/` while
+maintaining code quality rules across all project files.
 
-**Architecture:** Split the ESLint configuration into two blocks: one for general code quality (broad scope) and one for license headers (narrow scope using `{src,tests}/**/*.js`).
+**Architecture:** Split the ESLint configuration into two blocks: one for
+general code quality (broad scope) and one for license headers (narrow scope
+using `{src,tests}/**/*.js`).
 
 **Tech Stack:** ESLint, eslint-plugin-headers
 
@@ -18,7 +24,8 @@
 
 - [x] **Step 1: Isolate the license header rule**
 
-Update `eslint.config.js` to split the shared configuration into a general block and a header-specific block.
+Update `eslint.config.js` to split the shared configuration into a general block
+and a header-specific block.
 
 ```javascript
 import js from '@eslint/js';
@@ -52,7 +59,12 @@ export default [
     },
     // General code quality for all project JS files
     {
-        files: ['src/**/*.js', 'tests/**/*.js', 'scripts/**/*.js', '*.config.js'],
+        files: [
+            'src/**/*.js',
+            'tests/**/*.js',
+            'scripts/**/*.js',
+            '*.config.js',
+        ],
         languageOptions: {
             ecmaVersion: 'latest',
             sourceType: 'module',
@@ -97,16 +109,16 @@ export default [
 
 - [x] **Step 2: Verify configuration with a dry run**
 
-Run: `npx eslint --print-config src/core/app.js | grep headers`
-Expected: Should show the `headers/header-format` rule.
+Run: `npx eslint --print-config src/core/app.js | grep headers` Expected: Should
+show the `headers/header-format` rule.
 
-Run: `npx eslint --print-config scripts/package.js | grep headers`
-Expected: Should NOT show the `headers/header-format` rule.
+Run: `npx eslint --print-config scripts/package.js | grep headers` Expected:
+Should NOT show the `headers/header-format` rule.
 
 - [x] **Step 3: Run project linting**
 
-Run: `npm run lint`
-Expected: PASS (assuming existing files already have headers).
+Run: `npm run lint` Expected: PASS (assuming existing files already have
+headers).
 
 - [x] **Step 4: Commit**
 
@@ -135,12 +147,12 @@ Update `eslint.config.js` to include `varsIgnorePattern: '^_'`.
 
 - [x] **Step 2: Fix all remaining linting errors**
 
-Remove unused imports and variables, or prefix them with `_` if they are intentional.
+Remove unused imports and variables, or prefix them with `_` if they are
+intentional.
 
 - [x] **Step 3: Run final linting**
 
-Run: `npm run lint`
-Expected: PASS
+Run: `npm run lint` Expected: PASS
 
 - [x] **Step 4: Commit**
 

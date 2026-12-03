@@ -1,10 +1,16 @@
 # Testing Infrastructure Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (` - [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (` - [ ]`) syntax for tracking.
 
-**Goal:** Setup a robust testing infrastructure for the FlixMonkey project using Vitest, JSDOM, and MSW, mirroring the production code structure.
+**Goal:** Setup a robust testing infrastructure for the FlixMonkey project using
+Vitest, JSDOM, and MSW, mirroring the production code structure.
 
-**Architecture:** Centralized `/tests` directory, 1:1 mirroring of `src/` modules, and clear separation between Unit (mocked), UI (JSDOM/fixtures), and Integration (real API) tests.
+**Architecture:** Centralized `/tests` directory, 1:1 mirroring of `src/`
+modules, and clear separation between Unit (mocked), UI (JSDOM/fixtures), and
+Integration (real API) tests.
 
 **Tech Stack:** Vitest, JSDOM, MSW.
 
@@ -18,7 +24,8 @@
 
 - [x] **Step 1: Install development dependencies**
 
-Run: `npm install -D vitest jsdom msw @testing-library/dom @testing-library/jest-dom`
+Run:
+`npm install -D vitest jsdom msw @testing-library/dom @testing-library/jest-dom`
 
 - [x] **Step 2: Update `package.json` scripts**
 
@@ -87,7 +94,8 @@ afterAll(() => server.close());
 
 - [x] **Step 3: Initialize directories**
 
-Run: `mkdir -p tests/unit tests/ui tests/integration tests/fixtures` && `touch tests/fixtures/.keep`
+Run: `mkdir -p tests/unit tests/ui tests/integration tests/fixtures` &&
+`touch tests/fixtures/.keep`
 
 - [x] **Step 4: Commit**
 
@@ -121,8 +129,7 @@ describe('Cache', () => {
 
 - [x] **Step 2: Run test to verify it passes**
 
-Run: `npm run test:unit`
-Expected: PASS
+Run: `npm run test:unit` Expected: PASS
 
 - [x] **Step 3: Commit**
 

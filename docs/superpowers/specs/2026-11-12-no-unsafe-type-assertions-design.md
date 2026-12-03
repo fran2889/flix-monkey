@@ -33,10 +33,10 @@ into six groups:
 - `unknown` message payloads cast to `ExtensionMessage` in
   `targets/chrome/service-worker.ts` and `targets/firefox/background.ts`.
 
-The API clients, cache entry, platform storage, and extension content target
-are already clean from #231 and #232. `npm run type-check` and `npm run lint`
-pass today. `tests/` reports about 240 findings under the same rule and is out
-of scope for enforcement.
+The API clients, cache entry, platform storage, and extension content target are
+already clean from #231 and #232. `npm run type-check` and `npm run lint` pass
+today. `tests/` reports about 240 findings under the same rule and is out of
+scope for enforcement.
 
 The surface layer is the reason the DOM casts spread into `app.ts`:
 `DiscoveredSurface.container` and the resolver callbacks are typed as `Element`,
@@ -58,8 +58,8 @@ so.
 
 ## Non-goals
 
-- No assertion cleanup in `tests/` as a general sweep. Only casts made
-  redundant by the production type changes are removed.
+- No assertion cleanup in `tests/` as a general sweep. Only casts made redundant
+  by the production type changes are removed.
 - No change to the public web-extension messaging protocol or to fetch-proxy
   behavior for valid messages.
 - No schema library and no new runtime dependency.
@@ -105,10 +105,10 @@ so.
    groups with local guards, concrete DOM element creation, `Map`-backed config
    lookups, and a shared message parser. This fixes the contract at the source
    and removes the most casts with the least repeated code.
-3. **Clean `src/` and `tests/` together.** About 240 test findings, including
-   32 partial class mocks and 67 synthetic `NodeList` and `MutationRecord`
-   fixtures that need a shared test-helper design. This is a separate body of
-   work and would bury the production review. Rejected.
+3. **Clean `src/` and `tests/` together.** About 240 test findings, including 32
+   partial class mocks and 67 synthetic `NodeList` and `MutationRecord` fixtures
+   that need a shared test-helper design. This is a separate body of work and
+   would bury the production review. Rejected.
 
 ## Decisions
 
@@ -116,9 +116,9 @@ so.
 
 Add `@typescript-eslint/no-unsafe-type-assertion: 'error'` to the shared
 `typescriptRules` object, so it applies to every `.ts` file. Add an `off` entry
-to the existing `tests/**/*.ts` relaxation block and update that block's
-comment to name the rule. The rule is therefore enforced for production code
-and deliberately relaxed for tests, rather than silently absent.
+to the existing `tests/**/*.ts` relaxation block and update that block's comment
+to name the rule. The rule is therefore enforced for production code and
+deliberately relaxed for tests, rather than silently absent.
 
 ### Surface contract
 
@@ -136,18 +136,18 @@ and deliberately relaxed for tests, rather than silently absent.
   `element.parentElement ?? undefined`; `#resolveContainer` verifies it.
 - `containerFromMoreLikeThisArtwork` narrows the artwork wrapper with
   `instanceof HTMLElement` and falls back to the title element.
-- Surface definitions in `disney-plus-surfaces.ts` and
-  `hbo-max-surfaces.ts` take `HTMLElement` parameters, so `dataset` is direct.
-  The frozen pattern arrays keep their inferred `readonly RegExp[]` type; drop
-  the `as RegExp[]` widening.
+- Surface definitions in `disney-plus-surfaces.ts` and `hbo-max-surfaces.ts`
+  take `HTMLElement` parameters, so `dataset` is direct. The frozen pattern
+  arrays keep their inferred `readonly RegExp[]` type; drop the `as RegExp[]`
+  widening.
 - `app.ts` takes `HTMLElement` in `#decorateContainer` and `#renderTitle`. The
-  `data-fm-key` lookups iterate the raw query result and skip
-  non-`HTMLElement` nodes with an `instanceof` guard, so no unchecked generic is
-  introduced. Every former cast at those call sites disappears.
+  `data-fm-key` lookups iterate the raw query result and skip non-`HTMLElement`
+  nodes with an `instanceof` guard, so no unchecked generic is introduced. Every
+  former cast at those call sites disappears.
 
-Skipping non-HTML title elements is a deliberate narrowing. The overlays rely
-on `dataset`, `style`, and `classList`; no supported streaming service uses
-SVG or MathML tiles.
+Skipping non-HTML title elements is a deliberate narrowing. The overlays rely on
+`dataset`, `style`, and `classList`; no supported streaming service uses SVG or
+MathML tiles.
 
 ### Other production changes
 
@@ -169,11 +169,10 @@ SVG or MathML tiles.
 - **`ui/overlay-elements.ts`:** guard `lastElementChild instanceof HTMLElement`
   before applying the rating color.
 - **`ui/settings-view.ts`:** key `fieldsByGroup` by `GroupKey` in a `Map`, so
-  `GROUPS[groupId]` is typed. Add an `isRowLabelKey` predicate for
-  `ROW_LABELS`. Build `select` and `input` elements in separate branches so the
-  concrete type is known, and return `HTMLInputElement | HTMLSelectElement`.
-  In autosave, decide the event from `input instanceof HTMLInputElement` and
-  `input.type`.
+  `GROUPS[groupId]` is typed. Add an `isRowLabelKey` predicate for `ROW_LABELS`.
+  Build `select` and `input` elements in separate branches so the concrete type
+  is known, and return `HTMLInputElement | HTMLSelectElement`. In autosave,
+  decide the event from `input instanceof HTMLInputElement` and `input.type`.
 - **`config/config-fields.ts`:** add an `isCompleteSettingsMap` type predicate
   that checks every setting field key is present, use it to narrow
   `configDefaults` to `Record<SettingKey, ConfigValueType>`, and throw a module
@@ -193,17 +192,18 @@ SVG or MathML tiles.
 - **`utils/general-utils.ts`:** `DebouncedFunction` returns `void`, which is
   what the implementation has always done. The wrapper forwards `this` and the
   arguments and no longer needs an assertion.
-- **`api-manager.ts`:** narrow the caught value with `instanceof
-FlixMonkeyError` for `url`, `status`, and `body`, and use `instanceof Error`
-  for the message. Other error types keep the existing warn path.
+- **`api-manager.ts`:** narrow the caught value with
+  `instanceof FlixMonkeyError` for `url`, `status`, and `body`, and use
+  `instanceof Error` for the message. Other error types keep the existing warn
+  path.
 - **Extension targets:** add `src/targets/extension/messages.ts` with
   `parseExtensionMessage(value: unknown): ExtensionMessage | undefined` and a
   small options parser. It accepts `FM_RUN_MIGRATIONS`, or `FM_FETCH` with a
   string `url` and an optional plain-object `options`. When present,
   `responseType` must be `json` or `text`, and `timeout` must be a finite,
   non-negative number; absent fields are omitted from the rebuilt options so
-  `exactOptionalPropertyTypes` stays satisfied. Unknown keys are ignored.
-  Both targets call the parser and return their existing "ignore" value when it
+  `exactOptionalPropertyTypes` stays satisfied. Unknown keys are ignored. Both
+  targets call the parser and return their existing "ignore" value when it
   rejects the message. A message with a valid URL but malformed options is
   ignored instead of being fetched with defaults: malformed messages are never
   half-trusted. The target's caller then fails through its existing empty or
@@ -238,8 +238,7 @@ tests. A future issue can decide whether to adopt shared mock interfaces.
 - `parseExtensionMessage` rejects a non-object, an unknown type, `FM_FETCH`
   without a string URL, non-object or array `options`, and invalid
   `responseType` or `timeout` values. It accepts both valid message shapes,
-  preserves valid `responseType` and `timeout`, and ignores unknown option
-  keys.
+  preserves valid `responseType` and `timeout`, and ignores unknown option keys.
 - `IdOverrideManager` ignores a boolean storage value and JSON that is not an
   object or has a non-string `imdbId`.
 - `CONFIG_DEFAULTS` contains every setting key, and the guard rejects a map
@@ -257,9 +256,9 @@ Run, in order, from the repository root:
 4. `npm run format:check`
 5. `npm run build`
 
-Also confirm `npx eslint "src/**/*.ts"` reports zero
-`no-unsafe-type-assertion` findings and that no new disable comment exists. The
-existing documented `max-params` disable in `app.ts` stays.
+Also confirm `npx eslint "src/**/*.ts"` reports zero `no-unsafe-type-assertion`
+findings and that no new disable comment exists. The existing documented
+`max-params` disable in `app.ts` stays.
 
 ## Left to the builder
 

@@ -1,15 +1,12 @@
 /**
 
 - SPDX-FileCopyrightText: 2026 Fran
-- SPDX-License-Identifier: GPL-3.0-only
-  */
+- SPDX-License-Identifier: GPL-3.0-only */
 
 # IMDb ID Override Feature Design
 
-**Date**: 2026-09-25
-**Status:** Implemented
-**Type**: Architectural
-**Author**: Mistral Vibe (with human partner)
+**Date**: 2026-09-25 **Status:** Implemented **Type**: Architectural **Author**:
+Mistral Vibe (with human partner)
 
 ---
 
@@ -17,7 +14,9 @@
 
 ### Purpose
 
-Allow users to correct IMDb search mismatches by manually specifying the correct IMDb ID for a title. This addresses cases where the automatic search returns the wrong movie or show due to similar names, remakes, or regional variations.
+Allow users to correct IMDb search mismatches by manually specifying the correct
+IMDb ID for a title. This addresses cases where the automatic search returns the
+wrong movie or show due to similar names, remakes, or regional variations.
 
 ### Scope
 
@@ -73,13 +72,17 @@ The feature reveals itself naturally through interaction:
 ### Feedback
 
 - **Success**: Badge updates with new ratings within approximately 2-3 seconds
-- **Validation error**: Browser shows native alert: "Invalid IMDb ID. Must be tt followed by numbers (e.g., tt0133093)"
-- **Fetch error with override**: Badge shows link icon (we have the ID, fetch failed)
+- **Validation error**: Browser shows native alert: "Invalid IMDb ID. Must be tt
+  followed by numbers (e.g., tt0133093)"
+- **Fetch error with override**: Badge shows link icon (we have the ID, fetch
+  failed)
 - **Fetch error without override**: Badge shows search icon (🔍)
 
 ### Styling
 
-Both ✏️ and ↻ icons are rendered inside square badges matching the existing rating badge style, with consistent background, border-radius, and padding. Icons appear horizontally aligned next to the IMDb badge.
+Both ✏️ and ↻ icons are rendered inside square badges matching the existing
+rating badge style, with consistent background, border-radius, and padding.
+Icons appear horizontally aligned next to the IMDb badge.
 
 ---
 
@@ -91,9 +94,12 @@ Both ✏️ and ↻ icons are rendered inside square badges matching the existin
 
 - Responsibility: Storage-only class for per-title ID overrides
 - Methods:
-    - `getImdbId(displayTitle): Promise<string | null>` - Retrieve stored IMDb ID for a title
-    - `setImdbId(displayTitle, imdbId): Promise<void>` - Store IMDb ID override for a title
-- Storage: Uses platform adapter storage with key format `fm-idoverride:{slugifiedTitle}`, storing `{ imdbId: "tt1234567" }` objects
+    - `getImdbId(displayTitle): Promise<string | null>` - Retrieve stored IMDb
+      ID for a title
+    - `setImdbId(displayTitle, imdbId): Promise<void>` - Store IMDb ID override
+      for a title
+- Storage: Uses platform adapter storage with key format
+  `fm-idoverride:{slugifiedTitle}`, storing `{ imdbId: "tt1234567" }` objects
 - Dependencies: PlatformAdapter
 
 ### Modified Components
@@ -102,7 +108,8 @@ Both ✏️ and ↻ icons are rendered inside square badges matching the existin
     - Add `overrideManager` parameter to constructor
     - Modify `fetch(displayTitle)` method:
         - Check for override using `overrideManager.getImdbId(displayTitle)`
-        - If override exists: create Title with displayTitle + override imdbId, call `getDetails()` directly
+        - If override exists: create Title with displayTitle + override imdbId,
+          call `getDetails()` directly
         - If no override: proceed with normal search → getDetails flow
 
 2. **ApiClientManager**
@@ -230,11 +237,13 @@ IMDb ID string (e.g., `"tt0133093"`)
 
 ### Lifetime
 
-Persistent - survives page refreshes and browser restarts. No TTL; overrides are user-set and permanent until updated.
+Persistent - survives page refreshes and browser restarts. No TTL; overrides are
+user-set and permanent until updated.
 
 ### Future-Proofing
 
-The `fm-idoverride:` prefix reserves the namespace for potential other ID type overrides in the future (e.g., `fm-tmdbid:`).
+The `fm-idoverride:` prefix reserves the namespace for potential other ID type
+overrides in the future (e.g., `fm-tmdbid:`).
 
 ---
 
@@ -243,12 +252,15 @@ The `fm-idoverride:` prefix reserves the namespace for potential other ID type o
 ### Input Validation
 
 - Prompt input must resolve to `tt` + digits pattern
-- Invalid input: show browser alert "Invalid IMDb ID. Must be tt followed by numbers (e.g., tt0133093)"
-- URL parsing: extract `tt\d+` from `imdb.com/title/tt1234567/` or return validation error
+- Invalid input: show browser alert "Invalid IMDb ID. Must be tt followed by
+  numbers (e.g., tt0133093)"
+- URL parsing: extract `tt\d+` from `imdb.com/title/tt1234567/` or return
+  validation error
 
 ### Fetch Errors
 
-- Network failure with override ID: show link icon (we have the ID, fetch failed)
+- Network failure with override ID: show link icon (we have the ID, fetch
+  failed)
 - 404/Not found with override ID: show link icon (IMDb: No rating)
 - Client disabled: show search icon (🔍) - fallback behavior
 
@@ -259,7 +271,8 @@ The `fm-idoverride:` prefix reserves the namespace for potential other ID type o
 
 ### No Override Fallback
 
-If `IdOverrideManager` fails to read, treat as no override and proceed with normal search flow.
+If `IdOverrideManager` fails to read, treat as no override and proceed with
+normal search flow.
 
 ---
 
@@ -267,9 +280,12 @@ If `IdOverrideManager` fails to read, treat as no override and proceed with norm
 
 ### Unit Tests
 
-- `IdOverrideManager`: get/set with various title strings including edge cases (empty, special characters, Unicode)
-- ID parsing: validate extraction from `tt1234567` format and various URL formats
-- `BaseApiClient.fetch()`: verify override path bypasses search, normal path uses search
+- `IdOverrideManager`: get/set with various title strings including edge cases
+  (empty, special characters, Unicode)
+- ID parsing: validate extraction from `tt1234567` format and various URL
+  formats
+- `BaseApiClient.fetch()`: verify override path bypasses search, normal path
+  uses search
 
 ### UI Tests (using fixtures)
 
@@ -289,7 +305,8 @@ If `IdOverrideManager` fails to read, treat as no override and proceed with norm
 
 ## 8. Open Questions
 
-None at this time. All architectural decisions have been resolved through the design process.
+None at this time. All architectural decisions have been resolved through the
+design process.
 
 ---
 

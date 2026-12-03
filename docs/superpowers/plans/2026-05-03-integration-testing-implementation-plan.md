@@ -1,10 +1,16 @@
 # Integration Testing Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Implement integration testing suite to validate real-API connectivity and schema compatibility.
+**Goal:** Implement integration testing suite to validate real-API connectivity
+and schema compatibility.
 
-**Architecture:** Utilize Vitest for integration testing, guarding tests with credential checks from a `.env` file. Tests will be excluded from standard CI/CD and only run when explicitly triggered by developers.
+**Architecture:** Utilize Vitest for integration testing, guarding tests with
+credential checks from a `.env` file. Tests will be excluded from standard CI/CD
+and only run when explicitly triggered by developers.
 
 **Tech Stack:** Vitest, dotenv (for local environment management).
 

@@ -1,12 +1,21 @@
 # Review Fixes Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Address 30 actionable findings from the 2026-06-06 full code review across correctness, security, architecture, code quality, performance, testing, and build.
+**Goal:** Address 30 actionable findings from the 2026-06-06 full code review
+across correctness, security, architecture, code quality, performance, testing,
+and build.
 
-**Architecture:** Each task is a self-contained commit pairing a production fix with its test. Task 15 (mock adapter) must land before Task 16 (ConfigManager refactor) — all other tasks are independent. Run `npm test` after every task before committing.
+**Architecture:** Each task is a self-contained commit pairing a production fix
+with its test. Task 15 (mock adapter) must land before Task 16 (ConfigManager
+refactor) — all other tasks are independent. Run `npm test` after every task
+before committing.
 
-**Tech Stack:** JavaScript ES2022, Vitest 4, jsdom, Rollup 4, webextension-polyfill.
+**Tech Stack:** JavaScript ES2022, Vitest 4, jsdom, Rollup 4,
+webextension-polyfill.
 
 ---
 
@@ -15,15 +24,19 @@
 **Modified — production:**
 
 - `src/core/title.js` — hasRating null check
-- `src/core/app.js` — decorateContainer catch, navigationPatched instance field, startApp return value, for...of mutation check, addedNodes subtrees, inFlight timeout
+- `src/core/app.js` — decorateContainer catch, navigationPatched instance field,
+  startApp return value, for...of mutation check, addedNodes subtrees, inFlight
+  timeout
 - `src/platform/webextension.js` — null response guard
 - `src/targets/firefox/background.js` — sender.id validation
 - `src/core/ui/modal.js` — createElement refactor
-- `src/core/api-clients.js` — key redaction, non-integer status guard, empty-string sentinel
+- `src/core/api-clients.js` — key redaction, non-integer status guard,
+  empty-string sentinel
 - `src/core/api-manager.js` — remove clearCache, demote log to debug
 - `src/platform/adapter.js` — setConfigData no-op
 - `src/targets/userscript/entry.js` — reuse managers from startApp
-- `src/core/ui/settings-ui.js` — scope queries to container, remove optional chain
+- `src/core/ui/settings-ui.js` — scope queries to container, remove optional
+  chain
 - `src/core/config-fields.js` — empty-string defaults for API keys
 - `src/core/config-manager.js` — always-adapter constructor
 - `src/core/overlay.js` — remove unused displayTitle param
@@ -36,12 +49,14 @@
 
 - `tests/mocks/adapter.js` — extend PlatformAdapter, configGet override
 - `tests/unit/core/title.test.js` — normalization tests
-- `tests/unit/core/app.test.js` — rejection, navigation, startApp return, inFlight
+- `tests/unit/core/app.test.js` — rejection, navigation, startApp return,
+  inFlight
 - `tests/unit/platform/webextension.test.js` — null response
 - `tests/unit/targets/firefox/background.test.js` — sender validation
 - `tests/ui/modal.ui.test.js` — verify no regression
 - `tests/unit/core/api-clients.test.js` — key redaction, status, sentinel
-- `tests/unit/core/api-manager.test.js` — remove clearCache test, update log test
+- `tests/unit/core/api-manager.test.js` — remove clearCache test, update log
+  test
 - `tests/unit/core/config-manager.test.js` — full rewrite for adapter form
 - `tests/integration/config-manager.test.js` — adapter form
 - `tests/integration/api-clients.test.js` — adapter form + skipIf
@@ -49,7 +64,8 @@
 - `tests/unit/core/request-queue.test.js` — storage-once test + comment
 - `tests/unit/core/ui/settings-ui.test.js` — scoping test
 - `tests/unit/core/surfaces.test.js` — fallback selector tests
-- All test files using `new ConfigManager(fn)` or `new ConfigManager()` — see Task 16
+- All test files using `new ConfigManager(fn)` or `new ConfigManager()` — see
+  Task 16
 
 **Created:**
 
@@ -64,7 +80,8 @@
 
 **Files:** `src/core/title.js`, `tests/unit/core/title.test.js`
 
-- [x] **Add normalization tests** to `tests/unit/core/title.test.js` after the existing `describe` blocks:
+- [x] **Add normalization tests** to `tests/unit/core/title.test.js` after the
+      existing `describe` blocks:
 
 ```js
 describe('hasRating', () => {
@@ -167,7 +184,8 @@ git commit -m "fix(title): use null checks in hasRating; add normalization tests
 
 **Files:** `src/core/app.js`, `tests/unit/core/app.test.js`
 
-- [x] **Add test** to `tests/unit/core/app.test.js` inside `describe('App', ...)`:
+- [x] **Add test** to `tests/unit/core/app.test.js` inside
+      `describe('App', ...)`:
 
 ```js
 it('should log errors thrown by decorateContainer rather than propagating them', async () => {
@@ -177,12 +195,17 @@ it('should log errors thrown by decorateContainer rather than propagating them',
         </div>
     `;
     const logSpy = vi.spyOn(logger, 'error').mockImplementation(() => {});
-    vi.spyOn(ApiClientManager.prototype, 'getData').mockRejectedValue(new Error('boom'));
+    vi.spyOn(ApiClientManager.prototype, 'getData').mockRejectedValue(
+        new Error('boom')
+    );
 
     appRef = startApp(createMockAdapter());
 
     await vi.waitFor(() => {
-        expect(logSpy).toHaveBeenCalledWith('decorateContainer failed', expect.any(Error));
+        expect(logSpy).toHaveBeenCalledWith(
+            'decorateContainer failed',
+            expect.any(Error)
+        );
     });
     logSpy.mockRestore();
 });
@@ -235,14 +258,18 @@ git commit -m "fix(app): catch errors from decorateContainer; add unhandled-reje
 
 ## Task 3: fix(webextension) — guard httpFetch against null response
 
-**Files:** `src/platform/webextension.js`, `tests/unit/platform/webextension.test.js`
+**Files:** `src/platform/webextension.js`,
+`tests/unit/platform/webextension.test.js`
 
-- [x] **Add test** to `tests/unit/platform/webextension.test.js` inside `describe('WebExtensionAdapter', ...)`:
+- [x] **Add test** to `tests/unit/platform/webextension.test.js` inside
+      `describe('WebExtensionAdapter', ...)`:
 
 ```js
 it('httpFetch should throw FlixMonkeyError when background returns undefined', async () => {
     browser.runtime.sendMessage.mockResolvedValue(undefined);
-    await expect(adapter.httpFetch('https://api.example.com')).rejects.toThrow('empty background response');
+    await expect(adapter.httpFetch('https://api.example.com')).rejects.toThrow(
+        'empty background response'
+    );
 });
 ```
 
@@ -252,7 +279,8 @@ it('httpFetch should throw FlixMonkeyError when background returns undefined', a
 npx vitest run tests/unit/platform/webextension.test.js -t "returns undefined"
 ```
 
-- [x] **Fix in `src/platform/webextension.js` — update `httpFetch` after the `Promise.race`:**
+- [x] **Fix in `src/platform/webextension.js` — update `httpFetch` after the
+      `Promise.race`:**
 
 Replace:
 
@@ -286,9 +314,12 @@ git commit -m "fix(webextension): guard httpFetch against null background respon
 
 ## Task 4: fix(background) — validate sender.id in Firefox listener
 
-**Files:** `src/targets/firefox/background.js`, `tests/unit/targets/firefox/background.test.js`
+**Files:** `src/targets/firefox/background.js`,
+`tests/unit/targets/firefox/background.test.js`
 
-- [x] **Add test** to `tests/unit/targets/firefox/background.test.js` — update the `beforeEach` to expose `messageListener` with the sender argument, then add:
+- [x] **Add test** to `tests/unit/targets/firefox/background.test.js` — update
+      the `beforeEach` to expose `messageListener` with the sender argument,
+      then add:
 
 ```js
 it('should ignore messages from external senders', async () => {
@@ -301,9 +332,14 @@ it('should ignore messages from external senders', async () => {
 });
 ```
 
-Note: `browser.runtime.id` is `undefined` in the test environment. The guard `sender.id !== browser.runtime.id` will be `'some-other-extension-id' !== undefined` → `true` → return. Existing tests pass `undefined` as sender (no second arg), so `sender.id` is `undefined === undefined` → `false` → proceed. Verify existing tests still pass.
+Note: `browser.runtime.id` is `undefined` in the test environment. The guard
+`sender.id !== browser.runtime.id` will be
+`'some-other-extension-id' !== undefined` → `true` → return. Existing tests pass
+`undefined` as sender (no second arg), so `sender.id` is
+`undefined === undefined` → `false` → proceed. Verify existing tests still pass.
 
-- [x] **Run — expect new test fails (message currently processes regardless of sender):**
+- [x] **Run — expect new test fails (message currently processes regardless of
+      sender):**
 
 ```bash
 npx vitest run tests/unit/targets/firefox/background.test.js -t "external senders"
@@ -355,7 +391,8 @@ All should pass.
 
 - [x] **Replace the constructor body in `src/core/ui/modal.js`:**
 
-Replace everything from `this.overlay.innerHTML = ...` through `this.overlay.querySelector('.fm-modal-close').onclick = () => this.close();`:
+Replace everything from `this.overlay.innerHTML = ...` through
+`this.overlay.querySelector('.fm-modal-close').onclick = () => this.close();`:
 
 ```js
 constructor(title) {
@@ -414,7 +451,9 @@ git commit -m "fix(modal): replace innerHTML template with createElement calls"
 
 **Files:** `src/core/api-clients.js`, `tests/unit/core/api-clients.test.js`
 
-- [x] **Add tests** to `tests/unit/core/api-clients.test.js`. First add the debug spy helper and a `describe` block for key redaction. Find where `XmdbApiClient` tests are and add:
+- [x] **Add tests** to `tests/unit/core/api-clients.test.js`. First add the
+      debug spy helper and a `describe` block for key redaction. Find where
+      `XmdbApiClient` tests are and add:
 
 ```js
 describe('API key redaction in debug logs', () => {
@@ -423,7 +462,9 @@ describe('API key redaction in debug logs', () => {
         const mockAdapter = createMockAdapter({
             httpFetch: vi.fn().mockResolvedValue({ results: [] }),
         });
-        const config = { get: key => (key === 'xmdbApiKey' ? 'secret-key-123' : null) };
+        const config = {
+            get: key => (key === 'xmdbApiKey' ? 'secret-key-123' : null),
+        };
         const client = new XmdbApiClient(
             { isDisabled: vi.fn().mockResolvedValue(false), disable: vi.fn() },
             mockAdapter,
@@ -443,7 +484,9 @@ describe('API key redaction in debug logs', () => {
         const mockAdapter = createMockAdapter({
             httpFetch: vi.fn().mockResolvedValue({ Response: 'False' }),
         });
-        const config = { get: key => (key === 'omdbApiKey' ? 'omdb-secret-456' : null) };
+        const config = {
+            get: key => (key === 'omdbApiKey' ? 'omdb-secret-456' : null),
+        };
         const client = new OmdbApiClient(
             { isDisabled: vi.fn().mockResolvedValue(false), disable: vi.fn() },
             mockAdapter,
@@ -460,7 +503,8 @@ describe('API key redaction in debug logs', () => {
 });
 ```
 
-Also add `import { logger } from '../../../src/core/logger.js';` at the top of the test file if not already imported.
+Also add `import { logger } from '../../../src/core/logger.js';` at the top of
+the test file if not already imported.
 
 - [x] **Run — expect failures:**
 
@@ -468,20 +512,26 @@ Also add `import { logger } from '../../../src/core/logger.js';` at the top of t
 npx vitest run tests/unit/core/api-clients.test.js -t "API key redaction"
 ```
 
-- [x] **Fix in `src/core/api-clients.js`** — update the three `logger.debug` calls that log URLs containing API keys.
+- [x] **Fix in `src/core/api-clients.js`** — update the three `logger.debug`
+      calls that log URLs containing API keys.
 
 In `XmdbApiClient.search` (after building `searchParams`), replace:
 
 ```js
 logger.debug(`Searching XMDB for title: "${displayTitle}"`);
-const { results } = await this.queuedFetch(`https://xmdbapi.com/api/v1/search?${searchParams}`, 0);
+const { results } = await this.queuedFetch(
+    `https://xmdbapi.com/api/v1/search?${searchParams}`,
+    0
+);
 ```
 
 With:
 
 ```js
 const searchUrl = `https://xmdbapi.com/api/v1/search?${searchParams}`;
-logger.debug(`Searching XMDB: ${searchUrl.replace(/apiKey=[^&]+/, 'apiKey=*****')}`);
+logger.debug(
+    `Searching XMDB: ${searchUrl.replace(/apiKey=[^&]+/, 'apiKey=*****')}`
+);
 const { results } = await this.queuedFetch(searchUrl, 0);
 ```
 
@@ -491,7 +541,10 @@ In `XmdbApiClient.getDetails` (after building `detailsParams`), replace:
 logger.debug(`Fetching XMDB details for ID: ${id} ("${displayTitle}")`);
 const apiKey = this.config.get('xmdbApiKey');
 const detailsParams = new URLSearchParams({ apiKey });
-const detailsJson = await this.queuedFetch(`https://xmdbapi.com/api/v1/movies/${id}?${detailsParams}`, 1);
+const detailsJson = await this.queuedFetch(
+    `https://xmdbapi.com/api/v1/movies/${id}?${detailsParams}`,
+    1
+);
 ```
 
 With:
@@ -500,14 +553,18 @@ With:
 const apiKey = this.config.get('xmdbApiKey');
 const detailsParams = new URLSearchParams({ apiKey });
 const detailsUrl = `https://xmdbapi.com/api/v1/movies/${id}?${detailsParams}`;
-logger.debug(`Fetching XMDB details: ${detailsUrl.replace(/apiKey=[^&]+/, 'apiKey=*****')}`);
+logger.debug(
+    `Fetching XMDB details: ${detailsUrl.replace(/apiKey=[^&]+/, 'apiKey=*****')}`
+);
 const detailsJson = await this.queuedFetch(detailsUrl, 1);
 ```
 
 In `OmdbApiClient.getDetails` (after building `params`), replace:
 
 ```js
-logger.debug(`Fetching OMDB details for title: "${t}"${displayTitle ? ` ("${displayTitle}")` : ''}`);
+logger.debug(
+    `Fetching OMDB details for title: "${t}"${displayTitle ? ` ("${displayTitle}")` : ''}`
+);
 const json = await this.queuedFetch(`https://www.omdbapi.com/?${params}`, 1);
 ```
 
@@ -515,7 +572,9 @@ With:
 
 ```js
 const omdbUrl = `https://www.omdbapi.com/?${params}`;
-logger.debug(`Fetching OMDB details: ${omdbUrl.replace(/apikey=[^&]+/i, 'apikey=*****')}`);
+logger.debug(
+    `Fetching OMDB details: ${omdbUrl.replace(/apikey=[^&]+/i, 'apikey=*****')}`
+);
 const json = await this.queuedFetch(omdbUrl, 1);
 ```
 
@@ -544,7 +603,8 @@ git commit -m "fix(api-clients): redact API keys from debug log URLs"
 npx vitest run tests/unit/platform/adapter.test.js tests/ui/settings-ui.ui.test.js
 ```
 
-- [x] **Add `setConfigData` to `src/platform/adapter.js`** after `registerMenuCommand`:
+- [x] **Add `setConfigData` to `src/platform/adapter.js`** after
+      `registerMenuCommand`:
 
 ```js
 /** No-op by default; WebExtensionAdapter overrides to pre-load config. */
@@ -584,7 +644,8 @@ git commit -m "refactor(adapter): add setConfigData no-op; remove optional chain
 
 **Files:** `src/core/api-manager.js`, `tests/unit/core/api-manager.test.js`
 
-- [x] **Delete the `clearCache` method** from `src/core/api-manager.js` (lines 66–69):
+- [x] **Delete the `clearCache` method** from `src/core/api-manager.js` (lines
+      66–69):
 
 Remove:
 
@@ -595,7 +656,9 @@ async clearCache() {
 }
 ```
 
-- [x] **Remove the `clearCache` test** from `tests/unit/core/api-manager.test.js` — delete the entire `it('should clear the cache', ...)` block (lines 110–115).
+- [x] **Remove the `clearCache` test** from
+      `tests/unit/core/api-manager.test.js` — delete the entire
+      `it('should clear the cache', ...)` block (lines 110–115).
 
 - [x] **Run — expect all pass:**
 
@@ -624,7 +687,9 @@ npx vitest run tests/unit/core/app.test.js
 
 - [x] **Update `src/core/app.js`** — make the following changes:
 
-**1.** Remove `_navigationPatched`, `_originalPushState`, `_originalReplaceState` from the module-level declarations. Keep only `_appStarted`:
+**1.** Remove `_navigationPatched`, `_originalPushState`,
+`_originalReplaceState` from the module-level declarations. Keep only
+`_appStarted`:
 
 ```js
 let _appStarted = false;
@@ -694,7 +759,8 @@ disconnect() {
 }
 ```
 
-**5.** Simplify `_resetStartedForTest` — it no longer needs to restore history (disconnect does that):
+**5.** Simplify `_resetStartedForTest` — it no longer needs to restore history
+(disconnect does that):
 
 ```js
 export function _resetStartedForTest() {
@@ -719,7 +785,8 @@ git commit -m "refactor(app): move _navigationPatched to instance field; capture
 
 ## Task 10: refactor(entry) — reuse managers from startApp return value
 
-**Files:** `src/core/app.js`, `src/targets/userscript/entry.js`, `tests/unit/core/app.test.js`
+**Files:** `src/core/app.js`, `src/targets/userscript/entry.js`,
+`tests/unit/core/app.test.js`
 
 - [x] **Add test** to `tests/unit/core/app.test.js`:
 
@@ -765,7 +832,8 @@ return {
 };
 ```
 
-- [x] **Update `src/targets/userscript/entry.js`** — remove the three duplicate instantiations and use managers from `startApp`:
+- [x] **Update `src/targets/userscript/entry.js`** — remove the three duplicate
+      instantiations and use managers from `startApp`:
 
 Replace:
 
@@ -814,15 +882,20 @@ git commit -m "refactor(entry): reuse cache and disabled managers from startApp 
 
 **Files:** `src/core/api-clients.js`, `tests/unit/core/api-clients.test.js`
 
-- [x] **Verify the existing test** `'should NOT disable itself on a network error with no status property'` at line 74 of `tests/unit/core/api-clients.test.js`. It already covers this case. Run it:
+- [x] **Verify the existing test**
+      `'should NOT disable itself on a network error with no status property'`
+      at line 74 of `tests/unit/core/api-clients.test.js`. It already covers
+      this case. Run it:
 
 ```bash
 npx vitest run tests/unit/core/api-clients.test.js -t "no status property"
 ```
 
-If it passes, the bug is already partially handled. We tighten the guard regardless.
+If it passes, the bug is already partially handled. We tighten the guard
+regardless.
 
-- [x] **Fix in `src/core/api-clients.js`** — update the catch block in `queuedFetch`:
+- [x] **Fix in `src/core/api-clients.js`** — update the catch block in
+      `queuedFetch`:
 
 Replace:
 
@@ -835,7 +908,8 @@ With:
 
 ```js
 const status = err?.status;
-if (Number.isInteger(status) && status >= 400 && status < 500) await this.disable();
+if (Number.isInteger(status) && status >= 400 && status < 500)
+    await this.disable();
 ```
 
 - [x] **Run — expect all pass:**
@@ -855,9 +929,11 @@ git commit -m "fix(api-clients): guard queuedFetch against non-integer status"
 
 ## Task 12: refactor(settings-ui) — scope element queries to container
 
-**Files:** `src/core/ui/settings-ui.js`, `tests/unit/core/ui/settings-ui.test.js`
+**Files:** `src/core/ui/settings-ui.js`,
+`tests/unit/core/ui/settings-ui.test.js`
 
-- [x] **Add test** to `tests/unit/core/ui/settings-ui.test.js`. If the file does not have a test for isolation, add:
+- [x] **Add test** to `tests/unit/core/ui/settings-ui.test.js`. If the file does
+      not have a test for isolation, add:
 
 ```js
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -866,14 +942,26 @@ import { createMockAdapter } from '../../../mocks/adapter.js';
 
 describe('SettingsUI', () => {
     it('should scope element queries to its own container', async () => {
-        const adapter = createMockAdapter({ storageGetAll: vi.fn().mockResolvedValue({}) });
+        const adapter = createMockAdapter({
+            storageGetAll: vi.fn().mockResolvedValue({}),
+        });
 
         const container1 = document.createElement('div');
         const container2 = document.createElement('div');
         document.body.append(container1, container2);
 
-        const ui1 = new SettingsUI(adapter, undefined, { clear: vi.fn() }, { resetAll: vi.fn() });
-        const ui2 = new SettingsUI(adapter, undefined, { clear: vi.fn() }, { resetAll: vi.fn() });
+        const ui1 = new SettingsUI(
+            adapter,
+            undefined,
+            { clear: vi.fn() },
+            { resetAll: vi.fn() }
+        );
+        const ui2 = new SettingsUI(
+            adapter,
+            undefined,
+            { clear: vi.fn() },
+            { resetAll: vi.fn() }
+        );
 
         await ui1.render(container1);
         await ui2.render(container2);
@@ -888,7 +976,8 @@ describe('SettingsUI', () => {
 });
 ```
 
-- [x] **Run — expect pass** (the test verifies DOM structure, not isolation yet):
+- [x] **Run — expect pass** (the test verifies DOM structure, not isolation
+      yet):
 
 ```bash
 npx vitest run tests/unit/core/ui/settings-ui.test.js
@@ -911,7 +1000,8 @@ async render(container) {
     ...
 ```
 
-**3.** Replace all `document.getElementById(...)` in `_validate()`, `save()`, `clearCache()`, `resetClients()` with `this.#container.querySelector(...)`:
+**3.** Replace all `document.getElementById(...)` in `_validate()`, `save()`,
+`clearCache()`, `resetClients()` with `this.#container.querySelector(...)`:
 
 In `_validate()`:
 
@@ -960,7 +1050,9 @@ git commit -m "refactor(settings-ui): scope element queries to container"
 
 **Files:** `src/core/api-manager.js`, `tests/unit/core/api-manager.test.js`
 
-- [x] **Update the existing log test** in `tests/unit/core/api-manager.test.js`. The test `'should log on successful data retrieval'` currently spies on `console.info`. Update it to verify `console.debug` is called instead:
+- [x] **Update the existing log test** in `tests/unit/core/api-manager.test.js`.
+      The test `'should log on successful data retrieval'` currently spies on
+      `console.info`. Update it to verify `console.debug` is called instead:
 
 Replace:
 
@@ -969,7 +1061,9 @@ const consoleSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
 await manager.getData('Logged Movie');
 
 expect(consoleSpy).toHaveBeenCalledWith(
-    expect.stringContaining('[FlixMonkey] Successfully retrieved ratings for "Logged Movie" from test-source.')
+    expect.stringContaining(
+        '[FlixMonkey] Successfully retrieved ratings for "Logged Movie" from test-source.'
+    )
 );
 consoleSpy.mockRestore();
 ```
@@ -981,12 +1075,20 @@ const debugSpy = vi.spyOn(console, 'debug').mockImplementation(() => {});
 // Enable debug mode so logger.debug fires
 vi.spyOn(mockClient, 'source', 'get').mockReturnValue('test-source');
 const debugConfig = { get: k => (k === 'debug' ? true : undefined) };
-const debugManager = new ApiClientManager(mockCache, {}, {}, debugConfig, mockClient);
+const debugManager = new ApiClientManager(
+    mockCache,
+    {},
+    {},
+    debugConfig,
+    mockClient
+);
 
 await debugManager.getData('Logged Movie');
 
 expect(debugSpy).toHaveBeenCalledWith(
-    expect.stringContaining('Successfully retrieved ratings for "Logged Movie" from test-source.')
+    expect.stringContaining(
+        'Successfully retrieved ratings for "Logged Movie" from test-source.'
+    )
 );
 debugSpy.mockRestore();
 ```
@@ -997,18 +1099,23 @@ debugSpy.mockRestore();
 npx vitest run tests/unit/core/api-manager.test.js -t "log on successful"
 ```
 
-- [x] **Fix in `src/core/api-manager.js` line 90** — change `logger.info` to `logger.debug`:
+- [x] **Fix in `src/core/api-manager.js` line 90** — change `logger.info` to
+      `logger.debug`:
 
 Replace:
 
 ```js
-logger.info(`Successfully retrieved ratings for "${displayTitle}" from ${data.source}.`);
+logger.info(
+    `Successfully retrieved ratings for "${displayTitle}" from ${data.source}.`
+);
 ```
 
 With:
 
 ```js
-logger.debug(`Successfully retrieved ratings for "${displayTitle}" from ${data.source}.`);
+logger.debug(
+    `Successfully retrieved ratings for "${displayTitle}" from ${data.source}.`
+);
 ```
 
 - [x] **Run — expect all pass:**
@@ -1028,7 +1135,8 @@ git commit -m "fix(api-manager): demote per-fetch success log from info to debug
 
 ## Task 14: fix(api-clients) — replace magic key sentinels with empty-string check
 
-**Files:** `src/core/api-clients.js`, `src/core/config-fields.js`, `tests/unit/core/api-clients.test.js`
+**Files:** `src/core/api-clients.js`, `src/core/config-fields.js`,
+`tests/unit/core/api-clients.test.js`
 
 - [x] **Add tests** to `tests/unit/core/api-clients.test.js`:
 
@@ -1054,9 +1162,12 @@ describe('sentinel key guard', () => {
 });
 ```
 
-- [x] **Run — expect pass** (empty string is already falsy so the existing guard `!apiKey` already catches it). These should pass. If they do, skip the "expect failure" step.
+- [x] **Run — expect pass** (empty string is already falsy so the existing guard
+      `!apiKey` already catches it). These should pass. If they do, skip the
+      "expect failure" step.
 
-- [x] **Update `src/core/config-fields.js`** — change the `default` for `xmdbApiKey` and `omdbApiKey` from placeholder strings to empty string:
+- [x] **Update `src/core/config-fields.js`** — change the `default` for
+      `xmdbApiKey` and `omdbApiKey` from placeholder strings to empty string:
 
 Replace:
 
@@ -1082,7 +1193,8 @@ With:
 default: '',
 ```
 
-- [x] **Update `src/core/api-clients.js`** — remove the redundant sentinel string checks:
+- [x] **Update `src/core/api-clients.js`** — remove the redundant sentinel
+      string checks:
 
 In `XmdbApiClient.search`, replace:
 
@@ -1127,7 +1239,8 @@ git commit -m "fix(api-clients): replace magic key sentinels with empty-string c
 
 **Files:** `tests/mocks/adapter.js`
 
-> **This task must land before Task 16.** Task 16 migrates ~40 test call sites to use this mock.
+> **This task must land before Task 16.** Task 16 migrates ~40 test call sites
+> to use this mock.
 
 - [x] **Rewrite `tests/mocks/adapter.js`** in full:
 
@@ -1181,7 +1294,8 @@ export function createMockAdapter(overrides = {}) {
 }
 ```
 
-- [x] **Run all tests — expect all pass** (existing call sites used overrides spread, so the interface is unchanged):
+- [x] **Run all tests — expect all pass** (existing call sites used overrides
+      spread, so the interface is unchanged):
 
 ```bash
 npm test
@@ -1222,9 +1336,14 @@ export class ConfigManager {
     get(key, fallback) {
         try {
             const val = this.#adapter.configGet(key);
-            return val !== undefined && val !== null ? val : (fallback ?? CONFIG_DEFAULTS[key]);
+            return val !== undefined && val !== null
+                ? val
+                : (fallback ?? CONFIG_DEFAULTS[key]);
         } catch (err) {
-            logger.warn('ConfigManager.get error, using fallback', { key, err });
+            logger.warn('ConfigManager.get error, using fallback', {
+                key,
+                err,
+            });
             return fallback ?? CONFIG_DEFAULTS[key];
         }
     }
@@ -1263,33 +1382,46 @@ describe('ConfigManager', () => {
 
     it('should return value from adapter.configGet', () => {
         const config = new ConfigManager(
-            createMockAdapter({ configGet: key => (key === 'overlayCorner' ? 'bottom-right' : undefined) })
+            createMockAdapter({
+                configGet: key =>
+                    key === 'overlayCorner' ? 'bottom-right' : undefined,
+            })
         );
         expect(config.get('overlayCorner')).toBe('bottom-right');
     });
 
     it('should return explicit fallback when adapter returns null', () => {
-        const config = new ConfigManager(createMockAdapter({ configGet: () => null }));
+        const config = new ConfigManager(
+            createMockAdapter({ configGet: () => null })
+        );
         expect(config.get('nonExistentKey', 'fallback')).toBe('fallback');
     });
 
     it('should parse integer via getInt', () => {
-        const config = new ConfigManager(createMockAdapter({ configGet: () => '42' }));
+        const config = new ConfigManager(
+            createMockAdapter({ configGet: () => '42' })
+        );
         expect(config.getInt('someInt', 0)).toBe(42);
     });
 
     it('should return fallback for invalid integer', () => {
-        const config = new ConfigManager(createMockAdapter({ configGet: () => 'not-a-number' }));
+        const config = new ConfigManager(
+            createMockAdapter({ configGet: () => 'not-a-number' })
+        );
         expect(config.getInt('someInt', 10)).toBe(10);
     });
 
     it('should parse float via getFloat', () => {
-        const config = new ConfigManager(createMockAdapter({ configGet: () => '3.14' }));
+        const config = new ConfigManager(
+            createMockAdapter({ configGet: () => '3.14' })
+        );
         expect(config.getFloat('someFloat', 0)).toBe(3.14);
     });
 
     it('should return fallback for invalid float', () => {
-        const config = new ConfigManager(createMockAdapter({ configGet: () => 'not-a-number' }));
+        const config = new ConfigManager(
+            createMockAdapter({ configGet: () => 'not-a-number' })
+        );
         expect(config.getFloat('someFloat', 2.5)).toBe(2.5);
     });
 });
@@ -1310,10 +1442,13 @@ import { createMockAdapter } from '../mocks/adapter.js';
 
 describe('ConfigManager Integration', () => {
     describe('CONFIG_DEFAULTS integration', () => {
-        it.each(Object.entries(CONFIG_DEFAULTS))('should return correct default for key "%s"', (key, expectedValue) => {
-            const config = new ConfigManager(createMockAdapter());
-            expect(config.get(key)).toBe(expectedValue);
-        });
+        it.each(Object.entries(CONFIG_DEFAULTS))(
+            'should return correct default for key "%s"',
+            (key, expectedValue) => {
+                const config = new ConfigManager(createMockAdapter());
+                expect(config.get(key)).toBe(expectedValue);
+            }
+        );
     });
 
     it('should handle errors in configGet and fall back', () => {
@@ -1335,14 +1470,21 @@ describe('ConfigManager Integration', () => {
     });
 
     it('should fall back to CONFIG_DEFAULTS when configGet returns null', () => {
-        const config = new ConfigManager(createMockAdapter({ configGet: () => null }));
+        const config = new ConfigManager(
+            createMockAdapter({ configGet: () => null })
+        );
         expect(config.get('overlayCorner')).toBe(CONFIG_DEFAULTS.overlayCorner);
     });
 
     it('should handle non-string values from configGet', () => {
         const config = new ConfigManager(
             createMockAdapter({
-                configGet: key => (key === 'someInt' ? 42 : key === 'someFloat' ? 1.5 : undefined),
+                configGet: key =>
+                    key === 'someInt'
+                        ? 42
+                        : key === 'someFloat'
+                          ? 1.5
+                          : undefined,
             })
         );
         expect(config.getInt('someInt')).toBe(42);
@@ -1352,7 +1494,8 @@ describe('ConfigManager Integration', () => {
     it('should handle falsy but valid values (0 and empty string)', () => {
         const config = new ConfigManager(
             createMockAdapter({
-                configGet: key => (key === 'zero' ? 0 : key === 'empty' ? '' : undefined),
+                configGet: key =>
+                    key === 'zero' ? 0 : key === 'empty' ? '' : undefined,
             })
         );
         expect(config.get('zero')).toBe(0);
@@ -1395,29 +1538,39 @@ config = new ConfigManager(createMockAdapter());
 
 Add import: `import { createMockAdapter } from '../../mocks/adapter.js';`
 
-- [x] **Update `tests/unit/core/overlay.test.js`** — replace all `new ConfigManager()` and `new ConfigManager(key => ...)` calls:
+- [x] **Update `tests/unit/core/overlay.test.js`** — replace all
+      `new ConfigManager()` and `new ConfigManager(key => ...)` calls:
 
 - `new ConfigManager()` → `new ConfigManager(createMockAdapter())`
-- `new ConfigManager(key => (key === 'overlayCorner' ? 'top-left' : undefined))` → `new ConfigManager(createMockAdapter({ configGet: key => key === 'overlayCorner' ? 'top-left' : undefined }))`
-- `new ConfigManager(key => (key === 'overlayCorner' ? 'top-right' : undefined))` → `new ConfigManager(createMockAdapter({ configGet: key => key === 'overlayCorner' ? 'top-right' : undefined }))`
+- `new ConfigManager(key => (key === 'overlayCorner' ? 'top-left' : undefined))`
+  →
+  `new ConfigManager(createMockAdapter({ configGet: key => key === 'overlayCorner' ? 'top-left' : undefined }))`
+- `new ConfigManager(key => (key === 'overlayCorner' ? 'top-right' : undefined))`
+  →
+  `new ConfigManager(createMockAdapter({ configGet: key => key === 'overlayCorner' ? 'top-right' : undefined }))`
 
 Add import: `import { createMockAdapter } from '../../mocks/adapter.js';`
 
-- [x] **Update `tests/ui/info.ui.test.js`, `tests/ui/search.ui.test.js`, `tests/ui/zoomed.ui.test.js`** — each has one `new ConfigManager()`:
+- [x] **Update `tests/ui/info.ui.test.js`, `tests/ui/search.ui.test.js`,
+      `tests/ui/zoomed.ui.test.js`** — each has one `new ConfigManager()`:
 
-Replace `new ConfigManager()` with `new ConfigManager(createMockAdapter())` and add `import { createMockAdapter } from '../mocks/adapter.js';`
+Replace `new ConfigManager()` with `new ConfigManager(createMockAdapter())` and
+add `import { createMockAdapter } from '../mocks/adapter.js';`
 
 - [x] **Update `tests/ui/browse.ui.test.js`** — three uses:
 
 - `new ConfigManager()` → `new ConfigManager(createMockAdapter())`
-- `new ConfigManager(key => { ... })` (two instances with overlayCorner/fadeThreshold logic) → `new ConfigManager(createMockAdapter({ configGet: key => { ... } }))`
+- `new ConfigManager(key => { ... })` (two instances with
+  overlayCorner/fadeThreshold logic) →
+  `new ConfigManager(createMockAdapter({ configGet: key => { ... } }))`
 
 Add import: `import { createMockAdapter } from '../mocks/adapter.js';`
 
 - [x] **Update `tests/ui/overlay.ui.test.js`** — ~15 uses:
 
 Pattern: `new ConfigManager()` → `new ConfigManager(createMockAdapter())`
-Pattern: `new ConfigManager(key => { ... })` → `new ConfigManager(createMockAdapter({ configGet: key => { ... } }))`
+Pattern: `new ConfigManager(key => { ... })` →
+`new ConfigManager(createMockAdapter({ configGet: key => { ... } }))`
 
 Add import: `import { createMockAdapter } from '../mocks/adapter.js';`
 
@@ -1451,7 +1604,8 @@ With:
 const config = new ConfigManager(adapter);
 ```
 
-This line is already the adapter form — **no change needed** since `WebExtensionAdapter` implements `configGet`.
+This line is already the adapter form — **no change needed** since
+`WebExtensionAdapter` implements `configGet`.
 
 - [x] **Run all tests — expect all pass:**
 
@@ -1481,7 +1635,8 @@ git commit -m "refactor(config-manager): constructor always takes a PlatformAdap
 
 ## Task 17: refactor(overlay) — remove unused displayTitle param
 
-**Files:** `src/core/overlay.js`, `src/core/app.js`, `tests/unit/core/overlay.test.js`
+**Files:** `src/core/overlay.js`, `src/core/app.js`,
+`tests/unit/core/overlay.test.js`
 
 - [x] **Run existing overlay tests to establish baseline:**
 
@@ -1489,7 +1644,8 @@ git commit -m "refactor(config-manager): constructor always takes a PlatformAdap
 npx vitest run tests/unit/core/overlay.test.js
 ```
 
-- [x] **Update `src/core/overlay.js`** — remove `_displayTitle` from both methods:
+- [x] **Update `src/core/overlay.js`** — remove `_displayTitle` from both
+      methods:
 
 Replace:
 
@@ -1533,7 +1689,8 @@ With:
 this.#renderer.injectLoadingOverlay(container);
 ```
 
-- [x] **Update any test calls** in `tests/unit/core/overlay.test.js` that pass a second argument to `injectLoadingOverlay` — remove the argument.
+- [x] **Update any test calls** in `tests/unit/core/overlay.test.js` that pass a
+      second argument to `injectLoadingOverlay` — remove the argument.
 
 - [x] **Run — expect all pass:**
 
@@ -1565,7 +1722,9 @@ npx vitest run tests/unit/core/app.test.js -t "DOM mutations"
 Replace:
 
 ```js
-const hasElements = mutations.some(m => Array.from(m.addedNodes).some(n => n.nodeType === Node.ELEMENT_NODE));
+const hasElements = mutations.some(m =>
+    Array.from(m.addedNodes).some(n => n.nodeType === Node.ELEMENT_NODE)
+);
 ```
 
 With:
@@ -1603,7 +1762,9 @@ git commit -m "perf(app): replace Array.from in MutationObserver with for...of"
 ```js
 it('should call decorateRoot on mutation target rather than full document when nodes are added', async () => {
     const mockAdapter = createMockAdapter();
-    const spy = vi.spyOn(ApiClientManager.prototype, 'getData').mockResolvedValue({ apiTitle: 'Test' });
+    const spy = vi
+        .spyOn(ApiClientManager.prototype, 'getData')
+        .mockResolvedValue({ apiTitle: 'Test' });
 
     const parent = document.createElement('div');
     document.body.appendChild(parent);
@@ -1613,12 +1774,15 @@ it('should call decorateRoot on mutation target rather than full document when n
     spy.mockClear();
 
     const card = document.createElement('div');
-    card.innerHTML = '<div class="title-card"><div class="fallback-text">New Film</div></div>';
+    card.innerHTML =
+        '<div class="title-card"><div class="fallback-text">New Film</div></div>';
     parent.appendChild(card);
 
     const discoverSpy = vi.spyOn(SurfaceManager.prototype, 'discover');
 
-    mockMutationObserverInstance.trigger([{ addedNodes: [card], target: parent }]);
+    mockMutationObserverInstance.trigger([
+        { addedNodes: [card], target: parent },
+    ]);
 
     vi.advanceTimersByTime(DECORATION_DEBOUNCE_MS + 100);
     await vi.runAllTimersAsync();
@@ -1657,7 +1821,8 @@ npx vitest run tests/unit/core/app.test.js -t "mutation target"
 
 ```js
 this.#debouncedDecorate = debounce(() => {
-    const roots = this.#pendingRoots.size > 0 ? [...this.#pendingRoots] : [document];
+    const roots =
+        this.#pendingRoots.size > 0 ? [...this.#pendingRoots] : [document];
     this.#pendingRoots.clear();
     runIdle(() => roots.forEach(root => this.decorateRoot(root)));
 }, DECORATION_DEBOUNCE_MS);
@@ -1684,7 +1849,9 @@ this.#observer = new MutationObserver(mutations => {
 });
 ```
 
-**4.** Navigation events (pushState, replaceState, popstate) don't add to `#pendingRoots`, so they naturally fall back to `[document]` when the debounce fires. No change needed there.
+**4.** Navigation events (pushState, replaceState, popstate) don't add to
+`#pendingRoots`, so they naturally fall back to `[document]` when the debounce
+fires. No change needed there.
 
 - [x] **Run — expect all pass:**
 
@@ -1744,7 +1911,10 @@ while (this.#queue.length > 0) {
         lastGlobal = Number.isNaN(parsed) ? 0 : parsed;
     }
 
-    const wait = Math.max(0, this.#minInterval - (now - Math.max(this.#lastLocalReqTime, lastGlobal)));
+    const wait = Math.max(
+        0,
+        this.#minInterval - (now - Math.max(this.#lastLocalReqTime, lastGlobal))
+    );
     if (wait > 0) {
         await new Promise(r => setTimeout(r, wait));
         continue;
@@ -1752,7 +1922,10 @@ while (this.#queue.length > 0) {
 
     this.#lastLocalReqTime = Date.now();
     if (this.#globalSyncKey && this.#adapter) {
-        await this.#adapter.storageSet(this.#globalSyncKey, this.#lastLocalReqTime.toString());
+        await this.#adapter.storageSet(
+            this.#globalSyncKey,
+            this.#lastLocalReqTime.toString()
+        );
     }
 
     const { url, resolve, reject, fetchFn, responseType } = this.#queue.shift();
@@ -1777,7 +1950,10 @@ while (this.#queue.length > 0) {
         lastGlobal = Number.isNaN(parsed) ? 0 : parsed;
     }
 
-    const wait = Math.max(0, this.#minInterval - (now - Math.max(this.#lastLocalReqTime, lastGlobal)));
+    const wait = Math.max(
+        0,
+        this.#minInterval - (now - Math.max(this.#lastLocalReqTime, lastGlobal))
+    );
     if (wait > 0) {
         await new Promise(r => setTimeout(r, wait));
         // Re-read storage after waiting, then restart loop
@@ -1787,7 +1963,10 @@ while (this.#queue.length > 0) {
     // No wait needed — fire immediately without re-reading storage
     this.#lastLocalReqTime = Date.now();
     if (this.#globalSyncKey && this.#adapter) {
-        await this.#adapter.storageSet(this.#globalSyncKey, this.#lastLocalReqTime.toString());
+        await this.#adapter.storageSet(
+            this.#globalSyncKey,
+            this.#lastLocalReqTime.toString()
+        );
     }
 
     const { url, resolve, reject, fetchFn, responseType } = this.#queue.shift();
@@ -1800,7 +1979,11 @@ while (this.#queue.length > 0) {
 }
 ```
 
-Note: the structure is identical but the comment makes the intent explicit. The actual reduction in storage reads comes from the fact that `continue` causes the loop to re-read at the top (after a wait), while the no-wait path proceeds directly. For a sequence of requests with `interval=0`, each iteration reads once and fires.
+Note: the structure is identical but the comment makes the intent explicit. The
+actual reduction in storage reads comes from the fact that `continue` causes the
+loop to re-read at the top (after a wait), while the no-wait path proceeds
+directly. For a sequence of requests with `interval=0`, each iteration reads
+once and fires.
 
 - [x] **Run — expect all pass:**
 
@@ -1819,7 +2002,8 @@ git commit -m "perf(request-queue): read global storage timestamp once per proce
 
 ## Task 21: perf(app) — add safety timeout to #inFlight entries
 
-**Files:** `src/core/app.js`, `src/core/constants.js`, `tests/unit/core/app.test.js`
+**Files:** `src/core/app.js`, `src/core/constants.js`,
+`tests/unit/core/app.test.js`
 
 - [x] **Add constant to `src/core/constants.js`:**
 
@@ -1837,7 +2021,9 @@ it('should remove inFlight entry and log error if API call hangs past timeout', 
         </div>
     `;
     const logSpy = vi.spyOn(logger, 'error').mockImplementation(() => {});
-    vi.spyOn(ApiClientManager.prototype, 'getData').mockReturnValue(new Promise(() => {})); // never resolves
+    vi.spyOn(ApiClientManager.prototype, 'getData').mockReturnValue(
+        new Promise(() => {})
+    ); // never resolves
 
     appRef = startApp(createMockAdapter());
     await Promise.resolve();
@@ -1846,7 +2032,10 @@ it('should remove inFlight entry and log error if API call hangs past timeout', 
     // Advance past INFLIGHT_TIMEOUT_MS (30000ms)
     await vi.advanceTimersByTimeAsync(31_000);
 
-    expect(logSpy).toHaveBeenCalledWith('decorateContainer failed', expect.any(Error));
+    expect(logSpy).toHaveBeenCalledWith(
+        'decorateContainer failed',
+        expect.any(Error)
+    );
     logSpy.mockRestore();
 });
 ```
@@ -1857,7 +2046,8 @@ it('should remove inFlight entry and log error if API call hangs past timeout', 
 npx vitest run tests/unit/core/app.test.js -t "hangs past timeout"
 ```
 
-- [x] **Update `src/core/app.js`** — add the import and update `#decorateContainer`:
+- [x] **Update `src/core/app.js`** — add the import and update
+      `#decorateContainer`:
 
 Add import at top:
 
@@ -1883,11 +2073,15 @@ With:
 let promise = this.#inFlight.get(dedupKey);
 if (!promise) {
     const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('inflight timeout')), INFLIGHT_TIMEOUT_MS)
+        setTimeout(
+            () => reject(new Error('inflight timeout')),
+            INFLIGHT_TIMEOUT_MS
+        )
     );
-    promise = Promise.race([this.#api.getData(displayTitle), timeoutPromise]).finally(() =>
-        this.#inFlight.delete(dedupKey)
-    );
+    promise = Promise.race([
+        this.#api.getData(displayTitle),
+        timeoutPromise,
+    ]).finally(() => this.#inFlight.delete(dedupKey));
     this.#inFlight.set(dedupKey, promise);
 }
 ```
@@ -1941,13 +2135,19 @@ describe('content.js entry point', () => {
     beforeEach(async () => {
         vi.resetModules();
 
-        mockAppRef = { refreshStyles: vi.fn(), clearCache: vi.fn(), disconnect: vi.fn() };
+        mockAppRef = {
+            refreshStyles: vi.fn(),
+            clearCache: vi.fn(),
+            disconnect: vi.fn(),
+        };
 
         vi.mock('webextension-polyfill', () => ({
             default: {
                 storage: {
                     local: {
-                        get: vi.fn().mockResolvedValue({ overlayCorner: 'top-right' }),
+                        get: vi
+                            .fn()
+                            .mockResolvedValue({ overlayCorner: 'top-right' }),
                     },
                     onChanged: {
                         addListener: vi.fn(fn => {
@@ -2056,7 +2256,9 @@ describe('options.js entry point', () => {
 
         renderSpy = vi.fn().mockResolvedValue(undefined);
         vi.mock('../../../src/core/ui/settings-ui.js', () => ({
-            SettingsUI: vi.fn().mockImplementation(() => ({ render: renderSpy })),
+            SettingsUI: vi
+                .fn()
+                .mockImplementation(() => ({ render: renderSpy })),
         }));
 
         await import('../../../src/targets/extension/options.js');
@@ -2087,7 +2289,8 @@ git commit -m "test(options): add smoke test for options.js entry point"
 
 **Files:** `tests/integration/api-clients.test.js`
 
-- [x] **Replace the conditional pattern** in `tests/integration/api-clients.test.js`. Find:
+- [x] **Replace the conditional pattern** in
+      `tests/integration/api-clients.test.js`. Find:
 
 ```js
 if (!hasCredentials(credentials)) {
@@ -2115,29 +2318,50 @@ const adapter = {
 };
 const disabledManager = new DisabledClientsManager(adapter);
 
-it.skipIf(!hasCredentials(credentials))('should fetch real data from XMDB', async () => {
-    const client = new XmdbApiClient(disabledManager, adapter, configManager);
-    const result = await client.fetch(DISPLAY_TITLE);
-    expectCommonTitleFields(result, ApiSource.XMDB);
-    expectPercentageRating(result.mcRating, 'XMDB Metacritic');
-    expect(result.rtRating).toBeNull();
-});
+it.skipIf(!hasCredentials(credentials))(
+    'should fetch real data from XMDB',
+    async () => {
+        const client = new XmdbApiClient(
+            disabledManager,
+            adapter,
+            configManager
+        );
+        const result = await client.fetch(DISPLAY_TITLE);
+        expectCommonTitleFields(result, ApiSource.XMDB);
+        expectPercentageRating(result.mcRating, 'XMDB Metacritic');
+        expect(result.rtRating).toBeNull();
+    }
+);
 
-it.skipIf(!hasCredentials(credentials))('should fetch real data from OMDB', async () => {
-    const client = new OmdbApiClient(disabledManager, adapter, configManager);
-    const result = await client.fetch(DISPLAY_TITLE);
-    expectCommonTitleFields(result, ApiSource.OMDB);
-    expectPercentageRating(result.rtRating, 'OMDB Rotten Tomatoes');
-    expectPercentageRating(result.mcRating, 'OMDB Metacritic');
-});
+it.skipIf(!hasCredentials(credentials))(
+    'should fetch real data from OMDB',
+    async () => {
+        const client = new OmdbApiClient(
+            disabledManager,
+            adapter,
+            configManager
+        );
+        const result = await client.fetch(DISPLAY_TITLE);
+        expectCommonTitleFields(result, ApiSource.OMDB);
+        expectPercentageRating(result.rtRating, 'OMDB Rotten Tomatoes');
+        expectPercentageRating(result.mcRating, 'OMDB Metacritic');
+    }
+);
 
-it.skipIf(!hasCredentials(credentials))('should fetch real data from IMDb API Dev', async () => {
-    const client = new ImdbApiDevClient(disabledManager, adapter, configManager);
-    const result = await client.fetch(DISPLAY_TITLE);
-    expectCommonTitleFields(result, ApiSource.IMDBAPI);
-    expectPercentageRating(result.mcRating, 'IMDb API Dev Metacritic');
-    expect(result.rtRating).toBeNull();
-});
+it.skipIf(!hasCredentials(credentials))(
+    'should fetch real data from IMDb API Dev',
+    async () => {
+        const client = new ImdbApiDevClient(
+            disabledManager,
+            adapter,
+            configManager
+        );
+        const result = await client.fetch(DISPLAY_TITLE);
+        expectCommonTitleFields(result, ApiSource.IMDBAPI);
+        expectPercentageRating(result.mcRating, 'IMDb API Dev Metacritic');
+        expect(result.rtRating).toBeNull();
+    }
+);
 ```
 
 - [x] **Run — expect all pass (credential tests skip if no keys):**
@@ -2159,7 +2383,8 @@ git commit -m "test(integration): use it.skipIf for credential-gated tests"
 
 **Files:** `tests/unit/core/request-queue.test.js`
 
-- [x] **Update the `'should clear queue'` test** — it already has a comment but expand it:
+- [x] **Update the `'should clear queue'` test** — it already has a comment but
+      expand it:
 
 Replace:
 
@@ -2202,7 +2427,8 @@ git commit -m "test(request-queue): document timing assumption in clear() test"
 
 **Files:** `tests/unit/core/surfaces.test.js`
 
-- [x] **Add parameterised tests** for alternate selectors. Append to `tests/unit/core/surfaces.test.js`:
+- [x] **Add parameterised tests** for alternate selectors. Append to
+      `tests/unit/core/surfaces.test.js`:
 
 ```js
 describe('previewModal fallback selectors', () => {
@@ -2215,9 +2441,18 @@ describe('previewModal fallback selectors', () => {
             '<div class="previewModal"><div class="previewModal--wrapper"><img alt="Wrapper Title"></div></div>',
             'Wrapper Title',
         ],
-        ['<div class="previewModal"><img alt="Direct Title"></div>', 'Direct Title'],
-        ['<div class="previewModal"><div data-uia="previewModal-title">UIA Title</div></div>', 'UIA Title'],
-        ['<div class="previewModal"><div class="previewModal--boxarttitle">Boxart Title</div></div>', 'Boxart Title'],
+        [
+            '<div class="previewModal"><img alt="Direct Title"></div>',
+            'Direct Title',
+        ],
+        [
+            '<div class="previewModal"><div data-uia="previewModal-title">UIA Title</div></div>',
+            'UIA Title',
+        ],
+        [
+            '<div class="previewModal"><div class="previewModal--boxarttitle">Boxart Title</div></div>',
+            'Boxart Title',
+        ],
         ['<div class="previewModal"><h3>H3 Title</h3></div>', 'H3 Title'],
     ])('discovers title from selector: %s', (html, expectedTitle) => {
         document.body.innerHTML = html;
@@ -2231,15 +2466,30 @@ describe('previewModal fallback selectors', () => {
 describe('jawBone fallback selectors', () => {
     it.each([
         ['<div class="jawBone"><img alt="JawBone Alt"></div>', 'JawBone Alt'],
-        ['<div class="jawBoneContainer"><img alt="Container Alt"></div>', 'Container Alt'],
-        ['<div class="previewModal--detailsMetadata"><img alt="Details Alt"></div>', 'Details Alt'],
-        ['<div class="jawBone"><div class="image-fallback-text">Fallback Text</div></div>', 'Fallback Text'],
+        [
+            '<div class="jawBoneContainer"><img alt="Container Alt"></div>',
+            'Container Alt',
+        ],
+        [
+            '<div class="previewModal--detailsMetadata"><img alt="Details Alt"></div>',
+            'Details Alt',
+        ],
+        [
+            '<div class="jawBone"><div class="image-fallback-text">Fallback Text</div></div>',
+            'Fallback Text',
+        ],
         [
             '<div class="jawBoneContainer"><div class="image-fallback-text">Container Fallback</div></div>',
             'Container Fallback',
         ],
-        ['<div class="previewModal--detailsMetadata"><h3>Details H3</h3></div>', 'Details H3'],
-        ['<div class="previewModal--detailsMetadata"><div class="title">Details Title</div></div>', 'Details Title'],
+        [
+            '<div class="previewModal--detailsMetadata"><h3>Details H3</h3></div>',
+            'Details H3',
+        ],
+        [
+            '<div class="previewModal--detailsMetadata"><div class="title">Details Title</div></div>',
+            'Details Title',
+        ],
         [
             '<div class="previewModal--detailsMetadata"><div data-uia="previewModal-title">Details UIA</div></div>',
             'Details UIA',
@@ -2279,7 +2529,8 @@ git commit -m "test(surfaces): add tests for fallback selectors per surface"
 npm run build:userscript
 ```
 
-- [x] **Find the userscript output config** in `rollup.config.js` — the block with `format: 'iife'`. Add `sourcemap: 'inline'`:
+- [x] **Find the userscript output config** in `rollup.config.js` — the block
+      with `format: 'iife'`. Add `sourcemap: 'inline'`:
 
 ```js
 output: {
@@ -2312,7 +2563,9 @@ git commit -m "build(rollup): add inline source map for userscript bundle"
 
 **Files:** `rollup.config.js`
 
-- [x] **Find the `strip-license-header` plugin** in `rollup.config.js`. It defines a regex inside the `transform` function. Hoist it to module level and anchor it to the start of the file.
+- [x] **Find the `strip-license-header` plugin** in `rollup.config.js`. It
+      defines a regex inside the `transform` function. Hoist it to module level
+      and anchor it to the start of the file.
 
 Locate the plugin definition (looks like):
 
@@ -2362,13 +2615,19 @@ git commit -m "build(rollup): hoist and tighten strip-license-header regex"
 
 **Files:** `scripts/package.js`
 
-- [x] **Read `scripts/package.js`** to find where each extension directory is zipped, then add a verification step before each zip call.
+- [x] **Read `scripts/package.js`** to find where each extension directory is
+      zipped, then add a verification step before each zip call.
 
 Add a helper function near the top of `scripts/package.js` (after the imports):
 
 ```js
 function verifyDistFiles(dir, target) {
-    const required = ['manifest.json', 'content.js', 'options.html', 'options.js'];
+    const required = [
+        'manifest.json',
+        'content.js',
+        'options.html',
+        'options.js',
+    ];
     const bgFile = target === 'firefox' ? 'background.js' : 'service-worker.js';
     for (const file of [...required, bgFile]) {
         const filePath = path.join(dir, file);
@@ -2379,7 +2638,8 @@ function verifyDistFiles(dir, target) {
 }
 ```
 
-Call `verifyDistFiles(dir, target)` before each `archiver` zip operation. For example, before zipping Chrome:
+Call `verifyDistFiles(dir, target)` before each `archiver` zip operation. For
+example, before zipping Chrome:
 
 ```js
 verifyDistFiles(chromeDir, 'chrome');
@@ -2465,7 +2725,8 @@ All tests pass.
 npm run build
 ```
 
-No errors; `dist/` contains `FlixMonkey.user.js`, `firefox/`, `chrome/`, and the zip archives.
+No errors; `dist/` contains `FlixMonkey.user.js`, `firefox/`, `chrome/`, and the
+zip archives.
 
 - [x] **Run lint:**
 

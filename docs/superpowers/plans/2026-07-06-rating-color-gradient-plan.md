@@ -1,10 +1,18 @@
 # Rating Color Gradient Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add threshold-based gradient text color to rating values in FlixMonkey overlays, with red for low ratings (≤ 5.0/50%), dark green for high ratings (≥ 9.0/90%), and smooth interpolation between thresholds.
+**Goal:** Add threshold-based gradient text color to rating values in FlixMonkey
+overlays, with red for low ratings (≤ 5.0/50%), dark green for high ratings (≥
+9.0/90%), and smooth interpolation between thresholds.
 
-**Architecture:** Feature implemented via new constants and a helper method in OverlayRenderer. Color calculation uses linear interpolation between red (#ff0000) and dark green (#00cc00) based on rating value relative to thresholds. Applied as inline styles to rating value spans.
+**Architecture:** Feature implemented via new constants and a helper method in
+OverlayRenderer. Color calculation uses linear interpolation between red
+(#ff0000) and dark green (#00cc00) based on rating value relative to thresholds.
+Applied as inline styles to rating value spans.
 
 **Tech Stack:** JavaScript ES2022, Vitest, ESLint, Prettier
 
@@ -38,11 +46,13 @@
 
 **Interfaces:**
 
-- Produces: `RATING_COLOR_LOW_THRESHOLD`, `RATING_COLOR_HIGH_THRESHOLD`, `RATING_COLOR_RED`, `RATING_COLOR_GREEN`
+- Produces: `RATING_COLOR_LOW_THRESHOLD`, `RATING_COLOR_HIGH_THRESHOLD`,
+  `RATING_COLOR_RED`, `RATING_COLOR_GREEN`
 
 - [x] **Step 1: Add constants to constants.js**
 
-Add the following exports after the existing constants in `src/core/constants.js`:
+Add the following exports after the existing constants in
+`src/core/constants.js`:
 
 ```javascript
 // Rating color thresholds
@@ -56,8 +66,7 @@ export const RATING_COLOR_GREEN = '#00cc00'; // Dark green
 
 - [x] **Step 2: Verify file compiles and lint passes**
 
-Run: `npm run lint`
-Expected: PASS
+Run: `npm run lint` Expected: PASS
 
 - [x] **Step 3: Commit constants addition**
 
@@ -80,7 +89,8 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 
 **Interfaces:**
 
-- Consumes: `RATING_COLOR_LOW_THRESHOLD`, `RATING_COLOR_HIGH_THRESHOLD`, `RATING_COLOR_RED`, `RATING_COLOR_GREEN` from constants.js
+- Consumes: `RATING_COLOR_LOW_THRESHOLD`, `RATING_COLOR_HIGH_THRESHOLD`,
+  `RATING_COLOR_RED`, `RATING_COLOR_GREEN` from constants.js
 - Produces: `OverlayRenderer.#calculateRatingColor(rating, isPercentage)` method
 
 - [x] **Step 1: Write the failing tests for #calculateRatingColor**
@@ -116,7 +126,9 @@ describe('OverlayRenderer.#calculateRatingColor', () => {
         });
 
         it('returns red for rating at low threshold', () => {
-            const result = renderer.#calculateRatingColor(RATING_COLOR_LOW_THRESHOLD);
+            const result = renderer.#calculateRatingColor(
+                RATING_COLOR_LOW_THRESHOLD
+            );
             expect(result).toBe(RATING_COLOR_RED);
         });
 
@@ -126,7 +138,9 @@ describe('OverlayRenderer.#calculateRatingColor', () => {
         });
 
         it('returns green for rating at high threshold', () => {
-            const result = renderer.#calculateRatingColor(RATING_COLOR_HIGH_THRESHOLD);
+            const result = renderer.#calculateRatingColor(
+                RATING_COLOR_HIGH_THRESHOLD
+            );
             expect(result).toBe(RATING_COLOR_GREEN);
         });
 
@@ -198,12 +212,14 @@ describe('OverlayRenderer.#calculateRatingColor', () => {
 
 - [x] **Step 2: Run tests to verify they fail**
 
-Run: `npm test -- --reporter=verbose --run tests/unit/overlay.test.js`
-Expected: FAIL with "Cannot read private member #calculateRatingColor from an object whose class did not declare it"
+Run: `npm test -- --reporter=verbose --run tests/unit/overlay.test.js` Expected:
+FAIL with "Cannot read private member #calculateRatingColor from an object whose
+class did not declare it"
 
 - [x] **Step 3: Add #calculateRatingColor method to OverlayRenderer**
 
-Add to `src/core/overlay.js` inside the `OverlayRenderer` class, before the `#formatImdbRating` method:
+Add to `src/core/overlay.js` inside the `OverlayRenderer` class, before the
+`#formatImdbRating` method:
 
 ```javascript
 #calculateRatingColor(rating, isPercentage = false) {
@@ -246,8 +262,8 @@ import {
 
 - [x] **Step 5: Run tests to verify they pass**
 
-Run: `npm test -- --reporter=verbose --run tests/unit/overlay.test.js`
-Expected: PASS for all #calculateRatingColor tests
+Run: `npm test -- --reporter=verbose --run tests/unit/overlay.test.js` Expected:
+PASS for all #calculateRatingColor tests
 
 - [x] **Step 6: Commit color calculation method**
 
@@ -270,8 +286,10 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 
 **Interfaces:**
 
-- Consumes: `OverlayRenderer.#calculateRatingColor(rating, isPercentage)` from Task 2
-- Produces: Modified `#createRatingElement` method that applies inline color styles
+- Consumes: `OverlayRenderer.#calculateRatingColor(rating, isPercentage)` from
+  Task 2
+- Produces: Modified `#createRatingElement` method that applies inline color
+  styles
 
 - [x] **Step 1: Write tests for color application in rating elements**
 
@@ -331,8 +349,8 @@ describe('Rating element color application', () => {
 
 - [x] **Step 2: Run tests to verify they fail**
 
-Run: `npm test -- --reporter=verbose --run tests/unit/overlay.test.js`
-Expected: FAIL with color application tests failing (colors not yet applied)
+Run: `npm test -- --reporter=verbose --run tests/unit/overlay.test.js` Expected:
+FAIL with color application tests failing (colors not yet applied)
 
 - [x] **Step 3: Modify #createRatingElement to apply gradient colors**
 
@@ -364,13 +382,12 @@ with:
 
 - [x] **Step 4: Run tests to verify they pass**
 
-Run: `npm test -- --reporter=verbose --run tests/unit/overlay.test.js`
-Expected: PASS for all color application tests
+Run: `npm test -- --reporter=verbose --run tests/unit/overlay.test.js` Expected:
+PASS for all color application tests
 
 - [x] **Step 5: Run full test suite to ensure no regressions**
 
-Run: `npm test`
-Expected: PASS (all tests pass, including existing ones)
+Run: `npm test` Expected: PASS (all tests pass, including existing ones)
 
 - [x] **Step 6: Commit color application to rating elements**
 
@@ -553,27 +570,24 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 
 - [x] **Step 1: Run full test suite**
 
-Run: `npm test`
-Expected: PASS (all tests including new ones)
+Run: `npm test` Expected: PASS (all tests including new ones)
 
 - [x] **Step 2: Run lint**
 
-Run: `npm run lint`
-Expected: PASS
+Run: `npm run lint` Expected: PASS
 
 - [x] **Step 3: Run format check**
 
-Run: `npm run format:check`
-Expected: PASS
+Run: `npm run format:check` Expected: PASS
 
 - [x] **Step 4: Run build to verify no errors**
 
-Run: `npm run build`
-Expected: SUCCESS (all targets build without errors)
+Run: `npm run build` Expected: SUCCESS (all targets build without errors)
 
 - [x] **Step 5: Manual verification (optional)**
 
-Open `rating-colors-demo.html` in browser to visually verify the gradient colors match the implementation.
+Open `rating-colors-demo.html` in browser to visually verify the gradient colors
+match the implementation.
 
 - [x] **Step 6: Final commit with all changes**
 
@@ -633,10 +647,14 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 
 ## Execution Handoff
 
-**Plan complete and saved to `docs/superpowers/plans/2026-07-06-rating-color-gradient-plan.md`. Two execution options:**
+**Plan complete and saved to
+`docs/superpowers/plans/2026-07-06-rating-color-gradient-plan.md`. Two execution
+options:**
 
-**1. Subagent-Driven (recommended)** - I dispatch a fresh subagent per task, review between tasks, fast iteration
+**1. Subagent-Driven (recommended)** - I dispatch a fresh subagent per task,
+review between tasks, fast iteration
 
-**2. Inline Execution** - Execute tasks in this session using executing-plans, batch execution with checkpoints
+**2. Inline Execution** - Execute tasks in this session using executing-plans,
+batch execution with checkpoints
 
 **Which approach?**
