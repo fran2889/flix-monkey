@@ -1,10 +1,19 @@
 # Dependency Scan & Age Gate Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add layered supply-chain defences — vulnerability scanning on PRs, cooldown periods for Dependabot updates, and npm minimum release age enforcement.
+**Goal:** Add layered supply-chain defences — vulnerability scanning on PRs,
+cooldown periods for Dependabot updates, and npm minimum release age
+enforcement.
 
-**Architecture:** Three config-only changes across CI workflows, Dependabot config, and npm config. No application code or tests — these are infrastructure guardrails that layer: Dependabot cooldown delays fresh packages, dependency-review catches vulns on PRs, and npm's min-release-age blocks young packages at install time.
+**Architecture:** Three config-only changes across CI workflows, Dependabot
+config, and npm config. No application code or tests — these are infrastructure
+guardrails that layer: Dependabot cooldown delays fresh packages,
+dependency-review catches vulns on PRs, and npm's min-release-age blocks young
+packages at install time.
 
 **Tech Stack:** GitHub Actions, Dependabot, npm 11.x
 
@@ -28,7 +37,8 @@
 
 - [x] **Step 1: Create the workflow file**
 
-This project SHA-pins all GitHub Actions with a `# vN` comment. Use the same pattern.
+This project SHA-pins all GitHub Actions with a `# vN` comment. Use the same
+pattern.
 
 ```yaml
 name: Dependency Review
@@ -61,10 +71,11 @@ Key choices matching existing conventions:
 
 - [x] **Step 2: Verify formatting**
 
-Run: `npx prettier --check .github/workflows/dependency-review.yml`
-Expected: The file passes Prettier checks (no formatting changes needed).
+Run: `npx prettier --check .github/workflows/dependency-review.yml` Expected:
+The file passes Prettier checks (no formatting changes needed).
 
-If it fails, run `npx prettier --write .github/workflows/dependency-review.yml` and inspect the diff.
+If it fails, run `npx prettier --write .github/workflows/dependency-review.yml`
+and inspect the diff.
 
 - [x] **Step 3: Commit**
 
@@ -128,15 +139,17 @@ updates:
 
 Changes from current file:
 
-- `github-actions` entry: added `cooldown.default-days: 10` — no semver granularity for actions, so only `default-days` applies
-- `npm` entry: added `cooldown` block with all four keys — `default-days: 10` as baseline, then semver-specific overrides (5/10/20 for patch/minor/major)
+- `github-actions` entry: added `cooldown.default-days: 10` — no semver
+  granularity for actions, so only `default-days` applies
+- `npm` entry: added `cooldown` block with all four keys — `default-days: 10` as
+  baseline, then semver-specific overrides (5/10/20 for patch/minor/major)
 
-Security updates bypass cooldown automatically — this is Dependabot's built-in behaviour, no config needed.
+Security updates bypass cooldown automatically — this is Dependabot's built-in
+behaviour, no config needed.
 
 - [x] **Step 2: Verify formatting**
 
-Run: `npx prettier --check .github/dependabot.yml`
-Expected: Passes.
+Run: `npx prettier --check .github/dependabot.yml` Expected: Passes.
 
 - [x] **Step 3: Commit**
 
@@ -162,12 +175,15 @@ engine-strict=true
 min-release-age=5
 ```
 
-`min-release-age=5` means npm refuses to install any package version published less than 5 days ago. This is a native npm 11.x feature (Node >= 24 is already required by this project's `engines` field). The value matches the Dependabot patch cooldown so local installs and Dependabot are in sync.
+`min-release-age=5` means npm refuses to install any package version published
+less than 5 days ago. This is a native npm 11.x feature (Node >= 24 is already
+required by this project's `engines` field). The value matches the Dependabot
+patch cooldown so local installs and Dependabot are in sync.
 
 - [x] **Step 2: Verify npm respects the setting**
 
-Run: `npm config list --location=project`
-Expected output includes: `min-release-age = 5`
+Run: `npm config list --location=project` Expected output includes:
+`min-release-age = 5`
 
 This confirms npm reads the `.npmrc` setting correctly.
 
@@ -184,7 +200,8 @@ git commit -m "ci: add npm min-release-age to block freshly published packages"
 
 After all three tasks, verify the full set of changes:
 
-- [x] `npx prettier --check .github/workflows/dependency-review.yml .github/dependabot.yml` passes
+- [x] `npx prettier --check .github/workflows/dependency-review.yml .github/dependabot.yml`
+      passes
 - [x] `npm run lint` passes (no JS changes, but sanity check)
 - [x] `npm config list --location=project` shows `min-release-age = 5`
 - [x] `git log --oneline -3` shows three clean commits with `ci:` prefix

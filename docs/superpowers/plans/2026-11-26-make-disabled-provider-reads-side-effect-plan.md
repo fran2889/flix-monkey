@@ -1,38 +1,84 @@
 # Make Disabled-Provider Reads Side-Effect Free Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Make `DisabledClientsManager.isDisabled()` a pure read that treats a malformed marker as zero, and remove the second disabled check from `BaseApiClient.fetch()` so a lookup consults the marker once, through `ApiClientManager`'s `getStatus()` gate.
+**Goal:** Make `DisabledClientsManager.isDisabled()` a pure read that treats a
+malformed marker as zero, and remove the second disabled check from
+`BaseApiClient.fetch()` so a lookup consults the marker once, through
+`ApiClientManager`'s `getStatus()` gate.
 
-**Architecture:** `isDisabled()` is reduced to one comparison over a private `#disabledUntil()` reader that parses `fm_disabled_<source>` and maps absent, non-string, and non-numeric values to `0`; nothing is written. `BaseApiClient.fetch()` loses its leading `#isDisabled()` check, leaving `getStatus()` as the only caller of that helper and the manager gate as the only disabled read per lookup. `src/core/api-manager.ts` is not modified.
+**Architecture:** `isDisabled()` is reduced to one comparison over a private
+`#disabledUntil()` reader that parses `fm_disabled_<source>` and maps absent,
+non-string, and non-numeric values to `0`; nothing is written.
+`BaseApiClient.fetch()` loses its leading `#isDisabled()` check, leaving
+`getStatus()` as the only caller of that helper and the manager gate as the only
+disabled read per lookup. `src/core/api-manager.ts` is not modified.
 
-**Tech Stack:** TypeScript (ES2022, ESM), Vitest 5 with jsdom, Rollup, ESLint, Prettier, Node.js 24.x.
+**Tech Stack:** TypeScript (ES2022, ESM), Vitest 5 with jsdom, Rollup, ESLint,
+Prettier, Node.js 24.x.
 
-**Spec:** `docs/superpowers/specs/2026-11-26-make-disabled-provider-reads-side-effect-design.md`
+**Spec:**
+`docs/superpowers/specs/2026-11-26-make-disabled-provider-reads-side-effect-design.md`
 
 ## Global Constraints
 
-- Only these files change: `src/core/disabled-clients.ts`, `src/core/api/base-api-client.ts`, `tests/unit/core/disabled-clients.test.ts`, `tests/unit/core/api/base-api-client.test.ts`, `tests/unit/core/api-manager.test.ts`, `tests/unit/core/api/agregarr-api-client.test.ts`, plus the spec and this plan under `docs/superpowers/`. `src/core/api-manager.ts`, `src/core/ui/settings-ui.ts`, `src/core/migrations.ts`, `CHANGELOG.md`, and `README.md` must not change.
-- Storage shape is unchanged: `fm_disabled_<source>` stays a decimal string, `'0'` still means "not disabled". No `fm_data_version` migration may be added.
-- No new dependency, so `npm run audit` is not part of the local gate unless the PR gate reports a difference.
-- Every `{src,tests}/**/*.ts` file keeps its SPDX header. Exported declarations carry JSDoc with `@param` and `@returns`; private helpers carry none.
-- `complexity` and `sonarjs/cognitive-complexity` are capped at 10; coverage thresholds are `branches: 90, statements: 90, functions: 90`.
-- Member order inside a class follows step-down order (callers before callees); accessors stay last. Do not reorder untouched members.
-- Tests: one top-level `describe` per file, names in third-person present tense without a leading `should`, `it.each` for repeated cases, no assertion that exists only to raise coverage.
+- Only these files change: `src/core/disabled-clients.ts`,
+  `src/core/api/base-api-client.ts`, `tests/unit/core/disabled-clients.test.ts`,
+  `tests/unit/core/api/base-api-client.test.ts`,
+  `tests/unit/core/api-manager.test.ts`,
+  `tests/unit/core/api/agregarr-api-client.test.ts`, plus the spec and this plan
+  under `docs/superpowers/`. `src/core/api-manager.ts`,
+  `src/core/ui/settings-ui.ts`, `src/core/migrations.ts`, `CHANGELOG.md`, and
+  `README.md` must not change.
+- Storage shape is unchanged: `fm_disabled_<source>` stays a decimal string,
+  `'0'` still means "not disabled". No `fm_data_version` migration may be added.
+- No new dependency, so `npm run audit` is not part of the local gate unless the
+  PR gate reports a difference.
+- Every `{src,tests}/**/*.ts` file keeps its SPDX header. Exported declarations
+  carry JSDoc with `@param` and `@returns`; private helpers carry none.
+- `complexity` and `sonarjs/cognitive-complexity` are capped at 10; coverage
+  thresholds are `branches: 90, statements: 90, functions: 90`.
+- Member order inside a class follows step-down order (callers before callees);
+  accessors stay last. Do not reorder untouched members.
+- Tests: one top-level `describe` per file, names in third-person present tense
+  without a leading `should`, `it.each` for repeated cases, no assertion that
+  exists only to raise coverage.
 - Prose and comments: ASCII only, no em dashes, Oxford comma.
-- Commits use Conventional Commits and carry no `Generated by` or `Co-Authored-By:` footer. This worktree has no git identity, so every commit passes the author per invocation: `git -c user.name=coder-bee -c user.email=coder-bee@users.noreply.github.com commit ...`.
-- Branch `fix/side-effect-free-reads`; PR title `fix(core): make disabled-provider reads side-effect free`; PR body at most 1000 characters excluding headings.
-- The single code commit for Tasks 2 and 3 is `fix(core): make disabled-provider reads side-effect free`, per the spec's Process section. Do not split it.
+- Commits use Conventional Commits and carry no `Generated by` or
+  `Co-Authored-By:` footer. This worktree has no git identity, so every commit
+  passes the author per invocation:
+  `git -c user.name=coder-bee -c user.email=coder-bee@users.noreply.github.com commit ...`.
+- Branch `fix/side-effect-free-reads`; PR title
+  `fix(core): make disabled-provider reads side-effect free`; PR body at most
+  1000 characters excluding headings.
+- The single code commit for Tasks 2 and 3 is
+  `fix(core): make disabled-provider reads side-effect free`, per the spec's
+  Process section. Do not split it.
 
 ## Review Focus
 
-- A shipped marker that is a boolean rather than a string: it must read as healthy and must keep the non-string branch of the new reader covered. Pinned by the boolean row of Task 2's `it.each`.
-- A corrupted marker such as `'abc'` or `'Infinity'`: the provider must become usable again without a manual reset. Pinned by the malformed rows of Task 2's `it.each`.
-- An expired marker: the read must perform no storage write at all. Pinned by `expect(mockAdapter.storageSet).not.toHaveBeenCalled()` on every row of Task 2's `it.each`.
-- An ungated `fetch()` call on a disabled provider: it proceeds, because the client no longer checks, and only `getStatus()` can stop it. Deliberately unpinned: returning a check there would be an intentional decision, so no test asserts its absence.
-- One lookup, one health check: the manager must call `getStatus()` exactly once. Pinned by `checks provider health once per lookup` in Task 3.
+- A shipped marker that is a boolean rather than a string: it must read as
+  healthy and must keep the non-string branch of the new reader covered. Pinned
+  by the boolean row of Task 2's `it.each`.
+- A corrupted marker such as `'abc'` or `'Infinity'`: the provider must become
+  usable again without a manual reset. Pinned by the malformed rows of Task 2's
+  `it.each`.
+- An expired marker: the read must perform no storage write at all. Pinned by
+  `expect(mockAdapter.storageSet).not.toHaveBeenCalled()` on every row of Task
+  2's `it.each`.
+- An ungated `fetch()` call on a disabled provider: it proceeds, because the
+  client no longer checks, and only `getStatus()` can stop it. Deliberately
+  unpinned: returning a check there would be an intentional decision, so no test
+  asserts its absence.
+- One lookup, one health check: the manager must call `getStatus()` exactly
+  once. Pinned by `checks provider health once per lookup` in Task 3.
 
-Deliberately not pinned: the one-millisecond boundary where `expiry === Date.now()` reads healthy. Spec Decision 10 accepts this, so reviewers check that the comparison stays `>` rather than `>=`.
+Deliberately not pinned: the one-millisecond boundary where
+`expiry === Date.now()` reads healthy. Spec Decision 10 accepts this, so
+reviewers check that the comparison stays `>` rather than `>=`.
 
 ---
 
@@ -40,8 +86,11 @@ Deliberately not pinned: the one-millisecond boundary where `expiry === Date.now
 
 **Files:**
 
-- Existing (verify only): `docs/superpowers/specs/2026-11-26-make-disabled-provider-reads-side-effect-design.md`
-- Create: `docs/superpowers/plans/2026-11-26-make-disabled-provider-reads-side-effect-plan.md` (this plan, saved as-is)
+- Existing (verify only):
+  `docs/superpowers/specs/2026-11-26-make-disabled-provider-reads-side-effect-design.md`
+- Create:
+  `docs/superpowers/plans/2026-11-26-make-disabled-provider-reads-side-effect-plan.md`
+  (this plan, saved as-is)
 
 **Interfaces:**
 
@@ -52,13 +101,20 @@ Deliberately not pinned: the one-millisecond boundary where `expiry === Date.now
 
 Run: `git branch --show-current && git status --porcelain`
 
-Expected: the branch is `issue-317-make-disabled-provider-reads-side-effect` (or another working name) and the only entry in `git status` is the new plan file. If the branch is not already `fix/side-effect-free-reads`, run `git switch -c fix/side-effect-free-reads`.
+Expected: the branch is `issue-317-make-disabled-provider-reads-side-effect` (or
+another working name) and the only entry in `git status` is the new plan file.
+If the branch is not already `fix/side-effect-free-reads`, run
+`git switch -c fix/side-effect-free-reads`.
 
 - [x] **Step 2: Confirm the spec is committed**
 
-Run: `git log --oneline -1 -- docs/superpowers/specs/2026-11-26-make-disabled-provider-reads-side-effect-design.md`
+Run:
+`git log --oneline -1 -- docs/superpowers/specs/2026-11-26-make-disabled-provider-reads-side-effect-design.md`
 
-If that command prints a commit, the spec is already on the branch and Step 3 commits only the plan. If it prints nothing, commit both the spec and the plan in Step 3. Keep the existing filename; the spec's own Process section names a different date and is superseded by the file on disk.
+If that command prints a commit, the spec is already on the branch and Step 3
+commits only the plan. If it prints nothing, commit both the spec and the plan
+in Step 3. Keep the existing filename; the spec's own Process section names a
+different date and is superseded by the file on disk.
 
 - [x] **Step 3: Commit the design record**
 
@@ -67,7 +123,8 @@ git add docs/superpowers/specs/2026-11-26-make-disabled-provider-reads-side-effe
 git -c user.name=coder-bee -c user.email=coder-bee@users.noreply.github.com commit -m "docs(specs): record the disabled-provider reads design"
 ```
 
-Expected: one commit, `git log --oneline -1` shows the message, and no `Generated by` or `Co-Authored-By:` line appears in `git log -1 --format=%B`.
+Expected: one commit, `git log --oneline -1` shows the message, and no
+`Generated by` or `Co-Authored-By:` line appears in `git log -1 --format=%B`.
 
 ---
 
@@ -75,39 +132,68 @@ Expected: one commit, `git log --oneline -1` shows the message, and no `Generate
 
 **Files:**
 
-- Modify: `src/core/disabled-clients.ts:17-35` (the `isDisabled()` member and a new private helper)
+- Modify: `src/core/disabled-clients.ts:17-35` (the `isDisabled()` member and a
+  new private helper)
 - Test: `tests/unit/core/disabled-clients.test.ts`
 
 **Interfaces:**
 
-- Consumes: `this.#adapter.storageGet(key)` returning `StorageValue | undefined` where `StorageValue = string | boolean`, and `this.#key(source)`.
-- Produces: `isDisabled(source: ApiSourceType): Promise<boolean>`, read-only, false for an absent, `'0'`, non-string, non-numeric, or expired marker; private `#disabledUntil(source: ApiSourceType): Promise<number>` returning `0` or the parsed expiry. `disable()` and `resetAll()` keep their current signatures and write policy.
-- Member order after this task: `isDisabled()`, `#disabledUntil()`, `#key()`, `disable()`, `resetAll()`.
+- Consumes: `this.#adapter.storageGet(key)` returning `StorageValue | undefined`
+  where `StorageValue = string | boolean`, and `this.#key(source)`.
+- Produces: `isDisabled(source: ApiSourceType): Promise<boolean>`, read-only,
+  false for an absent, `'0'`, non-string, non-numeric, or expired marker;
+  private `#disabledUntil(source: ApiSourceType): Promise<number>` returning `0`
+  or the parsed expiry. `disable()` and `resetAll()` keep their current
+  signatures and write policy.
+- Member order after this task: `isDisabled()`, `#disabledUntil()`, `#key()`,
+  `disable()`, `resetAll()`.
 
 - [x] **Step 1: Replace the three read cases with one parameterized test**
 
-In `tests/unit/core/disabled-clients.test.ts`, delete `reports a source as not disabled before any disable`, `reports a source as disabled before its expiry`, and `reports a source as not disabled after its expiry`. Add a `StorageValue` type import (`import type { StorageValue } from '../../../src/platform/adapter';`) and insert this test where those three were:
+In `tests/unit/core/disabled-clients.test.ts`, delete
+`reports a source as not disabled before any disable`,
+`reports a source as disabled before its expiry`, and
+`reports a source as not disabled after its expiry`. Add a `StorageValue` type
+import (`import type { StorageValue } from '../../../src/platform/adapter';`)
+and insert this test where those three were:
 
 ```ts
 it.each([
     { label: 'a missing marker', stored: undefined, expected: false },
     { label: 'a zero marker', stored: '0', expected: false },
-    { label: 'an unexpired marker', stored: (Date.now() + 5000).toString(), expected: true },
-    { label: 'an expired marker', stored: (Date.now() - 5000).toString(), expected: false },
+    {
+        label: 'an unexpired marker',
+        stored: (Date.now() + 5000).toString(),
+        expected: true,
+    },
+    {
+        label: 'an expired marker',
+        stored: (Date.now() - 5000).toString(),
+        expected: false,
+    },
     { label: 'a non-numeric marker', stored: 'abc', expected: false },
     { label: 'a numeric-prefix marker', stored: '12abc', expected: false },
     { label: 'a non-finite marker', stored: 'Infinity', expected: false },
     { label: 'a negative marker', stored: '-5', expected: false },
     { label: 'a boolean marker', stored: true, expected: false },
-])('reports $label as $expected without writing to storage', async ({ stored, expected }) => {
-    mockAdapter.storageGet.mockResolvedValue(stored as StorageValue | undefined);
+])(
+    'reports $label as $expected without writing to storage',
+    async ({ stored, expected }) => {
+        mockAdapter.storageGet.mockResolvedValue(
+            stored as StorageValue | undefined
+        );
 
-    expect(await manager.isDisabled('xmdb')).toBe(expected);
-    expect(mockAdapter.storageSet).not.toHaveBeenCalled();
-});
+        expect(await manager.isDisabled('xmdb')).toBe(expected);
+        expect(mockAdapter.storageSet).not.toHaveBeenCalled();
+    }
+);
 ```
 
-Leave `disables a source and stores its expiry`, `resets all disabled clients and returns their names`, `resets every client in ApiSource order`, and `stops at the first storage error during reset` untouched. Do not drop the boolean row: it is the only case that covers the non-string branch.
+Leave `disables a source and stores its expiry`,
+`resets all disabled clients and returns their names`,
+`resets every client in ApiSource order`, and
+`stops at the first storage error during reset` untouched. Do not drop the
+boolean row: it is the only case that covers the non-string branch.
 
 - [x] **Step 2: Run the file to verify it fails**
 
@@ -115,19 +201,31 @@ Run: `npx vitest run tests/unit/core/disabled-clients.test.ts`
 
 Expected: FAIL, and for these reasons:
 
-- `an expired marker`: the boolean is `false` as expected but `storageSet` has been called with `('fm_disabled_xmdb', '0')`.
-- `a non-numeric marker` and `a non-finite marker`: expected `false`, received `true`.
-- `a numeric-prefix marker` and `a negative marker`: the boolean passes, the `storageSet` assertion fails.
-- `a missing marker`, `a zero marker`, `an unexpired marker`, `a boolean marker`: pass.
+- `an expired marker`: the boolean is `false` as expected but `storageSet` has
+  been called with `('fm_disabled_xmdb', '0')`.
+- `a non-numeric marker` and `a non-finite marker`: expected `false`, received
+  `true`.
+- `a numeric-prefix marker` and `a negative marker`: the boolean passes, the
+  `storageSet` assertion fails.
+- `a missing marker`, `a zero marker`, `an unexpired marker`,
+  `a boolean marker`: pass.
 
 - [x] **Step 3: Implement the pure read**
 
-In `src/core/disabled-clients.ts`, reduce the method to one comparison and add the private reader directly after it:
+In `src/core/disabled-clients.ts`, reduce the method to one comparison and add
+the private reader directly after it:
 
-- `isDisabled(source: ApiSourceType): Promise<boolean>` returns `(await this.#disabledUntil(source)) > Date.now()`. It makes no `storageSet` call on any path.
-- `#disabledUntil(source: ApiSourceType): Promise<number>` reads `await this.#adapter.storageGet(this.#key(source))`, returns `0` when the value is not a string, otherwise `Number.parseInt(value, 10)`, and returns `0` when that result is `NaN`. It takes no JSDoc.
-- `#key(source)` and `disable()` are unchanged; `#disabledUntil()` sits between `isDisabled()` and `#key()`.
-- Replace the `isDisabled()` JSDoc with copy that states the read-only contract and the healthy inputs:
+- `isDisabled(source: ApiSourceType): Promise<boolean>` returns
+  `(await this.#disabledUntil(source)) > Date.now()`. It makes no `storageSet`
+  call on any path.
+- `#disabledUntil(source: ApiSourceType): Promise<number>` reads
+  `await this.#adapter.storageGet(this.#key(source))`, returns `0` when the
+  value is not a string, otherwise `Number.parseInt(value, 10)`, and returns `0`
+  when that result is `NaN`. It takes no JSDoc.
+- `#key(source)` and `disable()` are unchanged; `#disabledUntil()` sits between
+  `isDisabled()` and `#key()`.
+- Replace the `isDisabled()` JSDoc with copy that states the read-only contract
+  and the healthy inputs:
 
 ```ts
 /**
@@ -142,21 +240,28 @@ In `src/core/disabled-clients.ts`, reduce the method to one comparison and add t
  */
 ```
 
-Use exactly `Number.parseInt(value, 10)` plus `Number.isNaN`, matching `RequestQueue#getLastGlobalRequestTime` (`src/core/request-queue.ts:103`). Do not use `Number(value)`.
+Use exactly `Number.parseInt(value, 10)` plus `Number.isNaN`, matching
+`RequestQueue#getLastGlobalRequestTime` (`src/core/request-queue.ts:103`). Do
+not use `Number(value)`.
 
 - [x] **Step 4: Run the file to verify it passes**
 
 Run: `npx vitest run tests/unit/core/disabled-clients.test.ts`
 
-Expected: PASS, 5 `it` blocks (the `it.each` plus the four reset and disable tests), 13 cases total.
+Expected: PASS, 5 `it` blocks (the `it.each` plus the four reset and disable
+tests), 13 cases total.
 
 - [x] **Step 5: Run the unit suite**
 
 Run: `npm test`
 
-Expected: PASS with no failures and no new warnings. In particular `tests/unit/core/ui/settings-ui.test.ts` still passes; it stubs `resetAll`, so it cannot observe the dropped write.
+Expected: PASS with no failures and no new warnings. In particular
+`tests/unit/core/ui/settings-ui.test.ts` still passes; it stubs `resetAll`, so
+it cannot observe the dropped write.
 
-Do not commit yet. The spec's Process section pins one code commit covering Tasks 2 and 3, so this task ends with the working tree dirty and the suite green.
+Do not commit yet. The spec's Process section pins one code commit covering
+Tasks 2 and 3, so this task ends with the working tree dirty and the suite
+green.
 
 ---
 
@@ -164,21 +269,31 @@ Do not commit yet. The spec's Process section pins one code commit covering Task
 
 **Files:**
 
-- Modify: `src/core/api/base-api-client.ts:33-52` (the `ApiClient.fetch` interface JSDoc), `:88-96` (the `fetch` JSDoc), `:97-99` (the leading check to delete), `:124-132` (`#isDisabled()` and `getStatus()` swap places)
+- Modify: `src/core/api/base-api-client.ts:33-52` (the `ApiClient.fetch`
+  interface JSDoc), `:88-96` (the `fetch` JSDoc), `:97-99` (the leading check to
+  delete), `:124-132` (`#isDisabled()` and `getStatus()` swap places)
 - Test: `tests/unit/core/api/base-api-client.test.ts`
 - Test: `tests/unit/core/api-manager.test.ts`
 - Test: `tests/unit/core/api/agregarr-api-client.test.ts`
 
 **Interfaces:**
 
-- Consumes: `DisabledClientsManager.isDisabled()` from Task 2, `ApiClientManager.#fetch()`'s unchanged `getStatus()` gate, and the existing `deps`, `mockDisabledManager`, and `buildTitle()` test helpers.
-- Produces: `ApiClient.fetch(displayTitle, imdbId?)` and `BaseApiClient.fetch(...)` performing no disabled check; `BaseApiClient.getStatus()` as the only caller of `#isDisabled()`; `#isDisabled()` placed after `getStatus()`.
+- Consumes: `DisabledClientsManager.isDisabled()` from Task 2,
+  `ApiClientManager.#fetch()`'s unchanged `getStatus()` gate, and the existing
+  `deps`, `mockDisabledManager`, and `buildTitle()` test helpers.
+- Produces: `ApiClient.fetch(displayTitle, imdbId?)` and
+  `BaseApiClient.fetch(...)` performing no disabled check;
+  `BaseApiClient.getStatus()` as the only caller of `#isDisabled()`;
+  `#isDisabled()` placed after `getStatus()`.
 
-**Follow-up:** the fetch-level test in Step 1 was removed after review. Returning a check to `fetch()` would be an intentional decision, so no regression test asserts its absence.
+**Follow-up:** the fetch-level test in Step 1 was removed after review.
+Returning a check to `fetch()` would be an intentional decision, so no
+regression test asserts its absence.
 
 - [x] **Step 1: Write the failing test**
 
-In `tests/unit/core/api/base-api-client.test.ts`, inside `describe('fetch')`, add:
+In `tests/unit/core/api/base-api-client.test.ts`, inside `describe('fetch')`,
+add:
 
 ```ts
 it('performs no disabled check of its own', async () => {
@@ -187,7 +302,10 @@ it('performs no disabled check of its own', async () => {
         disable: vi.fn().mockResolvedValue(undefined),
         resetAll: vi.fn().mockResolvedValue([]),
     } as unknown as DisabledClientsManager;
-    const client = new XmdbApiClient({ ...deps, disabledManager: disabledManagerForTest });
+    const client = new XmdbApiClient({
+        ...deps,
+        disabledManager: disabledManagerForTest,
+    });
     client.search = vi.fn().mockResolvedValue(undefined);
 
     const result = await client.fetch('Some Title');
@@ -197,13 +315,19 @@ it('performs no disabled check of its own', async () => {
 });
 ```
 
-The stub returns `true`, the value that would short circuit if the check were still there, and `search` is stubbed so no HTTP happens. A fresh spy is required because the file-level `mockDisabledManager` is shared and already recorded calls from the status tests.
+The stub returns `true`, the value that would short circuit if the check were
+still there, and `search` is stubbed so no HTTP happens. A fresh spy is required
+because the file-level `mockDisabledManager` is shared and already recorded
+calls from the status tests.
 
 - [x] **Step 2: Run the test to verify it fails**
 
-Run: `npx vitest run tests/unit/core/api/base-api-client.test.ts -t "performs no disabled check of its own"`
+Run:
+`npx vitest run tests/unit/core/api/base-api-client.test.ts -t "performs no disabled check of its own"`
 
-Expected: FAIL with `expected "isDisabled" to not be called at all, but actually been called 1 times`, and `result` is `undefined` only because the check returned early.
+Expected: FAIL with
+`expected "isDisabled" to not be called at all, but actually been called 1 times`,
+and `result` is `undefined` only because the check returned early.
 
 - [x] **Step 3: Implement the change**
 
@@ -217,10 +341,15 @@ if (await this.#isDisabled()) {
 }
 ```
 
-`fetch()` then opens with `const overrideId = await this.#overrideManager.getImdbId(displayTitle);` and the rest of the pipeline is unchanged.
+`fetch()` then opens with
+`const overrideId = await this.#overrideManager.getImdbId(displayTitle);` and
+the rest of the pipeline is unchanged.
 
-- Move `#isDisabled()` so it follows `getStatus()`; `getStatus()` becomes its only caller. Both stay private and unexported, and `disable()` and the accessors keep their current positions.
-- Replace the `fetch()` JSDoc with copy that names only the override short circuit and states the gate requirement:
+- Move `#isDisabled()` so it follows `getStatus()`; `getStatus()` becomes its
+  only caller. Both stay private and unexported, and `disable()` and the
+  accessors keep their current positions.
+- Replace the `fetch()` JSDoc with copy that names only the override short
+  circuit and states the gate requirement:
 
 ```ts
 /**
@@ -236,7 +365,8 @@ if (await this.#isDisabled()) {
  */
 ```
 
-- Strengthen the `ApiClient.fetch` interface JSDoc so the consequence is explicit:
+- Strengthen the `ApiClient.fetch` interface JSDoc so the consequence is
+  explicit:
 
 ```ts
      * Callers must gate through `getStatus` before invoking: the client performs
@@ -246,14 +376,24 @@ if (await this.#isDisabled()) {
 
 - [x] **Step 4: Run the file and the Agregarr file**
 
-Run: `npx vitest run tests/unit/core/api/base-api-client.test.ts tests/unit/core/api/agregarr-api-client.test.ts`
+Run:
+`npx vitest run tests/unit/core/api/base-api-client.test.ts tests/unit/core/api/agregarr-api-client.test.ts`
 
-Expected: the new fetch test passes, and `AgregarrApiClient > override handling > does not fetch when the client is disabled` now FAILS, because `fetch` no longer consults `isDisabled` and the call proceeds into the override and search path. That failure is the proof that the test existed only to pin the check being removed.
+Expected: the new fetch test passes, and
+`AgregarrApiClient > override handling > does not fetch when the client is disabled`
+now FAILS, because `fetch` no longer consults `isDisabled` and the call proceeds
+into the override and search path. That failure is the proof that the test
+existed only to pin the check being removed.
 
 - [x] **Step 5: Delete the superseded test and add the counting pins**
 
-- In `tests/unit/core/api/agregarr-api-client.test.ts`, delete the whole `it('does not fetch when the client is disabled', ...)` block inside `describe('override handling')`. Leave the `DisabledClientsManager` type import and the other stubs alone; they are still used.
-- In `tests/unit/core/api/base-api-client.test.ts`, inside `describe('status')`, append one assertion to `returns an unhealthy status when the client is disabled`:
+- In `tests/unit/core/api/agregarr-api-client.test.ts`, delete the whole
+  `it('does not fetch when the client is disabled', ...)` block inside
+  `describe('override handling')`. Leave the `DisabledClientsManager` type
+  import and the other stubs alone; they are still used.
+- In `tests/unit/core/api/base-api-client.test.ts`, inside `describe('status')`,
+  append one assertion to
+  `returns an unhealthy status when the client is disabled`:
 
 ```ts
 expect(disabledManagerForTest.isDisabled).toHaveBeenCalledOnce();
@@ -263,14 +403,24 @@ expect(disabledManagerForTest.isDisabled).toHaveBeenCalledOnce();
 
 ```ts
 it('checks provider health once per lookup', async () => {
-    const mockCache = { read: vi.fn().mockResolvedValue(undefined), write: vi.fn() };
+    const mockCache = {
+        read: vi.fn().mockResolvedValue(undefined),
+        write: vi.fn(),
+    };
     const mockClient: ApiClient = {
         source: 'agregarr',
         getStatus: vi.fn().mockResolvedValue({ healthy: true }),
-        fetch: vi.fn().mockResolvedValue(buildTitle().withSource('agregarr').build()),
+        fetch: vi
+            .fn()
+            .mockResolvedValue(buildTitle().withSource('agregarr').build()),
         disable: vi.fn(),
     };
-    const manager = new ApiClientManager(buildLogger().build(), mockCache, disabledManager, mockClient);
+    const manager = new ApiClientManager(
+        buildLogger().build(),
+        mockCache,
+        disabledManager,
+        mockClient
+    );
 
     await manager.getData('Some Title');
 
@@ -278,15 +428,22 @@ it('checks provider health once per lookup', async () => {
 });
 ```
 
-These two assertions are pins, not RED tests: both pass before and after the production change, and their job is to hold the "one `getStatus()` per lookup, one `isDisabled()` per `getStatus()`" chain in place. Record that in the commit description that accompanies the branch, not in an extra test.
+These two assertions are pins, not RED tests: both pass before and after the
+production change, and their job is to hold the "one `getStatus()` per lookup,
+one `isDisabled()` per `getStatus()`" chain in place. Record that in the commit
+description that accompanies the branch, not in an extra test.
 
 - [x] **Step 6: Run the affected files, then the suite**
 
-Run: `npx vitest run tests/unit/core/disabled-clients.test.ts tests/unit/core/api/base-api-client.test.ts tests/unit/core/api-manager.test.ts tests/unit/core/api/agregarr-api-client.test.ts`
+Run:
+`npx vitest run tests/unit/core/disabled-clients.test.ts tests/unit/core/api/base-api-client.test.ts tests/unit/core/api-manager.test.ts tests/unit/core/api/agregarr-api-client.test.ts`
 
 Expected: PASS. Then run `npm test`.
 
-Expected: PASS with no failures and no new warnings. `tests/unit/core/api/omdb-api-client.test.ts` and `tests/unit/core/api/xmdb-api-client.test.ts` stay green because their disabled cases go through `getStatus()`, which is unchanged.
+Expected: PASS with no failures and no new warnings.
+`tests/unit/core/api/omdb-api-client.test.ts` and
+`tests/unit/core/api/xmdb-api-client.test.ts` stay green because their disabled
+cases go through `getStatus()`, which is unchanged.
 
 - [x] **Step 7: Commit Tasks 2 and 3 together**
 
@@ -296,7 +453,8 @@ git add src/core/disabled-clients.ts src/core/api/base-api-client.ts tests/unit/
 git -c user.name=coder-bee -c user.email=coder-bee@users.noreply.github.com commit -m "fix(core): make disabled-provider reads side-effect free"
 ```
 
-Expected: one commit. `git show --stat HEAD` lists exactly those six files, and `git log -1 --format=%B` contains no footer.
+Expected: one commit. `git show --stat HEAD` lists exactly those six files, and
+`git log -1 --format=%B` contains no footer.
 
 ---
 
@@ -309,19 +467,26 @@ Expected: one commit. `git show --stat HEAD` lists exactly those six files, and 
 **Interfaces:**
 
 - Consumes: the two commits from Tasks 1 and 3 on `fix/side-effect-free-reads`.
-- Produces: a pushed branch and a pull request titled `fix(core): make disabled-provider reads side-effect free`.
+- Produces: a pushed branch and a pull request titled
+  `fix(core): make disabled-provider reads side-effect free`.
 
 - [x] **Step 1: Run the full pre-PR gate**
 
-Run: `npm run type-check && npm run lint && npm run format:check && npm run build && npm run test:coverage`
+Run:
+`npm run type-check && npm run lint && npm run format:check && npm run build && npm run test:coverage`
 
-Expected: every command exits 0, and the coverage report prints no threshold failure for branches, statements, or functions at 90. If `format:check` fails, run `npm run format`, re-run the gate from the start, and amend the code commit with the same author flags. `lychee` and the doc-links job are unaffected because no Markdown link changed.
+Expected: every command exits 0, and the coverage report prints no threshold
+failure for branches, statements, or functions at 90. If `format:check` fails,
+run `npm run format`, re-run the gate from the start, and amend the code commit
+with the same author flags. `lychee` and the doc-links job are unaffected
+because no Markdown link changed.
 
 - [x] **Step 2: Confirm the branch state**
 
 Run: `git log --oneline origin/main..HEAD && git status --porcelain`
 
-Expected: the design, plan, implementation, and follow-up test commits are present, and the working tree is clean.
+Expected: the design, plan, implementation, and follow-up test commits are
+present, and the working tree is clean.
 
 - [x] **Step 3: Push and open the pull request**
 
@@ -329,7 +494,9 @@ Expected: the design, plan, implementation, and follow-up test commits are prese
 git push -u origin fix/side-effect-free-reads
 ```
 
-Create the PR with title `fix(core): make disabled-provider reads side-effect free` and this body, then check it with `printf '%s' "<body>" | wc -c` and keep the result under 1000:
+Create the PR with title
+`fix(core): make disabled-provider reads side-effect free` and this body, then
+check it with `printf '%s' "<body>" | wc -c` and keep the result under 1000:
 
 ```
 `fm_disabled_<source>` was read with a write. An expired marker was rewritten to `0` on every lookup, and a non-numeric value parsed to `NaN`, which made both comparisons false and kept the provider disabled until the key was cleared by hand. A lookup also read the marker twice: once through `ApiClientManager`'s `getStatus()` gate and again at the top of `BaseApiClient.fetch()`.
@@ -343,4 +510,6 @@ Do not cite the spec, this plan, or any review note in the body.
 
 - [x] **Step 4: Report**
 
-If the environment has no authenticated `gh`, stop after the push and report the branch name, the two commit subjects, and the prepared PR body. Otherwise report the PR URL.
+If the environment has no authenticated `gh`, stop after the push and report the
+branch name, the two commit subjects, and the prepared PR body. Otherwise report
+the PR URL.

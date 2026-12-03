@@ -1,19 +1,32 @@
 # Error Flow Cleanup Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Clean up the error handling flow across the HTTP fetch pipeline so every error is either logged or thrown (never both), and add structured error logging with status codes, URLs, and response bodies at the correct layers.
+**Goal:** Clean up the error handling flow across the HTTP fetch pipeline so
+every error is either logged or thrown (never both), and add structured error
+logging with status codes, URLs, and response bodies at the correct layers.
 
-**Architecture:** Errors originate in platform adapters as `FlixMonkeyError` instances enriched with `.status`, `.url`, and `.body`. They propagate untouched through `queuedFetch` (pure transport wrapper). API-level errors are logged at `warn` and handled (return `null`) in subclass `getDetails` methods. HTTP errors are caught, logged, and handled once in `ApiClientManager.getData` (the terminal handler), which also takes over the disable-on-4xx policy.
+**Architecture:** Errors originate in platform adapters as `FlixMonkeyError`
+instances enriched with `.status`, `.url`, and `.body`. They propagate untouched
+through `queuedFetch` (pure transport wrapper). API-level errors are logged at
+`warn` and handled (return `null`) in subclass `getDetails` methods. HTTP errors
+are caught, logged, and handled once in `ApiClientManager.getData` (the terminal
+handler), which also takes over the disable-on-4xx policy.
 
 **Tech Stack:** Vitest, JavaScript (ES modules)
 
 ## Global Constraints
 
-- License header: all source and test files start with the GPLv3 copyright block (`Copyright (C) 2026 Fran`).
-- Test runner: `npx vitest run <path>` for targeted runs, `npx vitest run` for full suite.
+- License header: all source and test files start with the GPLv3 copyright block
+  (`Copyright (C) 2026 Fran`).
+- Test runner: `npx vitest run <path>` for targeted runs, `npx vitest run` for
+  full suite.
 - Build: `npm run build` must pass after all changes.
-- Mock logger: use `createMockLogger()` from `tests/mocks/logger.js` — provides `debug`, `info`, `warn`, `error` as `vi.fn()`.
+- Mock logger: use `createMockLogger()` from `tests/mocks/logger.js` — provides
+  `debug`, `info`, `warn`, `error` as `vi.fn()`.
 - Mock adapter: use `createMockAdapter()` from `tests/mocks/adapter.js`.
 - Response body truncation: 200 characters max.
 
@@ -28,11 +41,13 @@
 
 **Interfaces:**
 
-- Produces: `FlixMonkeyError(message, status?, body?, url?)` constructor. Properties: `.name`, `.status`, `.body`, `.url`.
+- Produces: `FlixMonkeyError(message, status?, body?, url?)` constructor.
+  Properties: `.name`, `.status`, `.body`, `.url`.
 
 - [x] **Step 1: Write the failing tests**
 
-Add a new `describe('FlixMonkeyError', ...)` block at the end of `tests/unit/core/utils.test.js`:
+Add a new `describe('FlixMonkeyError', ...)` block at the end of
+`tests/unit/core/utils.test.js`:
 
 ```js
 describe('FlixMonkeyError', () => {
@@ -64,7 +79,12 @@ describe('FlixMonkeyError', () => {
     });
 
     it('should set url when provided', () => {
-        const err = new FlixMonkeyError('HTTP 401', 401, 'Unauthorized', 'https://api.example.com/foo');
+        const err = new FlixMonkeyError(
+            'HTTP 401',
+            401,
+            'Unauthorized',
+            'https://api.example.com/foo'
+        );
         expect(err.url).toBe('https://api.example.com/foo');
     });
 
@@ -83,8 +103,8 @@ import { debounce, runIdle, FlixMonkeyError } from '../../../src/core/utils.js';
 
 - [x] **Step 2: Run tests to verify they fail**
 
-Run: `npx vitest run tests/unit/core/utils.test.js`
-Expected: The new `FlixMonkeyError` tests fail — `body` and `url` properties are `undefined`.
+Run: `npx vitest run tests/unit/core/utils.test.js` Expected: The new
+`FlixMonkeyError` tests fail — `body` and `url` properties are `undefined`.
 
 - [x] **Step 3: Update `FlixMonkeyError` constructor**
 
@@ -104,8 +124,7 @@ export class FlixMonkeyError extends Error {
 
 - [x] **Step 4: Run tests to verify they pass**
 
-Run: `npx vitest run tests/unit/core/utils.test.js`
-Expected: All tests PASS.
+Run: `npx vitest run tests/unit/core/utils.test.js` Expected: All tests PASS.
 
 - [x] **Step 5: Commit**
 
@@ -129,11 +148,14 @@ git commit -m "feat(utils): add body and url properties to FlixMonkeyError"
 **Interfaces:**
 
 - Consumes: `FlixMonkeyError(message, status, body, url)` from Task 1.
-- Produces: `FlixMonkeyError` instances thrown from `httpFetch` now carry `.body` (truncated response text, max 200 chars) and `.url` (the request URL). `fetch-proxy.js` returns `{ error, status, body }` on failure.
+- Produces: `FlixMonkeyError` instances thrown from `httpFetch` now carry
+  `.body` (truncated response text, max 200 chars) and `.url` (the request URL).
+  `fetch-proxy.js` returns `{ error, status, body }` on failure.
 
 - [x] **Step 1: Write failing tests for `UserscriptAdapter`**
 
-Add these tests to the existing `describe('UserscriptAdapter', ...)` block in `tests/unit/platform/userscript.test.js`:
+Add these tests to the existing `describe('UserscriptAdapter', ...)` block in
+`tests/unit/platform/userscript.test.js`:
 
 ```js
 it('httpFetch should include url on HTTP error', async () => {
@@ -200,8 +222,8 @@ it('httpFetch should include url on timeout error', async () => {
 
 - [x] **Step 2: Run tests to verify they fail**
 
-Run: `npx vitest run tests/unit/platform/userscript.test.js`
-Expected: New tests fail — `.url` is `undefined`, `.body` is `undefined`.
+Run: `npx vitest run tests/unit/platform/userscript.test.js` Expected: New tests
+fail — `.url` is `undefined`, `.body` is `undefined`.
 
 - [x] **Step 3: Update `UserscriptAdapter.httpFetch`**
 
@@ -240,16 +262,21 @@ async httpFetch(url, { responseType = 'json', timeout = DEFAULT_FETCH_TIMEOUT } 
 
 - [x] **Step 4: Run userscript tests to verify they pass**
 
-Run: `npx vitest run tests/unit/platform/userscript.test.js`
-Expected: All tests PASS.
+Run: `npx vitest run tests/unit/platform/userscript.test.js` Expected: All tests
+PASS.
 
 - [x] **Step 5: Write failing tests for `WebExtensionAdapter`**
 
-Add these tests to the existing `describe('WebExtensionAdapter', ...)` block in `tests/unit/platform/webextension.test.js`:
+Add these tests to the existing `describe('WebExtensionAdapter', ...)` block in
+`tests/unit/platform/webextension.test.js`:
 
 ```js
 it('httpFetch should include url on HTTP error from background', async () => {
-    browser.runtime.sendMessage.mockResolvedValue({ error: 'HTTP 403', status: 403, body: 'Forbidden' });
+    browser.runtime.sendMessage.mockResolvedValue({
+        error: 'HTTP 403',
+        status: 403,
+        body: 'Forbidden',
+    });
 
     try {
         await adapter.httpFetch('https://api.example.com/test');
@@ -273,8 +300,8 @@ it('httpFetch should include url on empty background response', async () => {
 
 - [x] **Step 6: Run webextension tests to verify they fail**
 
-Run: `npx vitest run tests/unit/platform/webextension.test.js`
-Expected: New tests fail — `.url` and `.body` are `undefined`.
+Run: `npx vitest run tests/unit/platform/webextension.test.js` Expected: New
+tests fail — `.url` and `.body` are `undefined`.
 
 - [x] **Step 7: Update `WebExtensionAdapter.httpFetch`**
 
@@ -300,12 +327,13 @@ async httpFetch(url, options = {}) {
 
 - [x] **Step 8: Run webextension tests to verify they pass**
 
-Run: `npx vitest run tests/unit/platform/webextension.test.js`
-Expected: All tests PASS.
+Run: `npx vitest run tests/unit/platform/webextension.test.js` Expected: All
+tests PASS.
 
 - [x] **Step 9: Update `fetch-proxy.js` to capture response body**
 
-In `src/targets/extension/fetch-proxy.js`, replace the `try` block inside `handleFetchMessage`:
+In `src/targets/extension/fetch-proxy.js`, replace the `try` block inside
+`handleFetchMessage`:
 
 ```js
 try {
@@ -316,7 +344,11 @@ try {
     clearTimeout(timeoutId);
     if (!res.ok) {
         const body = await res.text().catch(() => null);
-        return { error: `HTTP ${res.status}`, status: res.status, body: body ? body.slice(0, 200) : null };
+        return {
+            error: `HTTP ${res.status}`,
+            status: res.status,
+            body: body ? body.slice(0, 200) : null,
+        };
     }
     const data = responseType === 'json' ? await res.json() : await res.text();
     return { data };
@@ -328,8 +360,7 @@ try {
 
 - [x] **Step 10: Run full test suite to verify no regressions**
 
-Run: `npx vitest run`
-Expected: All tests PASS.
+Run: `npx vitest run` Expected: All tests PASS.
 
 - [x] **Step 11: Commit**
 
@@ -350,11 +381,15 @@ git commit -m "feat(platform): capture response body and url in FlixMonkeyError"
 **Interfaces:**
 
 - Consumes: `FlixMonkeyError` with `.status`, `.body`, `.url` from Tasks 1–2.
-- Produces: `queuedFetch(url, priority, responseType)` — pure transport wrapper that propagates all errors without catching. No longer calls `disable()` on 4xx.
+- Produces: `queuedFetch(url, priority, responseType)` — pure transport wrapper
+  that propagates all errors without catching. No longer calls `disable()` on
+  4xx.
 
 - [x] **Step 1: Update existing tests for `queuedFetch` behavior change**
 
-In `tests/unit/core/api-clients.test.js`, replace the first test (`should disable itself and purge queue on 4xx error`) with a test that verifies `queuedFetch` does NOT disable on 4xx:
+In `tests/unit/core/api-clients.test.js`, replace the first test
+(`should disable itself and purge queue on 4xx error`) with a test that verifies
+`queuedFetch` does NOT disable on 4xx:
 
 ```js
 it('should NOT disable itself on 4xx error in queuedFetch', async () => {
@@ -369,23 +404,31 @@ it('should NOT disable itself on 4xx error in queuedFetch', async () => {
         disable: vi.fn().mockResolvedValue(undefined),
     };
 
-    const client = new XmdbApiClient(mockDisabledManager, mockAdapter, { get: _k => 'key' }, createMockLogger());
+    const client = new XmdbApiClient(
+        mockDisabledManager,
+        mockAdapter,
+        { get: _k => 'key' },
+        createMockLogger()
+    );
 
     await expect(client.queuedFetch('url1')).rejects.toThrow('HTTP 403');
     expect(mockDisabledManager.disable).not.toHaveBeenCalled();
 });
 ```
 
-The existing `should NOT disable itself on 5xx error` and `should NOT disable itself on a network error with no status property` tests remain unchanged — they already assert no disable, which is still correct.
+The existing `should NOT disable itself on 5xx error` and
+`should NOT disable itself on a network error with no status property` tests
+remain unchanged — they already assert no disable, which is still correct.
 
 - [x] **Step 2: Run tests to verify the new test fails**
 
-Run: `npx vitest run tests/unit/core/api-clients.test.js`
-Expected: The new test fails — `queuedFetch` still calls `disable()` on 4xx.
+Run: `npx vitest run tests/unit/core/api-clients.test.js` Expected: The new test
+fails — `queuedFetch` still calls `disable()` on 4xx.
 
 - [x] **Step 3: Simplify `queuedFetch` in `BaseApiClient`**
 
-In `src/core/api-clients.js`, replace the `queuedFetch` method (lines 145–158) with:
+In `src/core/api-clients.js`, replace the `queuedFetch` method (lines 145–158)
+with:
 
 ```js
 async queuedFetch(url, priority = 0, responseType = 'json') {
@@ -400,8 +443,8 @@ async queuedFetch(url, priority = 0, responseType = 'json') {
 
 - [x] **Step 4: Run tests to verify they pass**
 
-Run: `npx vitest run tests/unit/core/api-clients.test.js`
-Expected: All tests PASS.
+Run: `npx vitest run tests/unit/core/api-clients.test.js` Expected: All tests
+PASS.
 
 - [x] **Step 5: Commit**
 
@@ -416,13 +459,17 @@ git commit -m "refactor(api-clients): remove policy logic from queuedFetch"
 
 **Files:**
 
-- Modify: `src/core/api-clients.js` (XmdbApiClient, OmdbApiClient, ImdbApiDevClient `getDetails` methods; all `search` methods)
+- Modify: `src/core/api-clients.js` (XmdbApiClient, OmdbApiClient,
+  ImdbApiDevClient `getDetails` methods; all `search` methods)
 - Test: `tests/unit/core/api-clients.test.js`
 
 **Interfaces:**
 
-- Consumes: `this.logger?.warn(...)`, `this.logger?.info(...)` from `BaseApiClient`.
-- Produces: All `getDetails` methods return `null` (never throw) on API-level errors, with a `warn` log. All `search` methods log "no results" at `info` instead of `debug`.
+- Consumes: `this.logger?.warn(...)`, `this.logger?.info(...)` from
+  `BaseApiClient`.
+- Produces: All `getDetails` methods return `null` (never throw) on API-level
+  errors, with a `warn` log. All `search` methods log "no results" at `info`
+  instead of `debug`.
 
 - [x] **Step 1: Write failing tests for `getDetails` warn logging**
 
@@ -455,7 +502,10 @@ In the `describe('OmdbApiClient', ...)` block, add:
 ```js
 it('should log warn with error message on OMDB False response', async () => {
     const mockAdapter = createMockAdapter({
-        httpFetch: vi.fn().mockResolvedValue({ Response: 'False', Error: 'Movie not found!' }),
+        httpFetch: vi.fn().mockResolvedValue({
+            Response: 'False',
+            Error: 'Movie not found!',
+        }),
     });
     const mockLogger = createMockLogger();
     const client = new OmdbApiClient(
@@ -465,11 +515,14 @@ it('should log warn with error message on OMDB False response', async () => {
         mockLogger
     );
     await client.getDetails({ title: 'Unknown' }, 'Unknown');
-    expect(mockLogger.warn).toHaveBeenCalledWith(expect.stringContaining('Movie not found!'));
+    expect(mockLogger.warn).toHaveBeenCalledWith(
+        expect.stringContaining('Movie not found!')
+    );
 });
 ```
 
-In the `describe('ImdbApiDevClient', ...)` block, replace the existing `should throw if details fetch returns an error` test:
+In the `describe('ImdbApiDevClient', ...)` block, replace the existing
+`should throw if details fetch returns an error` test:
 
 ```js
 it('should return null and log warn when details fetch returns an error', async () => {
@@ -494,8 +547,9 @@ it('should return null and log warn when details fetch returns an error', async 
 
 - [x] **Step 2: Run tests to verify they fail**
 
-Run: `npx vitest run tests/unit/core/api-clients.test.js`
-Expected: XMDB warn test fails (no warn call), OMDB warn test fails (no warn call), IMDb test fails (throws instead of returning null).
+Run: `npx vitest run tests/unit/core/api-clients.test.js` Expected: XMDB warn
+test fails (no warn call), OMDB warn test fails (no warn call), IMDb test fails
+(throws instead of returning null).
 
 - [x] **Step 3: Add warn logging to `XmdbApiClient.getDetails`**
 
@@ -511,9 +565,12 @@ with:
 
 ```js
 if (!detailsJson || detailsJson.error || !detailsJson.title) {
-    this.logger?.warn(`XMDB details request returned invalid response for "${displayTitle}" (ID: ${id})`, {
-        error: detailsJson?.error ?? null,
-    });
+    this.logger?.warn(
+        `XMDB details request returned invalid response for "${displayTitle}" (ID: ${id})`,
+        {
+            error: detailsJson?.error ?? null,
+        }
+    );
     return null;
 }
 ```
@@ -533,12 +590,15 @@ with:
 
 ```js
 if (json.Response === 'False') {
-    this.logger?.warn(`OMDB returned error for "${displayTitle}": ${json.Error ?? 'unknown'}`);
+    this.logger?.warn(
+        `OMDB returned error for "${displayTitle}": ${json.Error ?? 'unknown'}`
+    );
     return null;
 }
 ```
 
-- [x] **Step 5: Change `ImdbApiDevClient.getDetails` from throw to warn + return null**
+- [x] **Step 5: Change `ImdbApiDevClient.getDetails` from throw to warn + return
+      null**
 
 In `src/core/api-clients.js`, replace lines 335–337:
 
@@ -552,29 +612,37 @@ with:
 
 ```js
 if (!detailsJson || detailsJson.error) {
-    this.logger?.warn(`IMDb API Dev details request failed for "${displayTitle}" (ID: ${id})`, {
-        error: detailsJson?.error ?? null,
-    });
+    this.logger?.warn(
+        `IMDb API Dev details request failed for "${displayTitle}" (ID: ${id})`,
+        {
+            error: detailsJson?.error ?? null,
+        }
+    );
     return null;
 }
 ```
 
 - [x] **Step 6: Upgrade `search` method logs from `debug` to `info`**
 
-In `src/core/api-clients.js`, change all "No search results" / "No title results" `debug` calls in search methods to `info`:
+In `src/core/api-clients.js`, change all "No search results" / "No title
+results" `debug` calls in search methods to `info`:
 
-`XmdbApiClient.search` (lines 231 and 236): change `this.logger?.debug(` to `this.logger?.info(`
+`XmdbApiClient.search` (lines 231 and 236): change `this.logger?.debug(` to
+`this.logger?.info(`
 
-`ImdbApiDevClient.search` (line 325): change `this.logger?.debug(` to `this.logger?.info(`
+`ImdbApiDevClient.search` (line 325): change `this.logger?.debug(` to
+`this.logger?.info(`
 
-`AgregarrApiClient.search` (lines 373 and 378): change `this.logger?.debug(` to `this.logger?.info(`
+`AgregarrApiClient.search` (lines 373 and 378): change `this.logger?.debug(` to
+`this.logger?.info(`
 
-Note: `OmdbApiClient.search` has no "not found" log (it always returns a match object) — no change needed.
+Note: `OmdbApiClient.search` has no "not found" log (it always returns a match
+object) — no change needed.
 
 - [x] **Step 7: Run tests to verify they pass**
 
-Run: `npx vitest run tests/unit/core/api-clients.test.js`
-Expected: All tests PASS.
+Run: `npx vitest run tests/unit/core/api-clients.test.js` Expected: All tests
+PASS.
 
 - [x] **Step 8: Commit**
 
@@ -594,12 +662,16 @@ git commit -m "feat(api-clients): add warn logging for API errors, upgrade searc
 
 **Interfaces:**
 
-- Consumes: `this.#client.disable()` from `BaseApiClient`. `FlixMonkeyError` with `.status`, `.url`, `.body`.
-- Produces: `getData` catch block disables client on 4xx, logs at `error` for HTTP errors (with url, status, body), logs at `warn` for non-HTTP errors.
+- Consumes: `this.#client.disable()` from `BaseApiClient`. `FlixMonkeyError`
+  with `.status`, `.url`, `.body`.
+- Produces: `getData` catch block disables client on 4xx, logs at `error` for
+  HTTP errors (with url, status, body), logs at `warn` for non-HTTP errors.
 
 - [x] **Step 1: Write failing tests**
 
-Add these tests to the existing `describe('ApiClientManager', ...)` block in `tests/unit/core/api-manager.test.js`. First, add the import at the top of the file alongside existing imports:
+Add these tests to the existing `describe('ApiClientManager', ...)` block in
+`tests/unit/core/api-manager.test.js`. First, add the import at the top of the
+file alongside existing imports:
 
 ```js
 import { FlixMonkeyError } from '../../../src/core/utils.js';
@@ -610,7 +682,12 @@ Then add the tests:
 ```js
 it('should disable client on 4xx HTTP error', async () => {
     const mockCache = { read: vi.fn().mockResolvedValue(null), write: vi.fn() };
-    const error = new FlixMonkeyError('HTTP 401', 401, 'Unauthorized', 'https://api.example.com');
+    const error = new FlixMonkeyError(
+        'HTTP 401',
+        401,
+        'Unauthorized',
+        'https://api.example.com'
+    );
     const mockClient = {
         source: 'xmdb',
         getStatus: vi.fn().mockResolvedValue({ healthy: true }),
@@ -626,7 +703,12 @@ it('should disable client on 4xx HTTP error', async () => {
 
 it('should NOT disable client on 5xx HTTP error', async () => {
     const mockCache = { read: vi.fn().mockResolvedValue(null), write: vi.fn() };
-    const error = new FlixMonkeyError('HTTP 500', 500, 'Internal Server Error', 'https://api.example.com');
+    const error = new FlixMonkeyError(
+        'HTTP 500',
+        500,
+        'Internal Server Error',
+        'https://api.example.com'
+    );
     const mockClient = {
         source: 'xmdb',
         getStatus: vi.fn().mockResolvedValue({ healthy: true }),
@@ -641,7 +723,12 @@ it('should NOT disable client on 5xx HTTP error', async () => {
 
 it('should log at error level for HTTP errors with status, url, and body', async () => {
     const mockCache = { read: vi.fn().mockResolvedValue(null), write: vi.fn() };
-    const error = new FlixMonkeyError('HTTP 403', 403, 'Forbidden', 'https://api.example.com/search');
+    const error = new FlixMonkeyError(
+        'HTTP 403',
+        403,
+        'Forbidden',
+        'https://api.example.com/search'
+    );
     const mockClient = {
         source: 'xmdb',
         getStatus: vi.fn().mockResolvedValue({ healthy: true }),
@@ -651,11 +738,14 @@ it('should log at error level for HTTP errors with status, url, and body', async
     const mockLogger = createMockLogger();
     const manager = new ApiClientManager(mockCache, {}, mockClient, mockLogger);
     await manager.getData('Test Movie');
-    expect(mockLogger.error).toHaveBeenCalledWith(expect.stringContaining('Test Movie'), {
-        url: 'https://api.example.com/search',
-        status: 403,
-        body: 'Forbidden',
-    });
+    expect(mockLogger.error).toHaveBeenCalledWith(
+        expect.stringContaining('Test Movie'),
+        {
+            url: 'https://api.example.com/search',
+            status: 403,
+            body: 'Forbidden',
+        }
+    );
 });
 
 it('should log at warn level for non-HTTP errors', async () => {
@@ -669,19 +759,24 @@ it('should log at warn level for non-HTTP errors', async () => {
     const mockLogger = createMockLogger();
     const manager = new ApiClientManager(mockCache, {}, mockClient, mockLogger);
     await manager.getData('Test Movie');
-    expect(mockLogger.warn).toHaveBeenCalledWith(expect.stringContaining('Test Movie'), {
-        url: null,
-        status: null,
-        body: null,
-    });
+    expect(mockLogger.warn).toHaveBeenCalledWith(
+        expect.stringContaining('Test Movie'),
+        {
+            url: null,
+            status: null,
+            body: null,
+        }
+    );
     expect(mockLogger.error).not.toHaveBeenCalled();
 });
 ```
 
 - [x] **Step 2: Run tests to verify they fail**
 
-Run: `npx vitest run tests/unit/core/api-manager.test.js`
-Expected: disable-on-4xx test fails (no `.disable()` call), error-level logging test fails (no `.error()` call), non-HTTP test fails (`.warn()` called with wrong signature).
+Run: `npx vitest run tests/unit/core/api-manager.test.js` Expected:
+disable-on-4xx test fails (no `.disable()` call), error-level logging test fails
+(no `.error()` call), non-HTTP test fails (`.warn()` called with wrong
+signature).
 
 - [x] **Step 3: Update the `getData` catch block**
 
@@ -712,38 +807,45 @@ with:
 
 - [x] **Step 4: Update existing test assertion**
 
-The existing test `should not cache result when fetch throws an error` (line 92) asserts that `mockLogger.warn` was called with a string containing `'Error Movie'`. After our change, a plain `new Error('API error')` (no `.status`) will still log at `warn` level — but now with a second argument. Update the assertion:
+The existing test `should not cache result when fetch throws an error` (line 92)
+asserts that `mockLogger.warn` was called with a string containing
+`'Error Movie'`. After our change, a plain `new Error('API error')` (no
+`.status`) will still log at `warn` level — but now with a second argument.
+Update the assertion:
 
 Replace:
 
 ```js
-expect(mockLogger.warn).toHaveBeenCalledWith(expect.stringContaining('Error Movie'));
+expect(mockLogger.warn).toHaveBeenCalledWith(
+    expect.stringContaining('Error Movie')
+);
 ```
 
 with:
 
 ```js
-expect(mockLogger.warn).toHaveBeenCalledWith(expect.stringContaining('Error Movie'), {
-    url: null,
-    status: null,
-    body: null,
-});
+expect(mockLogger.warn).toHaveBeenCalledWith(
+    expect.stringContaining('Error Movie'),
+    {
+        url: null,
+        status: null,
+        body: null,
+    }
+);
 ```
 
 - [x] **Step 5: Run tests to verify they pass**
 
-Run: `npx vitest run tests/unit/core/api-manager.test.js`
-Expected: All tests PASS.
+Run: `npx vitest run tests/unit/core/api-manager.test.js` Expected: All tests
+PASS.
 
 - [x] **Step 6: Run full test suite**
 
-Run: `npx vitest run`
-Expected: All tests PASS.
+Run: `npx vitest run` Expected: All tests PASS.
 
 - [x] **Step 7: Run build**
 
-Run: `npm run build`
-Expected: Build succeeds.
+Run: `npm run build` Expected: Build succeeds.
 
 - [x] **Step 8: Commit**
 

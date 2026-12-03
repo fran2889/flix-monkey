@@ -1,21 +1,38 @@
 # Surfaces Audit Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Remove dead surfaces (BOB, jawBone), tighten previewModal to its one live selector and split it into mini-modal / detail-modal surfaces, refresh all Netflix DOM fixtures from a live Chromium session with user data anonymised, and wire two new UI tests to the previewModal fixtures.
+**Goal:** Remove dead surfaces (BOB, jawBone), tighten previewModal to its one
+live selector and split it into mini-modal / detail-modal surfaces, refresh all
+Netflix DOM fixtures from a live Chromium session with user data anonymised, and
+wire two new UI tests to the previewModal fixtures.
 
-**Architecture:** `SurfaceManager.#SURFACES` drives discovery; each entry is self-contained (one selector, one container, one Netflix UI area). Fixtures are captured from Chromium via CDP, anonymised in-process, and saved as HTML files. UI tests load fixture files; unit tests use hand-crafted inline DOM for edge cases only.
+**Architecture:** `SurfaceManager.#SURFACES` drives discovery; each entry is
+self-contained (one selector, one container, one Netflix UI area). Fixtures are
+captured from Chromium via CDP, anonymised in-process, and saved as HTML files.
+UI tests load fixture files; unit tests use hand-crafted inline DOM for edge
+cases only.
 
-**Tech Stack:** Vitest 4.x, jsdom, Python 3 (fixture capture script), Chrome DevTools Protocol over raw WebSocket.
+**Tech Stack:** Vitest 4.x, jsdom, Python 3 (fixture capture script), Chrome
+DevTools Protocol over raw WebSocket.
 
 ## Global Constraints
 
-- All test files need the GPL-3 licence header (copy from any existing test file verbatim)
-- Test runner: `npm run test:unit` (unit only), `npm run test:ui` (UI only), `npm test` (both)
+- All test files need the GPL-3 licence header (copy from any existing test file
+  verbatim)
+- Test runner: `npm run test:unit` (unit only), `npm run test:ui` (UI only),
+  `npm test` (both)
 - jsdom environment; `__dirname` is available in test files
-- `SurfaceManager` constructor signature: `new SurfaceManager(logger)` — unit tests pass `createMockLogger()`; UI tests call `new SurfaceManager()` (no logger) following the existing pattern in `browse.ui.test.js`
-- New files follow existing import style (named ESM imports, no default exports in tests)
-- Commit message format: `type(scope): description` — e.g. `test(surfaces): ...`, `refactor(surfaces): ...`, `test(fixtures): ...`
+- `SurfaceManager` constructor signature: `new SurfaceManager(logger)` — unit
+  tests pass `createMockLogger()`; UI tests call `new SurfaceManager()` (no
+  logger) following the existing pattern in `browse.ui.test.js`
+- New files follow existing import style (named ESM imports, no default exports
+  in tests)
+- Commit message format: `type(scope): description` — e.g.
+  `test(surfaces): ...`, `refactor(surfaces): ...`, `test(fixtures): ...`
 
 ---
 
@@ -47,8 +64,10 @@
 
 **Interfaces:**
 
-- Consumes: `SurfaceManager` from `src/core/surfaces.js` (unchanged in this task), `createMockLogger` from `tests/mocks/logger.js`
-- Produces: failing tests for mini-modal and detail-modal (surfaces.js not updated yet); deleted tests for BOB, jawBone, stale previewModal selectors
+- Consumes: `SurfaceManager` from `src/core/surfaces.js` (unchanged in this
+  task), `createMockLogger` from `tests/mocks/logger.js`
+- Produces: failing tests for mini-modal and detail-modal (surfaces.js not
+  updated yet); deleted tests for BOB, jawBone, stale previewModal selectors
 
 - [x] **Step 1: Replace the file contents**
 
@@ -105,7 +124,9 @@ describe('SurfaceManager', () => {
         `);
         expect(results).toHaveLength(1);
         expect(results[0].title).toBe('Breaking Bad');
-        expect(results[0].container.getAttribute('data-uia')).toBe('standard-card');
+        expect(results[0].container.getAttribute('data-uia')).toBe(
+            'standard-card'
+        );
         expect(results[0].fadeable).toBe(true);
     });
 
@@ -119,7 +140,9 @@ describe('SurfaceManager', () => {
         `);
         expect(results).toHaveLength(1);
         expect(results[0].title).toBe('Sweet Magnolias');
-        expect(results[0].container.className).toBe('previewModal--player_container');
+        expect(results[0].container.className).toBe(
+            'previewModal--player_container'
+        );
         expect(results[0].fadeable).toBe(false);
     });
 
@@ -133,12 +156,18 @@ describe('SurfaceManager', () => {
         `);
         expect(results).toHaveLength(1);
         expect(results[0].title).toBe('Sweet Magnolias');
-        expect(results[0].container.className).toBe('previewModal--player_container');
+        expect(results[0].container.className).toBe(
+            'previewModal--player_container'
+        );
         expect(results[0].fadeable).toBe(false);
     });
 
     it('skips element with empty title', () => {
-        expect(discover('<div class="title-card"><div class="fallback-text">   </div></div>')).toHaveLength(0);
+        expect(
+            discover(
+                '<div class="title-card"><div class="fallback-text">   </div></div>'
+            )
+        ).toHaveLength(0);
     });
 
     it('skips element with null title', () => {
@@ -149,7 +178,9 @@ describe('SurfaceManager', () => {
             getAttribute: () => null,
         };
         const sm = new SurfaceManager(createMockLogger());
-        expect(sm.discover({ querySelectorAll: () => [mockEl] })).toHaveLength(0);
+        expect(sm.discover({ querySelectorAll: () => [mockEl] })).toHaveLength(
+            0
+        );
     });
 
     it('deduplicates when multiple title elements share the same container', () => {
@@ -175,9 +206,12 @@ describe('SurfaceManager', () => {
         expect(results).toHaveLength(1);
         expect(results[0].title).toBe('Orphan');
         expect(results[0].container.className).toBe('not-a-title-card');
-        expect(logger.warn).toHaveBeenCalledWith('Surface container selector failed, falling back to parentElement', {
-            selector: '.title-card',
-        });
+        expect(logger.warn).toHaveBeenCalledWith(
+            'Surface container selector failed, falling back to parentElement',
+            {
+                selector: '.title-card',
+            }
+        );
     });
 
     it('returns empty array when querySelectorAll throws', () => {
@@ -199,7 +233,9 @@ describe('SurfaceManager', () => {
 npm run test:unit -- --reporter=verbose 2>&1 | grep -E "PASS|FAIL|✓|×|preview"
 ```
 
-Expected: the two new `preview mini-modal` and `preview detail-modal` tests **fail** (current surfaces.js has no scoped wrapper selectors). All other tests pass. If BOB or jawBone tests appear, they were not deleted — check the file.
+Expected: the two new `preview mini-modal` and `preview detail-modal` tests
+**fail** (current surfaces.js has no scoped wrapper selectors). All other tests
+pass. If BOB or jawBone tests appear, they were not deleted — check the file.
 
 - [x] **Step 3: Commit the test rewrite**
 
@@ -219,11 +255,13 @@ git commit -m "test(surfaces): remove dead surface tests, add mini/detail modal 
 **Interfaces:**
 
 - Consumes: nothing new
-- Produces: `SurfaceManager.#SURFACES` with 4 entries; priority comment updated; `discover()` unchanged
+- Produces: `SurfaceManager.#SURFACES` with 4 entries; priority comment updated;
+  `discover()` unchanged
 
 - [x] **Step 1: Replace `#SURFACES` in `src/core/surfaces.js`**
 
-Replace the `#SURFACES` field and its leading comment (lines 24–72 in the current file) with:
+Replace the `#SURFACES` field and its leading comment (lines 24–72 in the
+current file) with:
 
 ```javascript
     // Surface priority order: title-card → search → previewModal-mini → previewModal-detail.
@@ -296,7 +334,8 @@ git commit -m "refactor(surfaces): remove BOB and jawBone, split previewModal in
 - Overwrite: `tests/fixtures/netflix-hover.html`
 - Overwrite: `tests/fixtures/netflix-modal.html`
 
-**Prerequisites:** Chromium running with `--remote-debugging-port=9222` and `www.netflix.com/browse` open and logged in.
+**Prerequisites:** Chromium running with `--remote-debugging-port=9222` and
+`www.netflix.com/browse` open and logged in.
 
 - [x] **Step 1: Create the capture script**
 
@@ -734,11 +773,13 @@ if __name__ == '__main__':
 
 - [x] **Step 2: Ensure the `tests/fixtures/surfaces/` directory exists**
 
-The script creates it via `Path.mkdir(parents=True, exist_ok=True)` — no manual action needed.
+The script creates it via `Path.mkdir(parents=True, exist_ok=True)` — no manual
+action needed.
 
 - [x] **Step 3: Run the capture script**
 
-Make sure Chromium is running with `--remote-debugging-port=9222` and Netflix `/browse` is open and logged in, then:
+Make sure Chromium is running with `--remote-debugging-port=9222` and Netflix
+`/browse` is open and logged in, then:
 
 ```bash
 python3 scripts/capture-surface-fixtures.py
@@ -769,7 +810,8 @@ Connecting to /devtools/page/...
 Done.
 ```
 
-If any fixture is empty, check that the browser was on the right page/state before running.
+If any fixture is empty, check that the browser was on the right page/state
+before running.
 
 - [x] **Step 4: Verify fixtures contain expected selectors**
 
@@ -780,11 +822,13 @@ grep -c "mini-modal" tests/fixtures/surfaces/preview-mini.html
 grep -c "detail-modal" tests/fixtures/surfaces/preview-detail.html
 ```
 
-Each command should print a number greater than 0. If any prints 0, the capture for that surface failed — re-run after verifying the browser state.
+Each command should print a number greater than 0. If any prints 0, the capture
+for that surface failed — re-run after verifying the browser state.
 
 - [x] **Step 5: Verify anonymisation — no profile name in any fixture**
 
-Replace `Blaženka` with whatever the script reported as the detected profile name:
+Replace `Blaženka` with whatever the script reported as the detected profile
+name:
 
 ```bash
 grep -r "Blaženka" tests/fixtures/ && echo "FAIL: profile name found" || echo "OK: profile name absent"
@@ -806,7 +850,9 @@ Expected: `OK`
 npm test
 ```
 
-Expected: all tests pass. The existing `browse.ui.test.js` and `search.ui.test.js` use the refreshed fixtures — they should still find the selectors they rely on.
+Expected: all tests pass. The existing `browse.ui.test.js` and
+`search.ui.test.js` use the refreshed fixtures — they should still find the
+selectors they rely on.
 
 - [x] **Step 8: Commit**
 
@@ -827,7 +873,9 @@ git commit -m "test(fixtures): capture and anonymise Netflix surface fixtures fr
 
 **Interfaces:**
 
-- Consumes: `tests/fixtures/surfaces/preview-mini.html` and `preview-detail.html` (Task 3), `SurfaceManager` from `src/core/surfaces.js` (Task 2)
+- Consumes: `tests/fixtures/surfaces/preview-mini.html` and
+  `preview-detail.html` (Task 3), `SurfaceManager` from `src/core/surfaces.js`
+  (Task 2)
 - Produces: two passing UI test files covering the two previewModal surfaces
 
 - [x] **Step 1: Create `tests/ui/preview-mini.ui.test.js`**
@@ -859,7 +907,10 @@ describe('Preview Mini-Modal UI Surface', () => {
     let surfaceManager, fixtureHtml;
 
     beforeAll(() => {
-        fixtureHtml = fs.readFileSync(path.resolve(__dirname, '../fixtures/surfaces/preview-mini.html'), 'utf8');
+        fixtureHtml = fs.readFileSync(
+            path.resolve(__dirname, '../fixtures/surfaces/preview-mini.html'),
+            'utf8'
+        );
     });
 
     beforeEach(() => {
@@ -871,7 +922,9 @@ describe('Preview Mini-Modal UI Surface', () => {
         const results = surfaceManager.discover(document.body);
         expect(results.length).toBeGreaterThanOrEqual(1);
         // Mini-modal has a single player container
-        const miniResults = results.filter(r => r.container.classList.contains('previewModal--player_container'));
+        const miniResults = results.filter(r =>
+            r.container.classList.contains('previewModal--player_container')
+        );
         expect(miniResults.length).toBeGreaterThanOrEqual(1);
     });
 
@@ -892,8 +945,12 @@ describe('Preview Mini-Modal UI Surface', () => {
 
     it('does not discover a detail-modal surface from the mini-modal fixture', () => {
         const results = surfaceManager.discover(document.body);
-        const wrappers = [...document.querySelectorAll('.previewModal--wrapper')];
-        const hasDetailModal = wrappers.some(w => w.classList.contains('detail-modal'));
+        const wrappers = [
+            ...document.querySelectorAll('.previewModal--wrapper'),
+        ];
+        const hasDetailModal = wrappers.some(w =>
+            w.classList.contains('detail-modal')
+        );
         expect(hasDetailModal).toBe(false);
         // All discovered surfaces come from the mini-modal wrapper, not a detail-modal one
         expect(results.length).toBeGreaterThanOrEqual(1);
@@ -930,7 +987,10 @@ describe('Preview Detail-Modal UI Surface', () => {
     let surfaceManager, fixtureHtml;
 
     beforeAll(() => {
-        fixtureHtml = fs.readFileSync(path.resolve(__dirname, '../fixtures/surfaces/preview-detail.html'), 'utf8');
+        fixtureHtml = fs.readFileSync(
+            path.resolve(__dirname, '../fixtures/surfaces/preview-detail.html'),
+            'utf8'
+        );
     });
 
     beforeEach(() => {
@@ -941,7 +1001,9 @@ describe('Preview Detail-Modal UI Surface', () => {
     it('discovers exactly one surface from the detail-modal fixture', () => {
         const results = surfaceManager.discover(document.body);
         expect(results.length).toBeGreaterThanOrEqual(1);
-        const detailResults = results.filter(r => r.container.classList.contains('previewModal--player_container'));
+        const detailResults = results.filter(r =>
+            r.container.classList.contains('previewModal--player_container')
+        );
         expect(detailResults.length).toBeGreaterThanOrEqual(1);
     });
 
@@ -961,8 +1023,12 @@ describe('Preview Detail-Modal UI Surface', () => {
     });
 
     it('does not discover a mini-modal surface from the detail-modal fixture', () => {
-        const wrappers = [...document.querySelectorAll('.previewModal--wrapper')];
-        const hasMiniModal = wrappers.some(w => w.classList.contains('mini-modal'));
+        const wrappers = [
+            ...document.querySelectorAll('.previewModal--wrapper'),
+        ];
+        const hasMiniModal = wrappers.some(w =>
+            w.classList.contains('mini-modal')
+        );
         expect(hasMiniModal).toBe(false);
     });
 });
@@ -1018,4 +1084,8 @@ git commit -m "test(ui): add preview-mini and preview-detail surface UI tests"
 
 **Placeholder scan:** No TBDs, no "similar to above", no missing code blocks.
 
-**Type consistency:** `SurfaceManager(logger?)` — unit tests pass `createMockLogger()`, UI tests omit logger (matches existing pattern). `discover(root)` returns `{ container: HTMLElement, title: string, fadeable: boolean }[]` — all assertions reference these properties by name consistently across tasks.
+**Type consistency:** `SurfaceManager(logger?)` — unit tests pass
+`createMockLogger()`, UI tests omit logger (matches existing pattern).
+`discover(root)` returns
+`{ container: HTMLElement, title: string, fadeable: boolean }[]` — all
+assertions reference these properties by name consistently across tasks.

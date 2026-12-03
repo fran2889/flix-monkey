@@ -1,12 +1,21 @@
 # IMDb Vote Count in Tooltip Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add IMDb vote count display to the rating overlay tooltip with format `"IMDb: 8.5 (250k votes) - Open IMDb"`. Extract vote counts from all API providers that support it (Agregarr, OMDB, IMDb API Dev, XMDB).
+**Goal:** Add IMDb vote count display to the rating overlay tooltip with format
+`"IMDb: 8.5 (250k votes) - Open IMDb"`. Extract vote counts from all API
+providers that support it (Agregarr, OMDB, IMDb API Dev, XMDB).
 
-**Architecture:** Add `imdbVotes` property to Title class, extract it from API responses in each client's `getDetails()` method, and update OverlayRenderer to format and include it in tooltips. RT and MC ratings removed from tooltip but remain as visual badges.
+**Architecture:** Add `imdbVotes` property to Title class, extract it from API
+responses in each client's `getDetails()` method, and update OverlayRenderer to
+format and include it in tooltips. RT and MC ratings removed from tooltip but
+remain as visual badges.
 
-**Tech Stack:** JavaScript ES2022 modules, Vitest, existing FlixMonkey architecture
+**Tech Stack:** JavaScript ES2022 modules, Vitest, existing FlixMonkey
+architecture
 
 ---
 
@@ -99,8 +108,7 @@ constructor({
 
 - [x] **Step 4: Run lint to verify syntax**
 
-Run: `npm run lint`
-Expected: No errors in `src/core/title.js`
+Run: `npm run lint` Expected: No errors in `src/core/title.js`
 
 - [x] **Step 5: Commit**
 
@@ -120,7 +128,8 @@ git commit -m "feat(title): add imdbVotes property"
 
 - [x] **Step 1: Update AgregarrApiClient.getDetails() to extract votes**
 
-In the `getDetails` method of `AgregarrApiClient` (around line 383-404), update the return statement:
+In the `getDetails` method of `AgregarrApiClient` (around line 383-404), update
+the return statement:
 
 ```javascript
 return new Title({
@@ -158,12 +167,23 @@ git commit -m "feat(api-clients): extract imdbVotes from AgregarrApiClient"
 
 - [x] **Step 1: Update OmdbApiClient.getDetails() to extract imdbVotes**
 
-In the `getDetails` method of `OmdbApiClient` (around line 282-304), update the return statement:
+In the `getDetails` method of `OmdbApiClient` (around line 282-304), update the
+return statement:
 
 ```javascript
-const { imdbRating, Ratings, imdbID, Year, Title: apiTitle, Type: apiType, imdbVotes: rawImdbVotes } = json;
+const {
+    imdbRating,
+    Ratings,
+    imdbID,
+    Year,
+    Title: apiTitle,
+    Type: apiType,
+    imdbVotes: rawImdbVotes,
+} = json;
 const releaseYear = Year ? Year.match(/^\d{4}/)?.[0] : null;
-const votes = rawImdbVotes ? Number.parseInt(String(rawImdbVotes).replace(/,/g, ''), 10) : null;
+const votes = rawImdbVotes
+    ? Number.parseInt(String(rawImdbVotes).replace(/,/g, ''), 10)
+    : null;
 return new Title({
     apiTitle: apiTitle ?? null,
     imdbId: imdbID,
@@ -197,9 +217,11 @@ git commit -m "feat(api-clients): extract imdbVotes from OmdbApiClient"
 - Modify: `src/core/api-clients.js`
 - Test: `tests/unit/core/api-clients.test.js`
 
-- [x] **Step 1: Update ImdbApiDevClient.getDetails() to extract rating.voteCount**
+- [x] **Step 1: Update ImdbApiDevClient.getDetails() to extract
+      rating.voteCount**
 
-In the `getDetails` method of `ImdbApiDevClient` (around line 330-352), update the return statement:
+In the `getDetails` method of `ImdbApiDevClient` (around line 330-352), update
+the return statement:
 
 ```javascript
 const { primaryTitle, startYear, rating, metacritic, type } = detailsJson;
@@ -239,10 +261,12 @@ git commit -m "feat(api-clients): extract imdbVotes from ImdbApiDevClient"
 
 - [x] **Step 1: Update XmdbApiClient.getDetails() to extract vote_count**
 
-In the `getDetails` method of `XmdbApiClient` (around line 236-257), update the destructuring and return statement:
+In the `getDetails` method of `XmdbApiClient` (around line 236-257), update the
+destructuring and return statement:
 
 ```javascript
-const { rating, release_year, title, metascore, title_type, vote_count } = detailsJson;
+const { rating, release_year, title, metascore, title_type, vote_count } =
+    detailsJson;
 return new Title({
     apiTitle: title ?? searchResultTitle ?? null,
     imdbId: id,
@@ -278,7 +302,8 @@ git commit -m "feat(api-clients): extract imdbVotes from XmdbApiClient"
 
 - [x] **Step 1: Add #formatVoteCount helper method**
 
-Add this method to the `OverlayRenderer` class, after the `#formatPercentRating` method:
+Add this method to the `OverlayRenderer` class, after the `#formatPercentRating`
+method:
 
 ```javascript
 #formatVoteCount(count) {
@@ -293,8 +318,7 @@ Add this method to the `OverlayRenderer` class, after the `#formatPercentRating`
 
 - [x] **Step 2: Run lint to verify syntax**
 
-Run: `npm run lint`
-Expected: No errors in `src/core/overlay.js`
+Run: `npm run lint` Expected: No errors in `src/core/overlay.js`
 
 - [x] **Step 3: Commit**
 
@@ -326,7 +350,8 @@ Replace the current `#buildTooltip` method with:
 }
 ```
 
-- [x] **Step 2: Update #createOverlay to pass imdbVotes and build tooltip correctly**
+- [x] **Step 2: Update #createOverlay to pass imdbVotes and build tooltip
+      correctly**
 
 In the `#createOverlay` method, update the tooltip building section:
 
@@ -386,8 +411,7 @@ In the `#createOverlay` method, update the tooltip building section:
 
 - [x] **Step 3: Run lint to verify syntax**
 
-Run: `npm run lint`
-Expected: No errors
+Run: `npm run lint` Expected: No errors
 
 - [x] **Step 4: Commit**
 
@@ -406,7 +430,8 @@ git commit -m "feat(overlay): include imdbVotes in tooltip"
 
 - [x] **Step 1: Add test file license header if not present**
 
-Ensure the file starts with the standard GPL-3.0 license header matching `LICENSE_HEADER.template`.
+Ensure the file starts with the standard GPL-3.0 license header matching
+`LICENSE_HEADER.template`.
 
 - [x] **Step 2: Add imdbVotes normalization tests**
 
@@ -479,8 +504,8 @@ describe('Title', () => {
 
 - [x] **Step 3: Run title tests**
 
-Run: `npx vitest run tests/unit/core/title.test.js --reporter=verbose`
-Expected: All tests pass
+Run: `npx vitest run tests/unit/core/title.test.js --reporter=verbose` Expected:
+All tests pass
 
 - [x] **Step 4: Commit**
 
@@ -551,13 +576,19 @@ describe('OverlayRenderer', () => {
     describe('#buildTooltip', () => {
         it('builds tooltip with rating and votes', () => {
             const renderer = new OverlayRenderer(config);
-            const result = renderer['#buildTooltip'](['IMDb: 8.5 (250k votes)'], 'tt1234567');
+            const result = renderer['#buildTooltip'](
+                ['IMDb: 8.5 (250k votes)'],
+                'tt1234567'
+            );
             expect(result).toBe('IMDb: 8.5 (250k votes) - Open IMDb');
         });
 
         it('builds tooltip with rating without votes', () => {
             const renderer = new OverlayRenderer(config);
-            const result = renderer['#buildTooltip'](['IMDb: 8.5'], 'tt1234567');
+            const result = renderer['#buildTooltip'](
+                ['IMDb: 8.5'],
+                'tt1234567'
+            );
             expect(result).toBe('IMDb: 8.5 - Open IMDb');
         });
 
@@ -604,7 +635,13 @@ Find the existing AgregarrApiClient test section and add vote assertions:
 it('getDetails extracts votes from Agregarr response', async () => {
     const client = new AgregarrApiClient(
         disabledManager,
-        mockAdapter({ httpFetch: vi.fn().mockResolvedValue([{ imdbId: 'tt1', rating: 8.8, votes: 2500000 }]) }),
+        mockAdapter({
+            httpFetch: vi
+                .fn()
+                .mockResolvedValue([
+                    { imdbId: 'tt1', rating: 8.8, votes: 2500000 },
+                ]),
+        }),
         config,
         null
     );
@@ -615,7 +652,13 @@ it('getDetails extracts votes from Agregarr response', async () => {
 it('getDetails handles null votes from Agregarr response', async () => {
     const client = new AgregarrApiClient(
         disabledManager,
-        mockAdapter({ httpFetch: vi.fn().mockResolvedValue([{ imdbId: 'tt1', rating: 8.8, votes: null }]) }),
+        mockAdapter({
+            httpFetch: vi
+                .fn()
+                .mockResolvedValue([
+                    { imdbId: 'tt1', rating: 8.8, votes: null },
+                ]),
+        }),
         config,
         null
     );
@@ -630,7 +673,12 @@ it('getDetails handles null votes from Agregarr response', async () => {
 it('getDetails extracts imdbVotes from OMDB response', async () => {
     const client = new OmdbApiClient(
         disabledManager,
-        mockAdapter({ httpFetch: vi.fn().mockResolvedValue({ imdbVotes: '2,500,000', imdbRating: '8.8' }) }),
+        mockAdapter({
+            httpFetch: vi.fn().mockResolvedValue({
+                imdbVotes: '2,500,000',
+                imdbRating: '8.8',
+            }),
+        }),
         config,
         null
     );
@@ -641,7 +689,9 @@ it('getDetails extracts imdbVotes from OMDB response', async () => {
 it('getDetails handles missing imdbVotes from OMDB response', async () => {
     const client = new OmdbApiClient(
         disabledManager,
-        mockAdapter({ httpFetch: vi.fn().mockResolvedValue({ imdbRating: '8.8' }) }),
+        mockAdapter({
+            httpFetch: vi.fn().mockResolvedValue({ imdbRating: '8.8' }),
+        }),
         config,
         null
     );
@@ -650,13 +700,18 @@ it('getDetails handles missing imdbVotes from OMDB response', async () => {
 });
 ```
 
-- [x] **Step 3: Update ImdbApiDevClient tests to verify rating.voteCount extraction**
+- [x] **Step 3: Update ImdbApiDevClient tests to verify rating.voteCount
+      extraction**
 
 ```javascript
 it('getDetails extracts voteCount from IMDb API Dev response', async () => {
     const client = new ImdbApiDevClient(
         disabledManager,
-        mockAdapter({ httpFetch: vi.fn().mockResolvedValue({ rating: { aggregateRating: 8.8, voteCount: 2500000 } }) }),
+        mockAdapter({
+            httpFetch: vi.fn().mockResolvedValue({
+                rating: { aggregateRating: 8.8, voteCount: 2500000 },
+            }),
+        }),
         config,
         null
     );
@@ -671,11 +726,18 @@ it('getDetails extracts voteCount from IMDb API Dev response', async () => {
 it('getDetails extracts vote_count from XMDB response', async () => {
     const client = new XmdbApiClient(
         disabledManager,
-        mockAdapter({ httpFetch: vi.fn().mockResolvedValue({ vote_count: 2500000, rating: 8.8 }) }),
+        mockAdapter({
+            httpFetch: vi
+                .fn()
+                .mockResolvedValue({ vote_count: 2500000, rating: 8.8 }),
+        }),
         config,
         null
     );
-    const result = await client.getDetails({ id: 'tt1', title: 'Test' }, 'Test Title');
+    const result = await client.getDetails(
+        { id: 'tt1', title: 'Test' },
+        'Test Title'
+    );
     expect(result.imdbVotes).toBe(2500000);
 });
 ```
@@ -716,7 +778,11 @@ function expectImdbVotes(votes, label = 'IMDb votes') {
 Update the existing helper to optionally check votes:
 
 ```javascript
-function expectCommonTitleFields(result, source, { displayTitle, apiTitleContains, imdbId, year, type, imdbVotes }) {
+function expectCommonTitleFields(
+    result,
+    source,
+    { displayTitle, apiTitleContains, imdbId, year, type, imdbVotes }
+) {
     expect(result).toBeInstanceOf(Title);
     expect(result.displayTitle).toBe(displayTitle);
     if (apiTitleContains) expect(result.apiTitle).toContain(apiTitleContains);
@@ -734,13 +800,17 @@ function expectCommonTitleFields(result, source, { displayTitle, apiTitleContain
 
 - [x] **Step 3: Update existing integration tests to verify votes**
 
-Update the test calls in `describe('movie with all ratings')` to include imdbVotes expectation:
+Update the test calls in `describe('movie with all ratings')` to include
+imdbVotes expectation:
 
 ```javascript
 it('XMDB', async () => {
     const client = new XmdbApiClient(disabledManager, adapter, configManager);
     const result = await client.fetch(TITLE);
-    expectCommonTitleFields(result, ApiSource.XMDB, { ...common, imdbVotes: true });
+    expectCommonTitleFields(result, ApiSource.XMDB, {
+        ...common,
+        imdbVotes: true,
+    });
     expectPercentageRating(result.mcRating, 'XMDB Metacritic');
     expect(result.rtRating).toBeNull();
 });
@@ -748,23 +818,40 @@ it('XMDB', async () => {
 it('OMDB', async () => {
     const client = new OmdbApiClient(disabledManager, adapter, configManager);
     const result = await client.fetch(TITLE);
-    expectCommonTitleFields(result, ApiSource.OMDB, { ...common, imdbVotes: true });
+    expectCommonTitleFields(result, ApiSource.OMDB, {
+        ...common,
+        imdbVotes: true,
+    });
     expectPercentageRating(result.rtRating, 'OMDB Rotten Tomatoes');
     expectPercentageRating(result.mcRating, 'OMDB Metacritic');
 });
 
 it('IMDBAPI', async () => {
-    const client = new ImdbApiDevClient(disabledManager, adapter, configManager);
+    const client = new ImdbApiDevClient(
+        disabledManager,
+        adapter,
+        configManager
+    );
     const result = await client.fetch(TITLE);
-    expectCommonTitleFields(result, ApiSource.IMDBAPI, { ...common, imdbVotes: true });
+    expectCommonTitleFields(result, ApiSource.IMDBAPI, {
+        ...common,
+        imdbVotes: true,
+    });
     expectPercentageRating(result.mcRating, 'IMDBAPI Metacritic');
     expect(result.rtRating).toBeNull();
 }, 15000);
 
 it('Agregarr', async () => {
-    const client = new AgregarrApiClient(disabledManager, adapter, configManager);
+    const client = new AgregarrApiClient(
+        disabledManager,
+        adapter,
+        configManager
+    );
     const result = await client.fetch(TITLE);
-    expectCommonTitleFields(result, ApiSource.AGREGARR, { ...common, imdbVotes: true });
+    expectCommonTitleFields(result, ApiSource.AGREGARR, {
+        ...common,
+        imdbVotes: true,
+    });
     expect(result.rtRating).toBeNull();
     expect(result.mcRating).toBeNull();
 });
@@ -774,8 +861,8 @@ Also update the TV show tests similarly.
 
 - [x] **Step 4: Run integration tests (if API keys available)**
 
-Run: `npm run test:integration`
-Expected: All tests pass (requires XMDB_API_KEY and OMDB_API_KEY in environment)
+Run: `npm run test:integration` Expected: All tests pass (requires XMDB_API_KEY
+and OMDB_API_KEY in environment)
 
 - [x] **Step 5: Commit**
 
@@ -790,23 +877,20 @@ git commit -m "test(integration): verify imdbVotes from real API responses"
 
 - [x] **Step 1: Run full lint**
 
-Run: `npm run lint`
-Expected: No errors
+Run: `npm run lint` Expected: No errors
 
 - [x] **Step 2: Run full format check**
 
-Run: `npm run format:check`
-Expected: No formatting issues
+Run: `npm run format:check` Expected: No formatting issues
 
 - [x] **Step 3: Run all unit tests**
 
-Run: `npm test`
-Expected: All 300+ unit tests pass
+Run: `npm test` Expected: All 300+ unit tests pass
 
 - [x] **Step 4: Build all targets**
 
-Run: `npm run build`
-Expected: All three targets (userscript, firefox, chrome) build successfully
+Run: `npm run build` Expected: All three targets (userscript, firefox, chrome)
+build successfully
 
 - [x] **Step 5: Commit final verification**
 
@@ -850,12 +934,15 @@ git commit -m "chore: final verification of imdbVotes feature"
 
 ---
 
-**Plan complete and saved to `docs/superpowers/plans/2026-07-04-imdb-vote-count-tooltip.md`.**
+**Plan complete and saved to
+`docs/superpowers/plans/2026-07-04-imdb-vote-count-tooltip.md`.**
 
 Two execution options:
 
-**1. Subagent-Driven (recommended)** - I dispatch a fresh subagent per task, review between tasks, fast iteration
+**1. Subagent-Driven (recommended)** - I dispatch a fresh subagent per task,
+review between tasks, fast iteration
 
-**2. Inline Execution** - Execute tasks in this session using executing-plans, batch execution with checkpoints
+**2. Inline Execution** - Execute tasks in this session using executing-plans,
+batch execution with checkpoints
 
 Which approach?

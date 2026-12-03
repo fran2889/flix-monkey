@@ -1,10 +1,16 @@
 # Core Module Unit Testing Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (` - [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (` - [ ]`) syntax for tracking.
 
-**Goal:** Implement comprehensive unit test coverage for all core modules, strictly following the project's testing architecture and using MSW for API mocking.
+**Goal:** Implement comprehensive unit test coverage for all core modules,
+strictly following the project's testing architecture and using MSW for API
+mocking.
 
-**Architecture:** 1:1 test-to-source mapping (`tests/unit/core/<module>.test.js` tests `src/core/<module>.js`).
+**Architecture:** 1:1 test-to-source mapping (`tests/unit/core/<module>.test.js`
+tests `src/core/<module>.js`).
 
 **Tech Stack:** Vitest, JSDOM, MSW.
 
@@ -61,8 +67,7 @@ describe('configFields', () => {
 
 - [x] **Step 4: Run tests and verify**
 
-Run: `npm run test:unit`
-Expected: PASS
+Run: `npm run test:unit` Expected: PASS
 
 - [x] **Step 5: Commit**
 
@@ -89,7 +94,9 @@ import { setupServer } from 'msw/node';
 import { http, HttpResponse } from 'msw';
 import ApiClient from '@core/api-clients.js';
 
-const server = setupServer(http.get('*/api/data', () => HttpResponse.json({ success: true })));
+const server = setupServer(
+    http.get('*/api/data', () => HttpResponse.json({ success: true }))
+);
 
 describe('ApiClient', () => {
     it('should fetch data successfully', async () => {
@@ -110,8 +117,7 @@ _(Focus on queueing logic and MSW handling)_
 
 - [x] **Step 4: Run tests and verify**
 
-Run: `npm run test:unit`
-Expected: PASS
+Run: `npm run test:unit` Expected: PASS
 
 - [x] **Step 5: Commit**
 
@@ -136,14 +142,14 @@ git commit -m "test: add unit tests for API & Data modules"
 
 _(Focus on state and orchestration)_
 
-- [x] **Step 2: Write tests for `overlay.js`, `surfaces.js`, `title.js`, `disabled-clients.js`**
+- [x] **Step 2: Write tests for `overlay.js`, `surfaces.js`, `title.js`,
+      `disabled-clients.js`**
 
 _(Focus on UI-related core logic and DOM interactions)_
 
 - [x] **Step 3: Run tests and verify**
 
-Run: `npm run test:unit`
-Expected: PASS
+Run: `npm run test:unit` Expected: PASS
 
 - [x] **Step 5: Commit**
 

@@ -8,17 +8,17 @@ Integration tests in `tests/integration/` run on every push/PR via the
 `test-integration` job in `ci.yml`. Because no API keys are configured in CI,
 every credential-dependent assertion is silently skipped through
 `it.skipIf(!hasCredentials(...))`, and the `merge-gate` still reports green.
-This gives false confidence: the live-API tests never actually run, and a
-broken external integration would not be caught.
+This gives false confidence: the live-API tests never actually run, and a broken
+external integration would not be caught.
 
 Two further issues compound this:
 
 1. The `tests/integration/` folder mixes a genuine external-system test
    (`api-clients.test.js`) with two tests that use only mocks
-   (`config-manager.test.js`, `request-queue.test.js`) and make no network
-   calls — they are mislabeled unit tests.
-2. CI's `test-coverage` job runs `vitest run --coverage` with no path filter,
-   so it implicitly runs the whole tree (unit + ui + integration) while the
+   (`config-manager.test.js`, `request-queue.test.js`) and make no network calls
+   — they are mislabeled unit tests.
+2. CI's `test-coverage` job runs `vitest run --coverage` with no path filter, so
+   it implicitly runs the whole tree (unit + ui + integration) while the
    `test-unit`/`test-ui` jobs are path-scoped. This is an inconsistency that is
    currently masked only because integration tests skip.
 
@@ -28,8 +28,8 @@ Two further issues compound this:
 - Run integration tests on a nightly schedule with real API keys.
 - Make integration runs **fail loudly** when required API keys are missing,
   instead of quietly skipping.
-- In CI, read API keys from environment variables (workflow secrets), not from
-  a committed `.env`.
+- In CI, read API keys from environment variables (workflow secrets), not from a
+  committed `.env`.
 - Reclassify the mock-only "integration" tests as the unit tests they actually
   are, so `tests/integration/` contains only true external-system tests.
 - Make `test:coverage` scope explicit so it matches the scoped test jobs.
@@ -53,8 +53,7 @@ requests and needs credentials. The other two use mocks:
 - `request-queue.test.js` enqueues concurrent requests with a `mockFetch`
   returning `{ status: 200 }` — no network call, despite its comment. It is
   largely redundant with the concurrency/priority cases already in
-  `tests/unit/core/request-queue.test.js`, and contains a dead `it.skip`
-  branch.
+  `tests/unit/core/request-queue.test.js`, and contains a dead `it.skip` branch.
 
 Actions:
 
@@ -78,10 +77,10 @@ each test worker so the assertion fails the run and env vars reach the tests):
   does not override already-set variables, so in CI the values passed through
   the workflow's `env:` block take precedence and `.env` is irrelevant (it is
   never present in CI).
-- Assert that `XMDB_API_KEY` and `OMDB_API_KEY` are present in `process.env`.
-  If any are missing, **throw** with a clear message listing exactly which keys
-  are absent (e.g. `Integration tests require XMDB_API_KEY, OMDB_API_KEY —
-missing: OMDB_API_KEY`).
+- Assert that `XMDB_API_KEY` and `OMDB_API_KEY` are present in `process.env`. If
+  any are missing, **throw** with a clear message listing exactly which keys are
+  absent (e.g.
+  `Integration tests require XMDB_API_KEY, OMDB_API_KEY — missing: OMDB_API_KEY`).
 - Remove the `hasCredentials` helper (no longer used).
 
 Add `vitest.integration.config.js`:
@@ -89,9 +88,9 @@ Add `vitest.integration.config.js`:
 - `include: ['tests/integration/**/*.test.js']`
 - `environment: 'jsdom'` (matching the base config)
 - `setupFiles: ['./tests/setup.js', './tests/integration/setup.js']` — the
-  shared MSW/jest-dom setup plus the integration credential guard. MSW's
-  default `onUnhandledRequest` passes real requests through, so live API calls
-  still work.
+  shared MSW/jest-dom setup plus the integration credential guard. MSW's default
+  `onUnhandledRequest` passes real requests through, so live API calls still
+  work.
 
 Update `api-clients.test.js`:
 
@@ -111,9 +110,9 @@ explicitly, rather than relying on a base-config `exclude`:
 | `test:coverage`    | `vitest run tests/unit tests/ui --coverage`  |
 | `test:integration` | `vitest run -c vitest.integration.config.js` |
 
-`vitest.config.js` is left unchanged (no added `exclude`). Integration tests
-run only through `test:integration` / the integration config. `test:coverage`
-now covers the same universe as the scoped test jobs.
+`vitest.config.js` is left unchanged (no added `exclude`). Integration tests run
+only through `test:integration` / the integration config. `test:coverage` now
+covers the same universe as the scoped test jobs.
 
 ### 4. CI pipeline (`ci.yml`) — drop integration
 
@@ -163,10 +162,10 @@ credential guard — which is the intended behavior (fail, do not skip).
 ### 6. Documentation (`AGENTS.md`)
 
 - Update the Test Suites table: `npm test` and `npm run test:coverage` run
-  unit + ui (not integration); `npm run test:integration` is the only entry
-  that runs `tests/integration/**`.
-- Update the Test Layout tree: `tests/integration/` contains only `setup.js`
-  and `api-clients.test.js`.
+  unit + ui (not integration); `npm run test:integration` is the only entry that
+  runs `tests/integration/**`.
+- Update the Test Layout tree: `tests/integration/` contains only `setup.js` and
+  `api-clients.test.js`.
 - Rewrite the Integration Tests section: integration tests run nightly, require
   real API keys read from environment variables (`.env` is a local-dev
   convenience only), and **fail** when keys are absent rather than skipping via
@@ -179,5 +178,5 @@ credential guard — which is the intended behavior (fail, do not skip).
 - Moving the mock-only tests into unit may surface trivial duplicate cases;
   duplicates already covered in the unit files are dropped during the move.
 - Excluding integration from `test:coverage` does not change CI coverage
-  numbers: integration tests already contribute zero coverage in CI today
-  (no keys → skipped).
+  numbers: integration tests already contribute zero coverage in CI today (no
+  keys → skipped).

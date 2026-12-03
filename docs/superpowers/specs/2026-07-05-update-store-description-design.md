@@ -10,21 +10,36 @@ resolves: '#80'
 
 ## Overview
 
-This design specifies a GitHub Actions workflow to automatically update the description of FlixMonkey in the Chrome Web Store and Firefox Add-ons (AMO) using the content from `docs/store-description.txt`. The workflow supports both manual triggering and automatic triggering when the description file is updated in the `main` branch.
+This design specifies a GitHub Actions workflow to automatically update the
+description of FlixMonkey in the Chrome Web Store and Firefox Add-ons (AMO)
+using the content from `docs/store-description.txt`. The workflow supports both
+manual triggering and automatic triggering when the description file is updated
+in the `main` branch.
 
 ## Background
 
-The store description for FlixMonkey is maintained in `docs/store-description.txt` as a rich, formatted text (30 lines). Currently, this content is not automatically synchronized with the Chrome Web Store and Firefox AMO listings. The existing `publish-stores.yml` workflow handles publishing new versions but does not update the store listing descriptions separately.
+The store description for FlixMonkey is maintained in
+`docs/store-description.txt` as a rich, formatted text (30 lines). Currently,
+this content is not automatically synchronized with the Chrome Web Store and
+Firefox AMO listings. The existing `publish-stores.yml` workflow handles
+publishing new versions but does not update the store listing descriptions
+separately.
 
-The `package.json` description field contains a short description and is used for manifest injection during builds. The store description file is independent and intended solely for store listing updates via API.
+The `package.json` description field contains a short description and is used
+for manifest injection during builds. The store description file is independent
+and intended solely for store listing updates via API.
 
 ## Goals
 
-1. Automatically update Chrome Web Store extension description from `docs/store-description.txt`
-2. Automatically update Firefox AMO add-on description from `docs/store-description.txt`
+1. Automatically update Chrome Web Store extension description from
+   `docs/store-description.txt`
+2. Automatically update Firefox AMO add-on description from
+   `docs/store-description.txt`
 3. Support manual triggering via GitHub Actions UI
-4. Support automatic triggering when `docs/store-description.txt` is modified in `main`
-5. Keep Chrome and Firefox updates independent (failure in one does not block the other)
+4. Support automatic triggering when `docs/store-description.txt` is modified in
+   `main`
+5. Keep Chrome and Firefox updates independent (failure in one does not block
+   the other)
 6. Use direct REST API calls (no additional npm dependencies)
 
 ## Non-Goals
@@ -92,15 +107,14 @@ on:
 The workflow triggers:
 
 1. **Manually**: Via GitHub Actions UI with optional dry-run mode
-2. **Automatically**: When `docs/store-description.txt` is modified and merged to `main`
+2. **Automatically**: When `docs/store-description.txt` is modified and merged
+   to `main`
 
 ### Jobs
 
 #### Job: `update-chrome-description`
 
-**Runs on**: `ubuntu-latest`
-**Timeout**: 5 minutes
-**Secrets required**:
+**Runs on**: `ubuntu-latest` **Timeout**: 5 minutes **Secrets required**:
 
 - `CHROME_CLIENT_ID` - OAuth2 client ID
 - `CHROME_CLIENT_SECRET` - OAuth2 client secret
@@ -115,9 +129,7 @@ The workflow triggers:
 
 #### Job: `update-firefox-description`
 
-**Runs on**: `ubuntu-latest`
-**Timeout**: 5 minutes
-**Secrets required**:
+**Runs on**: `ubuntu-latest` **Timeout**: 5 minutes **Secrets required**:
 
 - `AMO_JWT_ISSUER` - AMO API JWT issuer
 - `AMO_JWT_SECRET` - AMO API JWT secret
@@ -131,7 +143,9 @@ The workflow triggers:
 
 ### Parallel Execution
 
-Both jobs run in parallel with no dependencies between them. The workflow succeeds if both jobs succeed. If one job fails, the other continues and the workflow result reflects the failure(s).
+Both jobs run in parallel with no dependencies between them. The workflow
+succeeds if both jobs succeed. If one job fails, the other continues and the
+workflow result reflects the failure(s).
 
 ## Script Specifications
 
@@ -140,14 +154,16 @@ Both jobs run in parallel with no dependencies between them. The workflow succee
 **Inputs**:
 
 - Reads `docs/store-description.txt` (UTF-8)
-- Uses environment variables: `CHROME_CLIENT_ID`, `CHROME_CLIENT_SECRET`, `CHROME_REFRESH_TOKEN`, `CHROME_EXTENSION_ID`
+- Uses environment variables: `CHROME_CLIENT_ID`, `CHROME_CLIENT_SECRET`,
+  `CHROME_REFRESH_TOKEN`, `CHROME_EXTENSION_ID`
 
 **Process**:
 
 1. Validate file exists and is readable
 2. Read file content
 3. Obtain OAuth2 access token using client credentials and refresh token
-4. Call Chrome Web Store API v2 `PATCH /items/{extensionId}` with description in request body
+4. Call Chrome Web Store API v2 `PATCH /items/{extensionId}` with description in
+   request body
 5. Handle response and log result
 
 **API Endpoint**: `https://chromewebstore.googleapis.com/v2/items/{extensionId}`
@@ -186,7 +202,8 @@ Both jobs run in parallel with no dependencies between them. The workflow succee
 1. Validate file exists and is readable
 2. Read file content
 3. Generate JWT token using AMO JWT issuer and secret
-4. Call AMO API v5 `PATCH /addons/addon/{addonId}` with description in request body
+4. Call AMO API v5 `PATCH /addons/addon/{addonId}` with description in request
+   body
 5. Handle response and log result
 
 **API Endpoint**: `https://addons.mozilla.org/api/v5/addons/addon/{addonId}`
@@ -217,7 +234,8 @@ Both jobs run in parallel with no dependencies between them. The workflow succee
 
 - Must exist at the repository root
 - UTF-8 encoded
-- Maximum length: Chrome Web Store allows 132,072 characters; AMO allows 10,000 characters. Scripts should validate and truncate if needed, with a warning.
+- Maximum length: Chrome Web Store allows 132,072 characters; AMO allows 10,000
+  characters. Scripts should validate and truncate if needed, with a warning.
 
 ## Error Handling Strategy
 
@@ -245,12 +263,14 @@ Both jobs run in parallel with no dependencies between them. The workflow succee
 
 All secrets are stored as GitHub Actions repository secrets:
 
-- `CHROME_CLIENT_ID`, `CHROME_CLIENT_SECRET`, `CHROME_REFRESH_TOKEN`, `CHROME_EXTENSION_ID`
+- `CHROME_CLIENT_ID`, `CHROME_CLIENT_SECRET`, `CHROME_REFRESH_TOKEN`,
+  `CHROME_EXTENSION_ID`
 - `AMO_JWT_ISSUER`, `AMO_JWT_SECRET`, `AMO_ADDON_ID`
 
 ### Permissions
 
-Workflow requires no special repository permissions (default `contents: read` is sufficient).
+Workflow requires no special repository permissions (default `contents: read` is
+sufficient).
 
 ### Token Security
 
@@ -291,6 +311,8 @@ None at this time.
 ## References
 
 - Chrome Web Store API v2: https://developer.chrome.com/docs/webstore/api
-- Firefox AMO API v5: https://mozilla.github.io/addons-server/topics/api/addons.html
-- GitHub Actions workflow syntax: https://docs.github.com/en/actions/using-workflows/workflow-syntax-for-github-actions
+- Firefox AMO API v5:
+  https://mozilla.github.io/addons-server/topics/api/addons.html
+- GitHub Actions workflow syntax:
+  https://docs.github.com/en/actions/using-workflows/workflow-syntax-for-github-actions
 - Resolves: #80

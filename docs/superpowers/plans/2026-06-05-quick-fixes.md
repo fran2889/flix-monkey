@@ -1,12 +1,19 @@
 # Quick Fixes Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Apply six independent sets of targeted fixes across the codebase, each delivered as its own PR.
+**Goal:** Apply six independent sets of targeted fixes across the codebase, each
+delivered as its own PR.
 
-**Architecture:** Each task maps to a single PR. PRs are independent except PR 5 (overlay) which uses a constant added in PR 4 — merge PR 4 first or add `TOP_10_BADGE` directly in PR 5 if merging out of order.
+**Architecture:** Each task maps to a single PR. PRs are independent except PR 5
+(overlay) which uses a constant added in PR 4 — merge PR 4 first or add
+`TOP_10_BADGE` directly in PR 5 if merging out of order.
 
-**Tech Stack:** JavaScript ES2022, Vitest, existing `logger` singleton from `src/core/logger.js`.
+**Tech Stack:** JavaScript ES2022, Vitest, existing `logger` singleton from
+`src/core/logger.js`.
 
 ---
 
@@ -45,7 +52,8 @@
 
 - [x] **Step 1: Add private fields and `disconnect()` method**
 
-    In `src/core/app.js`, add `#observer = null` and `#initialised = false` to the field declarations, and add the `disconnect()` method to the class body:
+    In `src/core/app.js`, add `#observer = null` and `#initialised = false` to
+    the field declarations, and add the `disconnect()` method to the class body:
 
     ```js
     // Field declarations (add alongside existing fields at top of class):
@@ -61,13 +69,16 @@
 
 - [x] **Step 2: Store observer reference and wrap handler in try/catch**
 
-    In `#initNavigationObservers()`, replace the local `observer` variable with `this.#observer` and wrap the handler body in try/catch:
+    In `#initNavigationObservers()`, replace the local `observer` variable with
+    `this.#observer` and wrap the handler body in try/catch:
 
     ```js
     this.#observer = new MutationObserver(mutations => {
         try {
             const hasElements = mutations.some(m =>
-                Array.from(m.addedNodes).some(n => n.nodeType === Node.ELEMENT_NODE)
+                Array.from(m.addedNodes).some(
+                    n => n.nodeType === Node.ELEMENT_NODE
+                )
             );
             if (hasElements) this.#debouncedDecorate();
         } catch (err) {
@@ -112,7 +123,11 @@
 
 - [x] **Step 1: Add `appRef` to track app instance across tests**
 
-    Add `let appRef = null;` to the `describe` block scope (alongside `mockMutationObserverInstance`). In `beforeEach`, reset it to `null`. In `afterEach`, call `appRef?.disconnect()` before `FlixMonkeyApp.resetInternalState()`. In every test that calls `startApp(...)`, assign the return value to `appRef`.
+    Add `let appRef = null;` to the `describe` block scope (alongside
+    `mockMutationObserverInstance`). In `beforeEach`, reset it to `null`. In
+    `afterEach`, call `appRef?.disconnect()` before
+    `FlixMonkeyApp.resetInternalState()`. In every test that calls
+    `startApp(...)`, assign the return value to `appRef`.
 
     The `describe` block header and lifecycle hooks become:
 
@@ -148,7 +163,8 @@
         });
     ```
 
-    Then update every call to `startApp(...)` in the test bodies to assign to `appRef`:
+    Then update every call to `startApp(...)` in the test bodies to assign to
+    `appRef`:
 
     ```js
     // Before:
@@ -194,7 +210,11 @@
 
     ```js
     it('should catch and log errors thrown in the mutation handler', () => {
-        const mockAdapter = { storageGet: vi.fn().mockResolvedValue({}), storageSet: vi.fn(), httpFetch: vi.fn() };
+        const mockAdapter = {
+            storageGet: vi.fn().mockResolvedValue({}),
+            storageSet: vi.fn(),
+            httpFetch: vi.fn(),
+        };
         const logSpy = vi.spyOn(logger, 'error').mockImplementation(() => {});
 
         appRef = startApp(mockAdapter);
@@ -204,20 +224,31 @@
             mockMutationObserverInstance.trigger([{ addedNodes: null }]);
         }).not.toThrow();
 
-        expect(logSpy).toHaveBeenCalledWith('Mutation handler error', expect.any(Error));
+        expect(logSpy).toHaveBeenCalledWith(
+            'Mutation handler error',
+            expect.any(Error)
+        );
     });
     ```
 
-    Add `import { logger } from '../../../src/core/logger.js';` to the imports at the top of the test file.
+    Add `import { logger } from '../../../src/core/logger.js';` to the imports
+    at the top of the test file.
 
 - [x] **Step 5: Add test — `disconnect()` disconnects the observer**
 
     ```js
     it('should disconnect the MutationObserver when disconnect() is called', () => {
-        const mockAdapter = { storageGet: vi.fn().mockResolvedValue({}), storageSet: vi.fn(), httpFetch: vi.fn() };
+        const mockAdapter = {
+            storageGet: vi.fn().mockResolvedValue({}),
+            storageSet: vi.fn(),
+            httpFetch: vi.fn(),
+        };
         appRef = startApp(mockAdapter);
 
-        const disconnectSpy = vi.spyOn(mockMutationObserverInstance, 'disconnect');
+        const disconnectSpy = vi.spyOn(
+            mockMutationObserverInstance,
+            'disconnect'
+        );
         appRef.disconnect();
         expect(disconnectSpy).toHaveBeenCalled();
     });
@@ -254,7 +285,8 @@
 
 - [x] **Step 1: Write failing test**
 
-    In `tests/unit/core/api-clients.test.js`, inside `describe('BaseApiClient (via XmdbApiClient)')`, add:
+    In `tests/unit/core/api-clients.test.js`, inside
+    `describe('BaseApiClient (via XmdbApiClient)')`, add:
 
     ```js
     it('should NOT disable itself on a network error with no status property', async () => {
@@ -269,9 +301,13 @@
             disable: vi.fn().mockResolvedValue(undefined),
         };
 
-        const client = new XmdbApiClient(mockDisabledManager, mockAdapter, { get: _k => 'key' });
+        const client = new XmdbApiClient(mockDisabledManager, mockAdapter, {
+            get: _k => 'key',
+        });
 
-        await expect(client.queuedFetch('url1')).rejects.toThrow('Network failure');
+        await expect(client.queuedFetch('url1')).rejects.toThrow(
+            'Network failure'
+        );
         expect(mockDisabledManager.disable).not.toHaveBeenCalled();
     });
     ```
@@ -282,11 +318,14 @@
     npx vitest run tests/unit/core/api-clients.test.js -t "should NOT disable itself on a network error"
     ```
 
-    Expected: FAIL — `disable` is unexpectedly called because `undefined >= 400` is `false`, so actually this test may already pass. Run it to confirm the current behaviour before changing anything.
+    Expected: FAIL — `disable` is unexpectedly called because `undefined >= 400`
+    is `false`, so actually this test may already pass. Run it to confirm the
+    current behaviour before changing anything.
 
 - [x] **Step 3: Apply the fix**
 
-    In `src/core/api-clients.js`, in the `catch` block of `queuedFetch` (around line 77), replace:
+    In `src/core/api-clients.js`, in the `catch` block of `queuedFetch` (around
+    line 77), replace:
 
     ```js
     if (err.status >= 400 && err.status < 500) await this.disable();
@@ -332,7 +371,10 @@
 
 - [x] **Step 1: Update cache test to assert warning is logged**
 
-    In `tests/unit/core/cache.test.js`, add `import { logger } from '../../../src/core/logger.js';` to the imports. Then find the existing test `'should return null when JSON parsing fails in read'` and replace it:
+    In `tests/unit/core/cache.test.js`, add
+    `import { logger } from '../../../src/core/logger.js';` to the imports. Then
+    find the existing test
+    `'should return null when JSON parsing fails in read'` and replace it:
 
     ```js
     it('should return null and log a warning when JSON parsing fails in read', async () => {
@@ -342,7 +384,10 @@
         const result = await cacheManager.read('Some Title');
 
         expect(result).toBeNull();
-        expect(warnSpy).toHaveBeenCalledWith('Cache entry corrupt, treating as miss', { key: 'fmc:some_title' });
+        expect(warnSpy).toHaveBeenCalledWith(
+            'Cache entry corrupt, treating as miss',
+            { key: 'fmc:some_title' }
+        );
         warnSpy.mockRestore();
     });
     ```
@@ -357,7 +402,8 @@
 
 - [x] **Step 3: Add warning to `cache.js`**
 
-    In `src/core/cache.js`, in the `catch` block of `read()` (around line 60), replace:
+    In `src/core/cache.js`, in the `catch` block of `read()` (around line 60),
+    replace:
 
     ```js
     } catch {
@@ -384,7 +430,8 @@
 
 - [x] **Step 5: Add failing test for `Title.fromJSON` validation**
 
-    In `tests/unit/core/title.test.js`, inside `describe('fromJSON creation')`, add:
+    In `tests/unit/core/title.test.js`, inside `describe('fromJSON creation')`,
+    add:
 
     ```js
     it('should return null for non-object input', () => {
@@ -400,7 +447,8 @@
     npx vitest run tests/unit/core/title.test.js -t "should return null for non-object input"
     ```
 
-    Expected: FAIL — currently `Title.fromJSON(null)` returns `new Title({})` (not null).
+    Expected: FAIL — currently `Title.fromJSON(null)` returns `new Title({})`
+    (not null).
 
 - [x] **Step 7: Add guard to `Title.fromJSON`**
 
@@ -461,7 +509,11 @@
 
 - [x] **Step 2: Update surfaces test to assert fallback warning is logged**
 
-    In `tests/unit/core/surfaces.test.js`, add `import { logger } from '../../../src/core/logger.js';` to the imports. Then find the existing test `'should fall back to parent element if container selector not found'` and extend it to also verify the log:
+    In `tests/unit/core/surfaces.test.js`, add
+    `import { logger } from '../../../src/core/logger.js';` to the imports. Then
+    find the existing test
+    `'should fall back to parent element if container selector not found'` and
+    extend it to also verify the log:
 
     ```js
     it('should fall back to parent element if container selector not found', () => {
@@ -476,9 +528,12 @@
         expect(results).toHaveLength(1);
         expect(results[0].title).toBe('Orphan Title');
         expect(results[0].container.className).toBe('not-a-container');
-        expect(debugSpy).toHaveBeenCalledWith('Surface container selector failed, falling back to parentElement', {
-            selector: '.bob-container',
-        });
+        expect(debugSpy).toHaveBeenCalledWith(
+            'Surface container selector failed, falling back to parentElement',
+            {
+                selector: '.bob-container',
+            }
+        );
         debugSpy.mockRestore();
     });
     ```
@@ -493,10 +548,12 @@
 
 - [x] **Step 4: Add fallback warning to `surfaces.js`**
 
-    In `src/core/surfaces.js`, add `import { logger } from './logger.js';` at the top (after the license header). Then in `discover()`, replace the line:
+    In `src/core/surfaces.js`, add `import { logger } from './logger.js';` at
+    the top (after the license header). Then in `discover()`, replace the line:
 
     ```js
-    const container = titleEl.closest(surface.containerSel) ?? titleEl.parentElement;
+    const container =
+        titleEl.closest(surface.containerSel) ?? titleEl.parentElement;
     ```
 
     with:
@@ -504,16 +561,20 @@
     ```js
     let container = titleEl.closest(surface.containerSel);
     if (!container) {
-        logger.debug('Surface container selector failed, falling back to parentElement', {
-            selector: surface.containerSel,
-        });
+        logger.debug(
+            'Surface container selector failed, falling back to parentElement',
+            {
+                selector: surface.containerSel,
+            }
+        );
         container = titleEl.parentElement;
     }
     ```
 
 - [x] **Step 5: Add priority comment above `#SURFACES`**
 
-    In `src/core/surfaces.js`, add a comment block immediately above the `#SURFACES = [` line:
+    In `src/core/surfaces.js`, add a comment block immediately above the
+    `#SURFACES = [` line:
 
     ```js
     // Surface priority order: title-card → search → bob → previewModal → jawBone.
@@ -554,7 +615,8 @@
 
 - [x] **Step 1: Add failing test for independent style injection per instance**
 
-    In `tests/ui/overlay.ui.test.js`, add a new test inside the `describe` block:
+    In `tests/ui/overlay.ui.test.js`, add a new test inside the `describe`
+    block:
 
     ```js
     it('should inject styles independently for each renderer instance', () => {
@@ -573,7 +635,8 @@
     npx vitest run tests/ui/overlay.ui.test.js -t "should inject styles independently"
     ```
 
-    Expected: FAIL — static field means the second `injectStyles()` is skipped, only one `<style>` element is created.
+    Expected: FAIL — static field means the second `injectStyles()` is skipped,
+    only one `<style>` element is created.
 
 - [x] **Step 3: Change `#stylesInjected` to instance-level in `overlay.js`**
 
@@ -601,7 +664,8 @@
     this.#stylesInjected = true;
     ```
 
-    Remove the `static resetInternalState()` method entirely from `OverlayRenderer`:
+    Remove the `static resetInternalState()` method entirely from
+    `OverlayRenderer`:
 
     ```js
     // Delete this entire method:
@@ -629,9 +693,11 @@
     cssText += `\n            .${TOP_10_BADGE} .${this.#OVERLAY_CLASS} { left: calc(50% + 6px); }`;
     ```
 
-- [x] **Step 5: Remove `OverlayRenderer.resetInternalState()` call from `app.js`**
+- [x] **Step 5: Remove `OverlayRenderer.resetInternalState()` call from
+      `app.js`**
 
-    In `src/core/app.js`, in `FlixMonkeyApp.resetInternalState()`, remove the call:
+    In `src/core/app.js`, in `FlixMonkeyApp.resetInternalState()`, remove the
+    call:
 
     ```js
     // Before:
@@ -650,11 +716,13 @@
     }
     ```
 
-    The `OverlayRenderer` import in `app.js` must stay — `startApp()` still uses it to construct `new OverlayRenderer(configManager)`.
+    The `OverlayRenderer` import in `app.js` must stay — `startApp()` still uses
+    it to construct `new OverlayRenderer(configManager)`.
 
 - [x] **Step 6: Update `overlay.ui.test.js` `beforeEach`**
 
-    Remove the `OverlayRenderer.resetInternalState()` call — it no longer exists. The `document.head.innerHTML = ''` already handles cleanup:
+    Remove the `OverlayRenderer.resetInternalState()` call — it no longer
+    exists. The `document.head.innerHTML = ''` already handles cleanup:
 
     ```js
     beforeEach(() => {
@@ -724,7 +792,8 @@
 
     Expected: FAIL — button is never disabled.
 
-- [x] **Step 3: Apply `replaceChildren()` and save button guard in `settings-ui.js`**
+- [x] **Step 3: Apply `replaceChildren()` and save button guard in
+      `settings-ui.js`**
 
     Replace `container.innerHTML = ''` (line 37) with:
 
@@ -799,7 +868,8 @@
 
 - [x] **Step 1: Create `fetch-proxy.js`**
 
-    Create `src/targets/extension/fetch-proxy.js` with the full fetch handler extracted from both background files:
+    Create `src/targets/extension/fetch-proxy.js` with the full fetch handler
+    extracted from both background files:
 
     ```js
     /**
@@ -828,7 +898,8 @@
             return { error: validation.error };
         }
 
-        const { responseType = 'json', timeout = DEFAULT_FETCH_TIMEOUT } = options;
+        const { responseType = 'json', timeout = DEFAULT_FETCH_TIMEOUT } =
+            options;
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), timeout);
         try {
@@ -837,8 +908,10 @@
                 headers: { 'Accept-Language': 'en-US,en;q=0.9' },
             });
             clearTimeout(timeoutId);
-            if (!res.ok) return { error: `HTTP ${res.status}`, status: res.status };
-            const data = responseType === 'json' ? await res.json() : await res.text();
+            if (!res.ok)
+                return { error: `HTTP ${res.status}`, status: res.status };
+            const data =
+                responseType === 'json' ? await res.json() : await res.text();
             return { data };
         } catch (err) {
             clearTimeout(timeoutId);
@@ -926,7 +999,9 @@
     npx vitest run tests/unit/targets/firefox/background.test.js tests/unit/targets/chrome/service-worker.test.js
     ```
 
-    Expected: all pass. The tests use `vi.resetModules()` and mock `global.fetch` / `global.AbortController`, which `fetch-proxy.js` uses — the mock chain still works.
+    Expected: all pass. The tests use `vi.resetModules()` and mock
+    `global.fetch` / `global.AbortController`, which `fetch-proxy.js` uses — the
+    mock chain still works.
 
 - [x] **Step 5: Run full test suite**
 

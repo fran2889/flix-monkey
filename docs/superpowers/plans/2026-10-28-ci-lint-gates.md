@@ -1,26 +1,39 @@
 # CI Lint Gates Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add actionlint and web-ext lint to the existing CI jobs so both block merges through `merge-gate`.
+**Goal:** Add actionlint and web-ext lint to the existing CI jobs so both block
+merges through `merge-gate`.
 
-**Architecture:** actionlint runs through the SHA-pinned `raven-actions/actionlint` action in `lint-and-audit`, with the tool version pinned by its `version` input. web-ext lint runs in `build` after the all-target build through `npx`. Warnings are reported but do not fail the build. No new workflows or required check contexts.
+**Architecture:** actionlint runs through the SHA-pinned
+`raven-actions/actionlint` action in `lint-and-audit`, with the tool version
+pinned by its `version` input. web-ext lint runs in `build` after the all-target
+build through `npx`. Warnings are reported but do not fail the build. No new
+workflows or required check contexts.
 
-**Tech Stack:** GitHub Actions, raven-actions/actionlint 2.2.0, actionlint 1.7.12, web-ext 10.7.0, Node 24, Prettier.
+**Tech Stack:** GitHub Actions, raven-actions/actionlint 2.2.0, actionlint
+1.7.12, web-ext 10.7.0, Node 24, Prettier.
 
 **Spec:** `docs/superpowers/specs/2026-10-28-ci-lint-gates-design.md`
 
 ## Preconditions
 
-- Start from `origin/main` (`5c5161c`) on a new branch named `ci/add-lint-gates`.
-- Do not commit `docs/ci-cd-review.md` or `docs/code-simplification-review.md`; they are unrelated untracked files.
+- Start from `origin/main` (`5c5161c`) on a new branch named
+  `ci/add-lint-gates`.
+- Do not commit `docs/ci-cd-review.md` or `docs/code-simplification-review.md`;
+  they are unrelated untracked files.
 - The spec file and this plan are committed with Task 3.
 
 ## Global Constraints
 
-- `web-ext` must not enter `package.json` dependencies or `package-lock.json`; `npm run audit` must stay green.
+- `web-ext` must not enter `package.json` dependencies or `package-lock.json`;
+  `npm run audit` must stay green.
 - Add a `lint:firefox` npm script that wraps the ad hoc `npx` command.
-- `raven-actions/actionlint` must be pinned to `3d39aea434753780c3b3d4a1a31c854b4dbf49d7` (v2.2.0) with `version: '1.7.12'`.
+- `raven-actions/actionlint` must be pinned to
+  `3d39aea434753780c3b3d4a1a31c854b4dbf49d7` (v2.2.0) with `version: '1.7.12'`.
 - `web-ext` version is `10.7.0`, matching the store publish workflow.
 - CI owns the actionlint pin; local runs use a direct `actionlint` install.
 - No new workflows, jobs, or required status check contexts.
@@ -28,11 +41,16 @@
 
 ## Review Focus
 
-- A workflow with a malformed `${{ }}` expression: actionlint must fail the job. Pinned by the stdin probe in Task 1.
-- A workflow with unsafe or unparseable shell: actionlint's bundled shellcheck must report it. Pinned by the stdin probe in Task 1.
-- A Firefox manifest with an AMO error such as an invalid version: web-ext lint must exit non-zero. Pinned by the probe in Task 2.
-- A Firefox manifest error: web-ext lint must exit non-zero. Pinned by the probe in Task 2.
-- `web-ext` leaking into project dependencies: audit and a clean `package.json` diff must catch it. Pinned in Task 2 and Task 4.
+- A workflow with a malformed `${{ }}` expression: actionlint must fail the job.
+  Pinned by the stdin probe in Task 1.
+- A workflow with unsafe or unparseable shell: actionlint's bundled shellcheck
+  must report it. Pinned by the stdin probe in Task 1.
+- A Firefox manifest with an AMO error such as an invalid version: web-ext lint
+  must exit non-zero. Pinned by the probe in Task 2.
+- A Firefox manifest error: web-ext lint must exit non-zero. Pinned by the probe
+  in Task 2.
+- `web-ext` leaking into project dependencies: audit and a clean `package.json`
+  diff must catch it. Pinned in Task 2 and Task 4.
 
 ---
 
@@ -45,11 +63,13 @@
 **Interfaces:**
 
 - Consumes: nothing from earlier tasks.
-- Produces: a `Lint workflows` step inside `lint-and-audit`, which `merge-gate` already requires.
+- Produces: a `Lint workflows` step inside `lint-and-audit`, which `merge-gate`
+  already requires.
 
 - [x] **Step 1: Add the actionlint action step after checkout**
 
-Insert this step between `actions/checkout` and `actions/setup-node` in the `lint-and-audit` job:
+Insert this step between `actions/checkout` and `actions/setup-node` in the
+`lint-and-audit` job:
 
 ```yaml
 - name: Lint workflows
@@ -59,7 +79,10 @@ Insert this step between `actions/checkout` and `actions/setup-node` in the `lin
       pyflakes: false
 ```
 
-The action downloads the pinned actionlint release, caches it, and fails the step on errors. Keep `version` explicit because its default is `latest`. `pyflakes` is off because the workflows contain no Python; `shellcheck` stays on.
+The action downloads the pinned actionlint release, caches it, and fails the
+step on errors. Keep `version` explicit because its default is `latest`.
+`pyflakes` is off because the workflows contain no Python; `shellcheck` stays
+on.
 
 - [x] **Step 2: Verify actionlint passes on the repository locally**
 
@@ -79,7 +102,8 @@ Run the same probe through the local actionlint 1.7.12:
 printf 'name: Bad\non: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ${{ github.event.pull_request.title\n' | actionlint -stdin-filename .github/workflows/bad.yml -
 ```
 
-Expected: exit 1 with `unexpected EOF while lexing expression` and a shellcheck parse failure.
+Expected: exit 1 with `unexpected EOF while lexing expression` and a shellcheck
+parse failure.
 
 - [x] **Step 4: Commit**
 
@@ -100,7 +124,8 @@ git commit -m "ci(github): lint workflows with actionlint"
 **Interfaces:**
 
 - Consumes: the `build` job and `dist/firefox` produced by `npm run build`.
-- Produces: a `lint:firefox` script and a `Lint Firefox extension` step inside `build`, which `merge-gate` already requires.
+- Produces: a `lint:firefox` script and a `Lint Firefox extension` step inside
+  `build`, which `merge-gate` already requires.
 
 - [x] **Step 1: Add the `lint:firefox` script and the build step**
 
@@ -160,7 +185,8 @@ npm run audit
 git diff --exit-code package-lock.json
 ```
 
-Expected: all pass, `package-lock.json` is unchanged, and the only `package.json` change is the new script.
+Expected: all pass, `package-lock.json` is unchanged, and the only
+`package.json` change is the new script.
 
 - [x] **Step 5: Commit**
 
@@ -177,7 +203,8 @@ git commit -m "ci(github): lint the Firefox build with web-ext"
 
 - Modify: `AGENTS.md` (Commands and GitHub sections)
 - Modify: `CONTRIBUTING.md` (Run the checks section)
-- Add: `docs/superpowers/specs/2026-10-28-ci-lint-gates-design.md` (already written)
+- Add: `docs/superpowers/specs/2026-10-28-ci-lint-gates-design.md` (already
+  written)
 - Add: `docs/superpowers/plans/2026-10-28-ci-lint-gates.md` (already written)
 
 **Interfaces:**
@@ -190,7 +217,8 @@ git commit -m "ci(github): lint the Firefox build with web-ext"
 After the full local check line in `AGENTS.md`, add:
 
 ```markdown
-- Lint workflows: `actionlint` 1.7.12, installed separately; run it from the repo root. CI runs it through `raven-actions/actionlint`
+- Lint workflows: `actionlint` 1.7.12, installed separately; run it from the
+  repo root. CI runs it through `raven-actions/actionlint`
 - Lint the Firefox extension: `npm run build:firefox && npm run lint:firefox`
 ```
 
@@ -199,7 +227,9 @@ After the full local check line in `AGENTS.md`, add:
 Replace the `CI enforces six merge-gate jobs` bullet with:
 
 ```markdown
-- CI enforces six merge-gate jobs: type-check, lint-and-audit (ESLint, Prettier, audit, and actionlint), build (all targets plus web-ext lint), test-unit, test-ui, and test-coverage. Run the equivalent commands locally first.
+- CI enforces six merge-gate jobs: type-check, lint-and-audit (ESLint, Prettier,
+  audit, and actionlint), build (all targets plus web-ext lint), test-unit,
+  test-ui, and test-coverage. Run the equivalent commands locally first.
 ```
 
 - [x] **Step 3: Add the conditional checks to CONTRIBUTING.md**
@@ -254,7 +284,9 @@ git diff --stat origin/main...HEAD
 git status --short
 ```
 
-Expected: exactly these changed files: `.github/workflows/ci.yml`, `package.json`, `AGENTS.md`, `CONTRIBUTING.md`, the spec, and this plan. `git status` shows only the two unrelated untracked review documents.
+Expected: exactly these changed files: `.github/workflows/ci.yml`,
+`package.json`, `AGENTS.md`, `CONTRIBUTING.md`, the spec, and this plan.
+`git status` shows only the two unrelated untracked review documents.
 
 - [x] **Step 2: Run both new gates**
 

@@ -1,12 +1,20 @@
 # Consolidated Configuration UI Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Unify the settings UI for both extension and userscript targets into a single shared engine with validation support.
+**Goal:** Unify the settings UI for both extension and userscript targets into a
+single shared engine with validation support.
 
-**Architecture:** A shared `SettingsUI` class in `src/core/ui` will handle rendering and validation logic, consuming metadata from `config-fields.js`. It will interact with the platform via the `PlatformAdapter`. Userscripts will wrap this UI in a custom `Modal` component.
+**Architecture:** A shared `SettingsUI` class in `src/core/ui` will handle
+rendering and validation logic, consuming metadata from `config-fields.js`. It
+will interact with the platform via the `PlatformAdapter`. Userscripts will wrap
+this UI in a custom `Modal` component.
 
-**Tech Stack:** Vanilla JavaScript (ES6+), CSS, Platform-specific storage APIs (Chrome/WebExt Storage, GM_getValue/Set).
+**Tech Stack:** Vanilla JavaScript (ES6+), CSS, Platform-specific storage APIs
+(Chrome/WebExt Storage, GM_getValue/Set).
 
 ---
 
@@ -21,7 +29,8 @@
 
 - [x] **Step 1: Add validation functions to `CONFIG_FIELDS`**
 
-Modify `src/core/config-fields.js` to add `validate` functions to relevant fields (API keys, threshold, cache TTLs).
+Modify `src/core/config-fields.js` to add `validate` functions to relevant
+fields (API keys, threshold, cache TTLs).
 
 ```javascript
 // Example modification for fadeRatingThreshold
@@ -106,7 +115,8 @@ git commit -m "refactor: prepare config fields and adapters for unified UI"
 
 - [x] **Step 1: Create shared CSS**
 
-Create `src/core/ui/styles.js` containing the "Netflix-dark" theme as a template literal.
+Create `src/core/ui/styles.js` containing the "Netflix-dark" theme as a template
+literal.
 
 - [x] **Step 2: Write failing test for basic rendering**
 
@@ -129,7 +139,8 @@ describe('SettingsUI Rendering', () => {
 
 - [x] **Step 3: Implement basic `SettingsUI.render`**
 
-Create `src/core/ui/settings-ui.js`. Implement the `render` method that builds labels and inputs based on `CONFIG_FIELDS`.
+Create `src/core/ui/settings-ui.js`. Implement the `render` method that builds
+labels and inputs based on `CONFIG_FIELDS`.
 
 - [x] **Step 4: Run tests and verify PASS**
 
@@ -151,11 +162,13 @@ git commit -m "feat(core): implement basic settings UI rendering"
 
 - [x] **Step 1: Write failing test for validation**
 
-Add a test case to `tests/unit/core/ui/settings-ui.test.js` that mock-fails a `validate` function and checks for an error message in the DOM.
+Add a test case to `tests/unit/core/ui/settings-ui.test.js` that mock-fails a
+`validate` function and checks for an error message in the DOM.
 
 - [x] **Step 2: Implement validation logic in `save()`**
 
-Update `SettingsUI` to iterate over inputs, call `validate()`, and stop/show errors if any fail.
+Update `SettingsUI` to iterate over inputs, call `validate()`, and stop/show
+errors if any fail.
 
 - [x] **Step 3: Implement `storageSetMany` call on success**
 
@@ -179,11 +192,13 @@ git commit -m "feat(core): add validation and saving to SettingsUI"
 
 - [x] **Step 1: Write failing test for Modal**
 
-Create `tests/unit/core/ui/modal.test.js`. Verify it creates an overlay and can be closed.
+Create `tests/unit/core/ui/modal.test.js`. Verify it creates an overlay and can
+be closed.
 
 - [x] **Step 2: Implement `Modal` class**
 
-Create `src/core/ui/modal.js`. It should create a fixed overlay with a title and a close button. It should have a `getContentContainer()` method.
+Create `src/core/ui/modal.js`. It should create a fixed overlay with a title and
+a close button. It should have a `getContentContainer()` method.
 
 - [x] **Step 3: Run tests and verify PASS**
 
@@ -206,8 +221,8 @@ git commit -m "feat(core): implement shared modal utility"
 
 - [x] **Step 1: Update Extension options**
 
-Modify `src/targets/extension/options.js` to use `SettingsUI`.
-Modify `src/targets/extension/options.html` to be a minimal container.
+Modify `src/targets/extension/options.js` to use `SettingsUI`. Modify
+`src/targets/extension/options.html` to be a minimal container.
 
 - [x] **Step 2: Update Userscript entry point**
 

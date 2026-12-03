@@ -19,8 +19,8 @@ Live Disney+ DOM inspection found these stable, clean title sources:
 - Continue Watching cards are marked by
   `[data-testid="set-section"][data-set-style="continue_watching"]`. Each
   `[data-testid="cw-set-item-wrapper"]` contains
-  `[data-testid="cw-set-item-metadata"]`; its second direct child contains
-  the title text.
+  `[data-testid="cw-set-item-metadata"]`; its second direct child contains the
+  title text.
 
 The current implementation reads only the standard card `aria-label`. This
 requires brittle removal of badge, provider, rating, release-year, and genre

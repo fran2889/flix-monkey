@@ -1,41 +1,61 @@
 # Greasy Fork Publishing Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [x]`) syntax for tracking.
 
-**Goal:** Add a one-shot Greasy Fork verification job to the manual store publishing workflow and document the one-time release-sync setup.
+**Goal:** Add a one-shot Greasy Fork verification job to the manual store
+publishing workflow and document the one-time release-sync setup.
 
-**Architecture:** Greasy Fork has no publish API. A GitHub `release` webhook makes Greasy Fork pull `FlixMonkey.user.js` from the release asset. The new `publish-greasyfork` job fetches the Greasy Fork metadata once and compares its `@version` to the tag. It does not download the release asset. It never triggers the sync and never retries.
+**Architecture:** Greasy Fork has no publish API. A GitHub `release` webhook
+makes Greasy Fork pull `FlixMonkey.user.js` from the release asset. The new
+`publish-greasyfork` job fetches the Greasy Fork metadata once and compares its
+`@version` to the tag. It does not download the release asset. It never triggers
+the sync and never retries.
 
 **Tech Stack:** GitHub Actions, `curl`, Bash, Markdown.
 
-**Spec:** [`docs/superpowers/specs/2026-10-29-greasyfork-publishing-design.md`](../specs/2026-10-29-greasyfork-publishing-design.md)
+**Spec:**
+[`docs/superpowers/specs/2026-10-29-greasyfork-publishing-design.md`](../specs/2026-10-29-greasyfork-publishing-design.md)
 
 ## Global Constraints
 
 - Greasy Fork has no upload or publish API. Use release webhook sync only.
-- The Greasy Fork sync URL must be `https://github.com/fran2889/flix-monkey/releases/latest/download/FlixMonkey.user.js`.
+- The Greasy Fork sync URL must be
+  `https://github.com/fran2889/flix-monkey/releases/latest/download/FlixMonkey.user.js`.
 - The release asset name must stay `FlixMonkey.user.js`.
 - `GREASYFORK_SCRIPT_ID` is a repository variable, not a secret.
-- The new job is read-only and uses only the preinstalled `curl`. It needs no checkout, GitHub token, Node, or `npm ci`.
+- The new job is read-only and uses only the preinstalled `curl`. It needs no
+  checkout, GitHub token, Node, or `npm ci`.
 - Check Greasy Fork once. No polling, no retries.
 - Keep all actions SHA-pinned and make the workflow pass `actionlint`.
-- Do not change `src/targets/userscript/metadata.ts`, the README, or the existing Chrome and Firefox jobs.
-- Docs prose: no em-dashes, use a colon, a semicolon, or two sentences. Use the Oxford comma. ASCII only.
-- Conventional Commits: `ci(github): ...` for the workflow, `docs: ...` for documentation.
+- Do not change `src/targets/userscript/metadata.ts`, the README, or the
+  existing Chrome and Firefox jobs.
+- Docs prose: no em-dashes, use a colon, a semicolon, or two sentences. Use the
+  Oxford comma. ASCII only.
+- Conventional Commits: `ci(github): ...` for the workflow, `docs: ...` for
+  documentation.
 
 ## Review Focus
 
-- Unset `GREASYFORK_SCRIPT_ID`: the job must fail with the variable name before contacting Greasy Fork.
-- `@version` with tabs, extra spaces, or CRLF in the Greasy Fork metadata: the parser must still return the bare version.
-- Greasy Fork unreachable or returning non-2xx: the job must fail with curl's error, not a misleading version mismatch.
-- Stale Greasy Fork version after a missed webhook: the job must print both versions and tell the maintainer what to check.
+- Unset `GREASYFORK_SCRIPT_ID`: the job must fail with the variable name before
+  contacting Greasy Fork.
+- `@version` with tabs, extra spaces, or CRLF in the Greasy Fork metadata: the
+  parser must still return the bare version.
+- Greasy Fork unreachable or returning non-2xx: the job must fail with curl's
+  error, not a misleading version mismatch.
+- Stale Greasy Fork version after a missed webhook: the job must print both
+  versions and tell the maintainer what to check.
 - The job checks the listing only. A missing or renamed release asset is outside
   its scope and appears as a version mismatch.
 
 ## File Structure
 
-- Modify: `.github/workflows/publish-to-stores.yml` (append one job after `publish-firefox`)
-- Modify: `docs/STORE_PUBLISHING.md` (intro, overview, variables, setup, publishing steps, failure handling)
+- Modify: `.github/workflows/publish-to-stores.yml` (append one job after
+  `publish-firefox`)
+- Modify: `docs/STORE_PUBLISHING.md` (intro, overview, variables, setup,
+  publishing steps, failure handling)
 - Modify: `CONTRIBUTING.md` (store-publishing pointer)
 - Modify: `AGENTS.md` (Releases section)
 
@@ -45,16 +65,20 @@
 
 **Files:**
 
-- Modify: `.github/workflows/publish-to-stores.yml` (append after the last line of the `publish-firefox` job)
+- Modify: `.github/workflows/publish-to-stores.yml` (append after the last line
+  of the `publish-firefox` job)
 
 **Interfaces:**
 
-- Consumes: the `tag` workflow input and the repository variable `GREASYFORK_SCRIPT_ID`.
-- Produces: a job named `publish-greasyfork` that exits 0 only when the Greasy Fork listing matches the tag version.
+- Consumes: the `tag` workflow input and the repository variable
+  `GREASYFORK_SCRIPT_ID`.
+- Produces: a job named `publish-greasyfork` that exits 0 only when the Greasy
+  Fork listing matches the tag version.
 
 - [x] **Step 1: Append the job to the workflow**
 
-Add this block at the end of `.github/workflows/publish-to-stores.yml`, after the `publish-firefox` job:
+Add this block at the end of `.github/workflows/publish-to-stores.yml`, after
+the `publish-firefox` job:
 
 <!-- prettier-ignore -->
 ```yaml
@@ -108,7 +132,8 @@ Run:
 go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 .github/workflows/publish-to-stores.yml
 ```
 
-Expected: exit 0, no output. If Go is unavailable, use an installed `actionlint` 1.7.12 or let the CI lint gate run it.
+Expected: exit 0, no output. If Go is unavailable, use an installed `actionlint`
+1.7.12 or let the CI lint gate run it.
 
 - [x] **Step 3: Verify the parser against tabs and CRLF**
 
@@ -123,14 +148,17 @@ Expected output: `1.7.0`.
 
 - [x] **Step 4: Verify the unset-variable failure**
 
-Copy the `run` block from `Verify Greasy Fork serves the released version` into `/tmp/greasyfork-check/check.sh`, then run:
+Copy the `run` block from `Verify Greasy Fork serves the released version` into
+`/tmp/greasyfork-check/check.sh`, then run:
 
 ```bash
 cd /tmp/greasyfork-check
 TAG=v1.7.0 SCRIPT_ID= bash check.sh
 ```
 
-Expected: exit 1 and `GREASYFORK_SCRIPT_ID is not set. See docs/STORE_PUBLISHING.md.` The command must fail before contacting Greasy Fork.
+Expected: exit 1 and
+`GREASYFORK_SCRIPT_ID is not set. See docs/STORE_PUBLISHING.md.` The command
+must fail before contacting Greasy Fork.
 
 - [x] **Step 5: Verify the non-2xx failure path**
 
@@ -163,12 +191,17 @@ git commit -m "ci(github): verify Greasy Fork in the store publish workflow"
 
 **Interfaces:**
 
-- Consumes: the job name `publish-greasyfork` and the variable `GREASYFORK_SCRIPT_ID` from Task 1.
-- Produces: a runbook a maintainer can follow to create the listing, set the variable, and add the webhook.
+- Consumes: the job name `publish-greasyfork` and the variable
+  `GREASYFORK_SCRIPT_ID` from Task 1.
+- Produces: a runbook a maintainer can follow to create the listing, set the
+  variable, and add the webhook.
 
-- [x] **Step 1: Replace the intro and artifact list in `docs/STORE_PUBLISHING.md`**
+- [x] **Step 1: Replace the intro and artifact list in
+      `docs/STORE_PUBLISHING.md`**
 
-Replace the paragraph beginning `FlixMonkey is published to the Chrome Web Store` through the artifact list with:
+Replace the paragraph beginning
+`FlixMonkey is published to the Chrome Web Store` through the artifact list
+with:
 
 ```markdown
 FlixMonkey is published to the Chrome Web Store, Firefox Add-ons (AMO), and
@@ -185,7 +218,8 @@ can be published.
 The published artifacts are:
 
 - Chrome: `FlixMonkey-v<version>-chrome.zip`
-- Firefox: `FlixMonkey-v<version>-firefox.xpi` and `FlixMonkey-v<version>-source.zip`
+- Firefox: `FlixMonkey-v<version>-firefox.xpi` and
+  `FlixMonkey-v<version>-source.zip`
 - Userscript: `FlixMonkey.user.js`, synced to Greasy Fork from the same release
 ```
 
@@ -197,16 +231,18 @@ Replace the `## Overview` paragraph with:
 ## Overview
 
 The `Publish to Stores` workflow is triggered manually via `workflow_dispatch`
-and requires a tag input. It downloads the pre-built artifacts from the specified
-GitHub Release and publishes the Chrome and Firefox builds. It also checks that
-the Greasy Fork listing serves the same version. The listing itself is updated by
-the repository's GitHub `release` webhook, not by this workflow. No code is built
-during this workflow; it only handles the store upload and verification process.
+and requires a tag input. It downloads the pre-built artifacts from the
+specified GitHub Release and publishes the Chrome and Firefox builds. It also
+checks that the Greasy Fork listing serves the same version. The listing itself
+is updated by the repository's GitHub `release` webhook, not by this workflow.
+No code is built during this workflow; it only handles the store upload and
+verification process.
 ```
 
 - [x] **Step 3: Add the variable and setup sections**
 
-Insert after the Firefox Add-ons secrets table and before `## Build Instructions for Store Reviewers`:
+Insert after the Firefox Add-ons secrets table and before
+`## Build Instructions for Store Reviewers`:
 
 ```markdown
 ## Required Repository Variables
@@ -231,8 +267,8 @@ Greasy Fork is updated by a repository webhook, not by the publish workflow.
 2. Copy the numeric script ID from the listing URL
    (`https://greasyfork.org/en/scripts/<id>-...`) and store it as the repository
    variable `GREASYFORK_SCRIPT_ID`.
-3. Open <https://greasyfork.org/en/users/webhook-info>, note the payload URL, and
-   generate the webhook secret.
+3. Open <https://greasyfork.org/en/users/webhook-info>, note the payload URL,
+   and generate the webhook secret.
 4. In the GitHub repository, open **Settings** > **Webhooks** > **Add webhook**.
    Set the payload URL, the content type `application/json`, and the generated
    secret. Choose **Let me select individual events**, uncheck **Pushes**, and
@@ -294,11 +330,12 @@ secrets, Greasy Fork webhook setup, and AMO source-build instructions.
 
 - [x] **Step 7: Update the `AGENTS.md` Releases paragraph**
 
-In the `### Releases` section, replace the final sentence about store publishing with:
+In the `### Releases` section, replace the final sentence about store publishing
+with:
 
 ```markdown
-Publishing to the Chrome Web Store and Firefox Add-ons is a separate manual step:
-`.github/workflows/publish-to-stores.yml` is `workflow_dispatch` only and
+Publishing to the Chrome Web Store and Firefox Add-ons is a separate manual
+step: `.github/workflows/publish-to-stores.yml` is `workflow_dispatch` only and
 downloads the attached assets for the chosen tag. Greasy Fork is updated by the
 repository's GitHub `release` webhook, and the workflow's `publish-greasyfork`
 job verifies that the listing serves the released version.
@@ -387,8 +424,8 @@ at <https://greasyfork.org/en/import>. Keep the default `Automatic` sync type.
 
 - [ ] **Step 2: Set the repository variable**
 
-Copy the numeric script ID from the listing URL and set `GREASYFORK_SCRIPT_ID` as
-a repository variable.
+Copy the numeric script ID from the listing URL and set `GREASYFORK_SCRIPT_ID`
+as a repository variable.
 
 - [ ] **Step 3: Add the GitHub webhook**
 
@@ -419,5 +456,5 @@ the old Chrome and Firefox builds.
 - [ ] **Step 6: Confirm on the next release**
 
 After the next release and `Publish to Stores` run, confirm the
-`publish-greasyfork` job passes. If it fails, check the release asset, the webhook
-delivery, and the listing sync URL before changing the endpoint.
+`publish-greasyfork` job passes. If it fails, check the release asset, the
+webhook delivery, and the listing sync URL before changing the endpoint.

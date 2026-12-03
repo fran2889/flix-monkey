@@ -2,24 +2,34 @@
 
 ## Summary
 
-Refactor `BaseApiClient` and its subclasses (`XmdbApiClient`, `OmdbApiClient`, `AgregarrApiClient`) so that:
+Refactor `BaseApiClient` and its subclasses (`XmdbApiClient`, `OmdbApiClient`,
+`AgregarrApiClient`) so that:
 
-1. `search(displayTitle)` returns a `Title` object with available metadata from search results (owns the search model)
-2. `getDetails(searchTitle)` accepts a `Title` and returns a new `Title` with ratings and any additional details fetched, **merging with search Title values as fallbacks** (owns the details model)
-3. OMDb-specific optimization: `search()` performs the full API fetch (including ratings) and `getDetails()` is a pass-through
+1. `search(displayTitle)` returns a `Title` object with available metadata from
+   search results (owns the search model)
+2. `getDetails(searchTitle)` accepts a `Title` and returns a new `Title` with
+   ratings and any additional details fetched, **merging with search Title
+   values as fallbacks** (owns the details model)
+3. OMDb-specific optimization: `search()` performs the full API fetch (including
+   ratings) and `getDetails()` is a pass-through
 
 ## Motivation
 
 ### Current Issues
 
-- `search()` returns provider-specific opaque objects (`{ id, title }` for XMDb, `{ title: displayTitle }` for OMDb, `{ '#IMDB_ID': ..., '#TITLE': ..., '#YEAR': ... }` for Agregarr)
-- `getDetails()` accepts these opaque objects, requiring provider-specific destructuring
-- No type safety between `search()` and `getDetails()` - the contract is implicit and provider-specific
+- `search()` returns provider-specific opaque objects (`{ id, title }` for XMDb,
+  `{ title: displayTitle }` for OMDb,
+  `{ '#IMDB_ID': ..., '#TITLE': ..., '#YEAR': ... }` for Agregarr)
+- `getDetails()` accepts these opaque objects, requiring provider-specific
+  destructuring
+- No type safety between `search()` and `getDetails()` - the contract is
+  implicit and provider-specific
 - Tests must mock provider-specific objects, leading to inconsistency
 
 ### Desired State
 
-- Clear separation of concerns: search owns identity (what the title is), details owns ratings (what the scores are)
+- Clear separation of concerns: search owns identity (what the title is),
+  details owns ratings (what the scores are)
 - Type-safe contract between search and details using the existing `Title` class
 - Consistent interface across all API providers
 - Improved maintainability and easier testing
@@ -42,7 +52,10 @@ fetch(displayTitle)
   └─ getDetails(searchTitle) → Title (merges searchTitle as fallbacks, overrides with fetched details)
 ```
 
-**Merging principle:** `getDetails()` implementations use `searchTitle` field values as fallbacks and override them with data fetched from the details endpoint when available. For OMDb, where `search()` already fetches all data, `getDetails()` is a simple pass-through.
+**Merging principle:** `getDetails()` implementations use `searchTitle` field
+values as fallbacks and override them with data fetched from the details
+endpoint when available. For OMDb, where `search()` already fetches all data,
+`getDetails()` is a simple pass-through.
 
 ## Key Principles
 
@@ -54,10 +67,12 @@ fetch(displayTitle)
 2. Fetch additional data from the API (ratings, potentially other fields)
 3. Return a new `Title` where:
     - Fields from the API response override `searchTitle` fields when present
-    - `searchTitle` fields are used as fallbacks when API response is null/undefined
+    - `searchTitle` fields are used as fallbacks when API response is
+      null/undefined
     - `displayTitle` is always preserved from `searchTitle`
 
-This ensures that any metadata obtained during search is not lost if the details endpoint doesn't return that particular field.
+This ensures that any metadata obtained during search is not lost if the details
+endpoint doesn't return that particular field.
 
 ## Detailed Changes
 
@@ -245,7 +260,8 @@ async getDetails(searchTitle) {
 
 #### search() Method
 
-OMDb fetches all details (including ratings) in a single API call, so `search()` performs the full fetch:
+OMDb fetches all details (including ratings) in a single API call, so `search()`
+performs the full fetch:
 
 ```javascript
 // BEFORE
@@ -432,27 +448,38 @@ async getDetails(searchTitle) {
 
 ### Unit Tests (`tests/unit/core/api-clients.test.js`)
 
-All test assertions and mocks that reference `search()` or `getDetails()` need updating:
+All test assertions and mocks that reference `search()` or `getDetails()` need
+updating:
 
-1. **search() tests**: Change from asserting on provider-specific object properties to asserting on `Title` properties
-    - Example: `expect(result.id).toBe('m1')` → `expect(result.imdbId).toBe('m1')`
+1. **search() tests**: Change from asserting on provider-specific object
+   properties to asserting on `Title` properties
+    - Example: `expect(result.id).toBe('m1')` →
+      `expect(result.imdbId).toBe('m1')`
 
-2. **getDetails() tests**: Change from passing raw objects to passing `Title` instances
-    - Example: `client.getDetails({ id: 'm1' }, 'Movie 1')` → `client.getDetails(new Title({ imdbId: 'm1', displayTitle: 'Movie 1', ... }))`
+2. **getDetails() tests**: Change from passing raw objects to passing `Title`
+   instances
+    - Example: `client.getDetails({ id: 'm1' }, 'Movie 1')` →
+      `client.getDetails(new Title({ imdbId: 'm1', displayTitle: 'Movie 1', ... }))`
 
-3. **OMDb-specific**: Tests for `getDetails()` should now expect pass-through behavior
+3. **OMDb-specific**: Tests for `getDetails()` should now expect pass-through
+   behavior
 
 ### Integration Tests (`tests/integration/api-clients.test.js`)
 
-Similar changes to unit tests - update mocks and assertions to use `Title` objects.
+Similar changes to unit tests - update mocks and assertions to use `Title`
+objects.
 
 ## Benefits
 
-1. **Type safety**: `Title` is the well-defined contract between `search()` and `getDetails()` across all providers
-2. **Separation of concerns**: Search owns the "what" (identity), details owns the "scores" (ratings)
-3. **Consistency**: All providers use the same `Title` type for intermediate representation
+1. **Type safety**: `Title` is the well-defined contract between `search()` and
+   `getDetails()` across all providers
+2. **Separation of concerns**: Search owns the "what" (identity), details owns
+   the "scores" (ratings)
+3. **Consistency**: All providers use the same `Title` type for intermediate
+   representation
 4. **Maintainability**: Easier to add new providers or modify existing ones
-5. **Testability**: Tests work with a consistent `Title` type instead of provider-specific objects
+5. **Testability**: Tests work with a consistent `Title` type instead of
+   provider-specific objects
 6. **OMDb optimization**: Eliminates redundant API call pattern for OMDb
 
 ## Risks and Mitigations
@@ -468,13 +495,15 @@ Similar changes to unit tests - update mocks and assertions to use `Title` objec
 1. All unit tests pass (335 tests currently)
 2. All integration tests pass (if API keys available)
 3. All build targets (userscript, firefox, chrome) build successfully
-4. No regressions in functionality - ratings still appear correctly on Netflix thumbnails
+4. No regressions in functionality - ratings still appear correctly on Netflix
+   thumbnails
 
 ## Out of Scope
 
 - Changes to the `Title` class itself
 - Changes to `ApiClientManager` (consumes `fetch()`, which remains stable)
-- Changes to any other modules that don't directly interact with `search()` or `getDetails()`
+- Changes to any other modules that don't directly interact with `search()` or
+  `getDetails()`
 
 ## Open Questions
 

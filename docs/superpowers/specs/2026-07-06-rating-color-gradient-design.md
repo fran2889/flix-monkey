@@ -9,18 +9,27 @@
 
 ## 1. Summary
 
-This design adds visual color coding to FlixMonkey rating values using a threshold-based gradient system. Ratings below the low threshold appear in red, ratings above the high threshold appear in dark green, and ratings between the thresholds smoothly transition between these colors. The feature is always enabled and applies to all rating sources (IMDb, Rotten Tomatoes, Metacritic).
+This design adds visual color coding to FlixMonkey rating values using a
+threshold-based gradient system. Ratings below the low threshold appear in red,
+ratings above the high threshold appear in dark green, and ratings between the
+thresholds smoothly transition between these colors. The feature is always
+enabled and applies to all rating sources (IMDb, Rotten Tomatoes, Metacritic).
 
-**User Value:** At-a-glance quality assessment. Users can quickly identify high-quality, medium-quality, and low-quality titles based on rating value colors without needing to read the actual numbers.
+**User Value:** At-a-glance quality assessment. Users can quickly identify
+high-quality, medium-quality, and low-quality titles based on rating value
+colors without needing to read the actual numbers.
 
 ## 2. Requirements
 
 ### Functional Requirements
 
 - [ ] Rating values display with color coding based on quality thresholds
-- [ ] IMDb ratings (0-10 scale): ≤ 5.0 = red, ≥ 9.0 = dark green, 5.0-9.0 = red→green transition
-- [ ] Percentage ratings (RT/MC, 0-100% scale): ≤ 50% = red, ≥ 90% = dark green, 50-90% = red→green transition
-- [ ] N/A ratings and search state (🔍) maintain neutral styling (no color gradient)
+- [ ] IMDb ratings (0-10 scale): ≤ 5.0 = red, ≥ 9.0 = dark green, 5.0-9.0 =
+      red→green transition
+- [ ] Percentage ratings (RT/MC, 0-100% scale): ≤ 50% = red, ≥ 90% = dark green,
+      50-90% = red→green transition
+- [ ] N/A ratings and search state (🔍) maintain neutral styling (no color
+      gradient)
 - [ ] Color thresholds and shades are defined as constants for easy maintenance
 - [ ] Feature is always enabled (no user toggle)
 
@@ -93,7 +102,8 @@ Update `#createRatingElement`:
 
 #### Unchanged Methods
 
-`#createMissingRatingElement` and `#createSearchRatingElement` remain unchanged to preserve neutral styling for N/A and search states.
+`#createMissingRatingElement` and `#createSearchRatingElement` remain unchanged
+to preserve neutral styling for N/A and search states.
 
 ## 4. Data Flow
 
@@ -181,7 +191,8 @@ color = rgb(red_component, green_component, 0)
 
 ### Test Coverage
 
-All new code paths must achieve 100% coverage to maintain the existing 90%+ threshold.
+All new code paths must achieve 100% coverage to maintain the existing 90%+
+threshold.
 
 ## 8. Files Changed
 
@@ -207,4 +218,5 @@ None. Design is complete and ready for implementation.
 
 ---
 
-**Next Steps:** Implementation plan creation via writing-plans skill after user approval.
+**Next Steps:** Implementation plan creation via writing-plans skill after user
+approval.

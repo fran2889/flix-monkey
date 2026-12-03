@@ -2,7 +2,11 @@
 
 ## 1. Overview
 
-Expand `tests/integration/api-clients.test.js` with additional test cases covering TV shows, invalid inputs, foreign titles, and non-ASCII characters. Simultaneously add a `type` property to `Title` (movie vs series) populated from each API's response, validated by these new integration tests. Fix empty-result handling in XMDB `getDetails()`.
+Expand `tests/integration/api-clients.test.js` with additional test cases
+covering TV shows, invalid inputs, foreign titles, and non-ASCII characters.
+Simultaneously add a `type` property to `Title` (movie vs series) populated from
+each API's response, validated by these new integration tests. Fix empty-result
+handling in XMDB `getDetails()`.
 
 ## 2. Title.type Field
 
@@ -21,7 +25,8 @@ Only two values. Unrecognized API values map to `null`.
 
 ### 2.2 Title Constructor Change
 
-Add a `type` parameter (default `null`) to the `Title` constructor in `src/core/title.js`:
+Add a `type` parameter (default `null`) to the `Title` constructor in
+`src/core/title.js`:
 
 ```js
 constructor({
@@ -40,11 +45,14 @@ constructor({
 }
 ```
 
-No normalization in Title — clients normalize before constructing. `Title.fromJSON` and cache serialization work automatically since `type` is a plain constructor parameter.
+No normalization in Title — clients normalize before constructing.
+`Title.fromJSON` and cache serialization work automatically since `type` is a
+plain constructor parameter.
 
 ### 2.3 API Client Changes
 
-Each client maps its API-specific type value to `TitleType.MOVIE` or `TitleType.SERIES` in `getDetails()`:
+Each client maps its API-specific type value to `TitleType.MOVIE` or
+`TitleType.SERIES` in `getDetails()`:
 
 | Client             | API Field    | Mapping                                                    |
 | ------------------ | ------------ | ---------------------------------------------------------- |
@@ -73,9 +81,13 @@ httpFetch: async (url, options) => {
 };
 ```
 
-Both production adapters (`UserscriptAdapter`, `WebExtensionAdapter`) throw for non-200 responses. The integration test adapter must match this behavior, otherwise non-200 error responses silently pass through to `getDetails()` as parsed JSON.
+Both production adapters (`UserscriptAdapter`, `WebExtensionAdapter`) throw for
+non-200 responses. The integration test adapter must match this behavior,
+otherwise non-200 error responses silently pass through to `getDetails()` as
+parsed JSON.
 
-**Fix:** Throw for non-200, including the response body in the error message for logging:
+**Fix:** Throw for non-200, including the response body in the error message for
+logging:
 
 ```js
 httpFetch: async (url, options) => {
@@ -92,7 +104,11 @@ httpFetch: async (url, options) => {
 
 ### 3.2 XMDB empty 200 response
 
-XMDB returns HTTP 200 with all-null fields for non-existent IDs (e.g. `tt0000000`). The current `getDetails` check `!detailsJson || detailsJson.error` does not catch this, causing a `Title` with all-null fields to be constructed and cached. The API echoes back the `id` even for empty results, but `title` is `null` — use that as the marker.
+XMDB returns HTTP 200 with all-null fields for non-existent IDs (e.g.
+`tt0000000`). The current `getDetails` check `!detailsJson || detailsJson.error`
+does not catch this, causing a `Title` with all-null fields to be constructed
+and cached. The API echoes back the `id` even for empty results, but `title` is
+`null` — use that as the marker.
 
 **Fix:** Add a `!detailsJson.title` check in `XmdbApiClient.getDetails()`:
 
@@ -102,9 +118,12 @@ if (!detailsJson || detailsJson.error || !detailsJson.title) {
 }
 ```
 
-Return `null` instead of throwing — this aligns with how `BaseApiClient.fetch()` already handles null from `getDetails()` (it returns null, which `ApiClientManager.getData()` then wraps as `Title.notFound()`).
+Return `null` instead of throwing — this aligns with how `BaseApiClient.fetch()`
+already handles null from `getDetails()` (it returns null, which
+`ApiClientManager.getData()` then wraps as `Title.notFound()`).
 
-IMDBAPI does not need a `getDetails` fix — with the corrected adapter, non-200 responses throw before reaching the response check.
+IMDBAPI does not need a `getDetails` fix — with the corrected adapter, non-200
+responses throw before reaching the response check.
 
 ## 4. Integration Test Cases
 
@@ -131,7 +150,8 @@ Use exact IMDb IDs for assertions instead of regex matching:
 
 ### 4.3 Test Matrix
 
-7 test cases across 3 clients, grouped by feature. Tests call the API client methods directly (not through `ApiClientManager`).
+7 test cases across 3 clients, grouped by feature. Tests call the API client
+methods directly (not through `ApiClientManager`).
 
 #### Test 1 — Movie with all available ratings ("The Godfather")
 
@@ -194,15 +214,18 @@ Tests that a bad API key produces an error.
 | OMDB    | `getDetails({ title: 'The Godfather' })` | `search()` is a passthrough that never hits the API, so test via `getDetails`. API returns 401 → rejects. Assert rejects. |
 | IMDBAPI | Skip — no API key required.              |                                                                                                                           |
 
-Invalid-key clients are constructed with a dedicated config that returns `'badkey123'` for key fields.
+Invalid-key clients are constructed with a dedicated config that returns
+`'badkey123'` for key fields.
 
 #### Test 6 — Non-ASCII title ("Amélie")
 
 Uses `fetch()`. Tests URL encoding of non-ASCII characters (`é`).
 
-All three clients: assert returns a valid `Title` with `imdbId === 'tt0211915'`, `rating` present as number in range (0, 10], `type === 'movie'`.
+All three clients: assert returns a valid `Title` with `imdbId === 'tt0211915'`,
+`rating` present as number in range (0, 10], `type === 'movie'`.
 
-Do not assert exact `year` — OMDB reports 2002 (US release), XMDB/IMDBAPI report 2001 (French release).
+Do not assert exact `year` — OMDB reports 2002 (US release), XMDB/IMDBAPI report
+2001 (French release).
 
 #### Test 7 — Foreign original title ("La Vita è Bella")
 
@@ -216,14 +239,23 @@ Assertions (XMDB + IMDBAPI):
 - `rating` is a number in range (0, 10]
 - `type === 'movie'`
 
-Assertions (OMDB): **OMDB does not reliably resolve original foreign-language titles** (it matched the wrong film in testing: a 1943 Italian film `tt0036502` instead of the 1997 Benigni film `tt0118799`). Assert that the result does NOT have `imdbId === 'tt0118799'`, so the test fails and alerts us if OMDB ever starts resolving this correctly.
+Assertions (OMDB): **OMDB does not reliably resolve original foreign-language
+titles** (it matched the wrong film in testing: a 1943 Italian film `tt0036502`
+instead of the 1997 Benigni film `tt0118799`). Assert that the result does NOT
+have `imdbId === 'tt0118799'`, so the test fails and alerts us if OMDB ever
+starts resolving this correctly.
 
 ### 4.4 Test Helpers
 
-Update `expectCommonTitleFields` to accept a config object for flexible assertions:
+Update `expectCommonTitleFields` to accept a config object for flexible
+assertions:
 
 ```js
-function expectCommonTitleFields(result, source, { displayTitle, apiTitleContains, imdbId, year, type }) {
+function expectCommonTitleFields(
+    result,
+    source,
+    { displayTitle, apiTitleContains, imdbId, year, type }
+) {
     expect(result).toBeInstanceOf(Title);
     expect(result.displayTitle).toBe(displayTitle);
     if (apiTitleContains) expect(result.apiTitle).toContain(apiTitleContains);
@@ -235,11 +267,13 @@ function expectCommonTitleFields(result, source, { displayTitle, apiTitleContain
 }
 ```
 
-Existing `expectImdbRating` and `expectPercentageRating` helpers remain unchanged.
+Existing `expectImdbRating` and `expectPercentageRating` helpers remain
+unchanged.
 
 ### 4.5 Test Structure
 
-Tests are grouped by feature, not by client. Each `describe` block covers one test scenario with a sub-test per client.
+Tests are grouped by feature, not by client. Each `describe` block covers one
+test scenario with a sub-test per client.
 
 ```js
 describe('api-clients integration', () => {
@@ -298,7 +332,8 @@ Existing unit tests in `tests/unit/core/api-clients.test.js` will be updated to:
 - Include `type` field in mock responses and assertions
 - Update XMDB `getDetails` tests for the new `!title` null-return behavior
 
-Existing unit tests in `tests/unit/core/title.test.js` will add cases for the new `type` constructor parameter.
+Existing unit tests in `tests/unit/core/title.test.js` will add cases for the
+new `type` constructor parameter.
 
 ## 6. Files Changed
 
@@ -318,31 +353,45 @@ Data gathered from live API calls on 2026-06-18.
 
 ### Type field values
 
-- **XMDB** details (`/api/v1/movies/{id}`): `title_type` field. Observed: `"Movie"`, `"TV Series"`.
-- **OMDB** (`/?apikey=...&t=...`): `Type` field. Observed: `"movie"`, `"series"`. Also supports `"episode"`, `"game"`.
-- **IMDb API Dev** (`/titles/{id}`): `type` field. Observed: `"movie"`, `"tvSeries"`, `"short"`, `"tvMovie"`, `"tvMiniSeries"`.
+- **XMDB** details (`/api/v1/movies/{id}`): `title_type` field. Observed:
+  `"Movie"`, `"TV Series"`.
+- **OMDB** (`/?apikey=...&t=...`): `Type` field. Observed: `"movie"`,
+  `"series"`. Also supports `"episode"`, `"game"`.
+- **IMDb API Dev** (`/titles/{id}`): `type` field. Observed: `"movie"`,
+  `"tvSeries"`, `"short"`, `"tvMovie"`, `"tvMiniSeries"`.
 
 ### OMDB search by ID
 
-OMDB supports `i=<imdbId>` in addition to `t=<title>`. Live testing confirmed that both return identical responses — no additional fields. The passthrough-only search approach in `OmdbApiClient` remains correct.
+OMDB supports `i=<imdbId>` in addition to `t=<title>`. Live testing confirmed
+that both return identical responses — no additional fields. The
+passthrough-only search approach in `OmdbApiClient` remains correct.
 
 ### OMDB foreign title limitation
 
-OMDB does not reliably resolve original foreign-language titles. Observed misresolutions:
+OMDB does not reliably resolve original foreign-language titles. Observed
+misresolutions:
 
-- `"La Vita è Bella"` → matched a 1943 Italian film (`tt0036502`) instead of the 1997 Benigni film (`tt0118799`)
-- `"El Laberinto del Fauno"` → matched a behind-the-scenes documentary (`tt7659908`) instead of the 2006 film (`tt0457430`)
-- `"La Casa de Papel"` → matched a 2019 Brazilian movie (`tt26340796`) instead of the series (`tt6468322`)
+- `"La Vita è Bella"` → matched a 1943 Italian film (`tt0036502`) instead of the
+  1997 Benigni film (`tt0118799`)
+- `"El Laberinto del Fauno"` → matched a behind-the-scenes documentary
+  (`tt7659908`) instead of the 2006 film (`tt0457430`)
+- `"La Casa de Papel"` → matched a 2019 Brazilian movie (`tt26340796`) instead
+  of the series (`tt6468322`)
 - `"Das Leben der Anderen"` → not found at all
 
 XMDB and IMDb API Dev resolve all of these correctly.
 
 ### Stranger Things ratings
 
-Stranger Things has no Metacritic or Rotten Tomatoes ratings on any of the three APIs. Only IMDb rating (8.6) is available.
+Stranger Things has no Metacritic or Rotten Tomatoes ratings on any of the three
+APIs. Only IMDb rating (8.6) is available.
 
 ### Invalid ID behavior
 
-- **XMDB** (`tt0000000`): Returns HTTP 200 with all-null fields (no `error` property). Current `getDetails` code does not detect this as an error.
-- **IMDBAPI** (`tt9999999999`): Returns HTTP 400 with validation error. Valid-format IDs that don't exist may return 500.
-- **OMDB** (`tt0000000`): Returns `{ Response: "False", Error: "Error getting data." }` — already handled by the existing `Response === 'False'` check.
+- **XMDB** (`tt0000000`): Returns HTTP 200 with all-null fields (no `error`
+  property). Current `getDetails` code does not detect this as an error.
+- **IMDBAPI** (`tt9999999999`): Returns HTTP 400 with validation error.
+  Valid-format IDs that don't exist may return 500.
+- **OMDB** (`tt0000000`): Returns
+  `{ Response: "False", Error: "Error getting data." }` — already handled by the
+  existing `Response === 'False'` check.

@@ -1,10 +1,17 @@
 # Refactor UI Tests: JSON-based Surface Fixtures Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans
+> to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for
+> tracking.
 
-**Goal:** Migrate UI tests from HTML fixture files to JS module fixtures with single-title HTML snippets, one per surface type.
+**Goal:** Migrate UI tests from HTML fixture files to JS module fixtures with
+single-title HTML snippets, one per surface type.
 
-**Architecture:** Replace `tests/fixtures/*.html` with `tests/fixtures/*-surfaces.js` modules. Create shared helper `tests/helpers/surface-tests.js`. Consolidate platform-specific UI tests into one file per platform. Each fixture entry maps 1:1 to a surface definition and contains minimal HTML snippet for exactly one title.
+**Architecture:** Replace `tests/fixtures/*.html` with
+`tests/fixtures/*-surfaces.js` modules. Create shared helper
+`tests/helpers/surface-tests.js`. Consolidate platform-specific UI tests into
+one file per platform. Each fixture entry maps 1:1 to a surface definition and
+contains minimal HTML snippet for exactly one title.
 
 **Tech Stack:** Vitest, JSDOM, ES Modules, template literals
 
@@ -45,7 +52,8 @@
 
 **Interfaces:**
 
-- Produces: `testSurfaceFixtures(surfaceManager, overlayRenderer, fixtures)` function
+- Produces: `testSurfaceFixtures(surfaceManager, overlayRenderer, fixtures)`
+  function
 
 - [x] **Step 1: Create helpers directory**
 
@@ -74,7 +82,10 @@ export function testSurfaceFixtures(surfaceManager, overlayRenderer, fixtures) {
     fixtures.forEach(entry => {
         document.body.innerHTML = `<html><body>${entry.html}</body></html>`;
         const surfaces = surfaceManager.discover(document.body);
-        expect(surfaces, `Expected exactly one surface for ${entry.name}`).toHaveLength(1);
+        expect(
+            surfaces,
+            `Expected exactly one surface for ${entry.name}`
+        ).toHaveLength(1);
         const surface = surfaces[0];
         expect(surface.title).toBe(entry.expected.title);
         expect(surface.fadeable).toBe(entry.expected.fadeable);
@@ -84,7 +95,9 @@ export function testSurfaceFixtures(surfaceManager, overlayRenderer, fixtures) {
             imdbUrl: 'https://www.imdb.com/title/tt1234567/',
             imdbId: 'tt1234567',
         });
-        expect(surface.container.querySelector('.fm-rating-overlay')).not.toBeNull();
+        expect(
+            surface.container.querySelector('.fm-rating-overlay')
+        ).not.toBeNull();
     });
 }
 ```
@@ -118,11 +131,15 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 - Create: `tests/fixtures/netflix-surfaces.js`
 - Reference: `src/core/surfaces.js` (NETFLIX_SURFACES for expected values)
 - Reference: `tests/fixtures/title-card.html` (source for TITLE_CARD snippet)
-- Reference: `tests/fixtures/preview-mini.html` (source for PREVIEW_MINI snippet)
-- Reference: `tests/fixtures/preview-detail.html` (source for PREVIEW_DETAIL snippet)
-- Reference: `tests/fixtures/progress-card.html` (source for PROGRESS_CARD snippet)
+- Reference: `tests/fixtures/preview-mini.html` (source for PREVIEW_MINI
+  snippet)
+- Reference: `tests/fixtures/preview-detail.html` (source for PREVIEW_DETAIL
+  snippet)
+- Reference: `tests/fixtures/progress-card.html` (source for PROGRESS_CARD
+  snippet)
 - Reference: `tests/fixtures/ranked-card.html` (source for RANKED_CARD snippet)
-- Reference: `tests/fixtures/standard-card.html` (source for SEARCH_CARD snippet)
+- Reference: `tests/fixtures/standard-card.html` (source for SEARCH_CARD
+  snippet)
 
 **Interfaces:**
 
@@ -130,27 +147,36 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 
 - [x] **Step 1: Extract TITLE_CARD snippet from title-card.html**
 
-Read `tests/fixtures/title-card.html`, find first `.title-card` element with `aria-label`, extract minimal HTML including necessary parents for `.title-card a[aria-label]` selector to work.
+Read `tests/fixtures/title-card.html`, find first `.title-card` element with
+`aria-label`, extract minimal HTML including necessary parents for
+`.title-card a[aria-label]` selector to work.
 
 - [x] **Step 2: Extract PREVIEW_MINI snippet from preview-mini.html**
 
-Read `tests/fixtures/preview-mini.html`, find the `.previewModal--wrapper.mini-modal .previewModal--player_container img[alt]` element, extract minimal HTML.
+Read `tests/fixtures/preview-mini.html`, find the
+`.previewModal--wrapper.mini-modal .previewModal--player_container img[alt]`
+element, extract minimal HTML.
 
 - [x] **Step 3: Extract PREVIEW_DETAIL snippet from preview-detail.html**
 
-Read `tests/fixtures/preview-detail.html`, find the `.previewModal--wrapper.detail-modal .previewModal--player_container img[alt]` element, extract minimal HTML.
+Read `tests/fixtures/preview-detail.html`, find the
+`.previewModal--wrapper.detail-modal .previewModal--player_container img[alt]`
+element, extract minimal HTML.
 
 - [x] **Step 4: Extract PROGRESS_CARD snippet from progress-card.html**
 
-Read `tests/fixtures/progress-card.html`, find `[data-uia="progress-card"][aria-label]` element, extract minimal HTML.
+Read `tests/fixtures/progress-card.html`, find
+`[data-uia="progress-card"][aria-label]` element, extract minimal HTML.
 
 - [x] **Step 5: Extract RANKED_CARD snippet from ranked-card.html**
 
-Read `tests/fixtures/ranked-card.html`, find `[data-uia="ranked-card"][aria-label]` element, extract minimal HTML.
+Read `tests/fixtures/ranked-card.html`, find
+`[data-uia="ranked-card"][aria-label]` element, extract minimal HTML.
 
 - [x] **Step 6: Extract SEARCH_CARD snippet from standard-card.html**
 
-Read `tests/fixtures/standard-card.html`, find `[data-uia="standard-card"]` element, extract minimal HTML.
+Read `tests/fixtures/standard-card.html`, find `[data-uia="standard-card"]`
+element, extract minimal HTML.
 
 - [x] **Step 7: Create netflix-surfaces.js with all 6 entries**
 
@@ -296,11 +322,14 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 
 - [x] **Step 1: Extract SHELF_CARD snippet from disneyplus-browse.html**
 
-Find `a[data-testid$="_tile"][data-item-id][href*="/browse/entity-"]` element, extract minimal HTML.
+Find `a[data-testid$="_tile"][data-item-id][href*="/browse/entity-"]` element,
+extract minimal HTML.
 
 - [x] **Step 2: Extract CONTINUE_WATCHING snippet from disneyplus-browse.html**
 
-Find `[data-testid="set-section"][data-set-style="continue_watching"] [data-testid="cw-set-item-wrapper"]` element, extract minimal HTML.
+Find
+`[data-testid="set-section"][data-set-style="continue_watching"] [data-testid="cw-set-item-wrapper"]`
+element, extract minimal HTML.
 
 - [x] **Step 3: Create disneyplus-surfaces.js with both entries**
 
@@ -472,7 +501,10 @@ describe('Netflix surfaces', () => {
 
     beforeEach(() => {
         surfaceManager = new NetflixSurfaceManager(createMockLogger());
-        overlayRenderer = new OverlayRenderer(new ConfigManager(createMockAdapter()), new NetflixService().constants);
+        overlayRenderer = new OverlayRenderer(
+            new ConfigManager(createMockAdapter()),
+            new NetflixService().constants
+        );
         overlayRenderer.injectStyles();
     });
 
@@ -629,7 +661,10 @@ describe('HBO Max surfaces', () => {
 
     beforeEach(() => {
         surfaceManager = new HboMaxSurfaceManager(createMockLogger());
-        overlayRenderer = new OverlayRenderer(new ConfigManager(createMockAdapter()), new HboMaxService().constants);
+        overlayRenderer = new OverlayRenderer(
+            new ConfigManager(createMockAdapter()),
+            new HboMaxService().constants
+        );
         overlayRenderer.injectStyles();
     });
 
@@ -683,7 +718,9 @@ cd /home/fran/Projects/flix-monkey
 ls tests/fixtures/*.html
 ```
 
-Expected: disneyplus-browse.html, hbomax-browse.html, hbomax-search.html, preview-detail.html, preview-mini.html, progress-card.html, ranked-card.html, standard-card.html, title-card.html
+Expected: disneyplus-browse.html, hbomax-browse.html, hbomax-search.html,
+preview-detail.html, preview-mini.html, progress-card.html, ranked-card.html,
+standard-card.html, title-card.html
 
 - [x] **Step 2: Delete all HTML fixtures**
 
@@ -760,7 +797,8 @@ cd /home/fran/Projects/flix-monkey
 npm run test:ui
 ```
 
-Expected: All UI tests pass (3 test files, 1 test each, with multiple assertions per fixture)
+Expected: All UI tests pass (3 test files, 1 test each, with multiple assertions
+per fixture)
 
 - [x] **Step 3: Run linting**
 
@@ -845,4 +883,5 @@ cd /home/fran/Projects/flix-monkey
 git checkout refactor/migrations-cache-clear -- tests/ scripts/
 ```
 
-This restores all test and script files to their original state before this refactor.
+This restores all test and script files to their original state before this
+refactor.

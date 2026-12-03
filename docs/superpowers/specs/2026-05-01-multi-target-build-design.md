@@ -1,14 +1,14 @@
 # Multi-Target Build: Userscript + Firefox Addon + Chrome Extension
 
-**Date:** 2026-05-01
-**Status:** Implemented
+**Date:** 2026-05-01 **Status:** Implemented
 
 ## Goal
 
 Refactor FlixMonkey from a single-file Tampermonkey userscript into three
 distribution targets built from shared source:
 
-1. Greasemonkey/Tampermonkey/Violentmonkey userscript (existing behaviour preserved)
+1. Greasemonkey/Tampermonkey/Violentmonkey userscript (existing behaviour
+   preserved)
 2. Firefox WebExtension (MV3)
 3. Chrome Extension (MV3)
 
@@ -83,10 +83,12 @@ npm run build             → all three
 
 Rollup config: single `rollup.config.js` exporting three configurations.
 
-- **Userscript:** IIFE output, `UserscriptAdapter` bundled in, `webextension-polyfill`
-  excluded. `==UserScript==` header injected as a Rollup `banner`.
-- **Firefox/Chrome:** ESM or IIFE content script bundle with `webextension-polyfill`
-  inlined. Background/service-worker scripts are copied as-is (no imports).
+- **Userscript:** IIFE output, `UserscriptAdapter` bundled in,
+  `webextension-polyfill` excluded. `==UserScript==` header injected as a Rollup
+  `banner`.
+- **Firefox/Chrome:** ESM or IIFE content script bundle with
+  `webextension-polyfill` inlined. Background/service-worker scripts are copied
+  as-is (no imports).
 
 **Version:** A small Rollup plugin reads `"version"` from `package.json` and
 injects it into the userscript `@version` banner and both `manifest.json` files
@@ -125,9 +127,11 @@ export class PlatformAdapter {
 
 ### WebExtensionAdapter (`src/platform/webextension.js`)
 
-- `storageGet`: `await browser.storage.local.get(key)` → returns `result[key] ?? null`.
+- `storageGet`: `await browser.storage.local.get(key)` → returns
+  `result[key] ?? null`.
 - `storageSet`: `await browser.storage.local.set({ [key]: value })`.
-- `httpFetch`: `await browser.runtime.sendMessage({ type: 'FM_FETCH', url, options })`.
+- `httpFetch`:
+  `await browser.runtime.sendMessage({ type: 'FM_FETCH', url, options })`.
   Throws if `response.error` is set.
 - `registerMenuCommand`: noop (extensions use the options page).
 
@@ -156,9 +160,11 @@ become async and accept an `adapter` in their constructor.
 ### `CacheManager`
 
 - Constructor takes `adapter`.
-- `#loadCacheData()` becomes `async`; `GM_getValue` → `await this.#adapter.storageGet(...)`.
+- `#loadCacheData()` becomes `async`; `GM_getValue` →
+  `await this.#adapter.storageGet(...)`.
 - `read()` and `write()` become `async`.
-- `clear()` becomes `async`; `GM_setValue` → `await this.#adapter.storageSet(...)`.
+- `clear()` becomes `async`; `GM_setValue` →
+  `await this.#adapter.storageSet(...)`.
 - All callers are already in async methods — add `await` at call sites.
 
 ### `RequestQueue`
@@ -185,8 +191,8 @@ become async and accept an `adapter` in their constructor.
 
 ### Unchanged
 
-`Title`, `OverlayRenderer`, `SurfaceManager` — already pure and platform-agnostic.
-No changes required.
+`Title`, `OverlayRenderer`, `SurfaceManager` — already pure and
+platform-agnostic. No changes required.
 
 ### Adapter threading
 
@@ -263,11 +269,11 @@ Config changes from the options page propagate to open tabs immediately via
 
 ### Options page
 
-- `options.html`: styled HTML form (Netflix dark theme), visually equivalent to the
-  current `GM_config` dialog. Generated from `CONFIG_FIELDS`.
+- `options.html`: styled HTML form (Netflix dark theme), visually equivalent to
+  the current `GM_config` dialog. Generated from `CONFIG_FIELDS`.
 - `options.js`: reads `browser.storage.local` on load, writes on save.
-- Three action buttons replacing `GM_registerMenuCommand`: **Save**, **Clear Cache**,
-  **Reset Disabled Clients**. Core logic behind each is unchanged.
+- Three action buttons replacing `GM_registerMenuCommand`: **Save**, **Clear
+  Cache**, **Reset Disabled Clients**. Core logic behind each is unchanged.
 - Firefox and Chrome share identical `options.html` and `options.js`.
 
 ---
@@ -289,7 +295,12 @@ All other keys are identical: `manifest_version: 3`, `permissions: ["storage"]`,
 ### `host_permissions`
 
 ```json
-["https://www.netflix.com/*", "https://xmdbapi.com/*", "https://www.omdbapi.com/*", "https://api.imdbapi.dev/*"]
+[
+    "https://www.netflix.com/*",
+    "https://xmdbapi.com/*",
+    "https://www.omdbapi.com/*",
+    "https://api.imdbapi.dev/*"
+]
 ```
 
 ### Linting

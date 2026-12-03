@@ -1,10 +1,16 @@
 # Targets Testing Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (` - [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (` - [ ]`) syntax for tracking.
 
-**Goal:** Implement a testing framework for `src/targets/` entry points using platform-specific mocks.
+**Goal:** Implement a testing framework for `src/targets/` entry points using
+platform-specific mocks.
 
-**Architecture:** Create mock sets in `tests/mocks/` for Chrome, Userscript, and WebExtension APIs, and use them to test initialization and contract satisfaction in `tests/unit/targets/`.
+**Architecture:** Create mock sets in `tests/mocks/` for Chrome, Userscript, and
+WebExtension APIs, and use them to test initialization and contract satisfaction
+in `tests/unit/targets/`.
 
 **Tech Stack:** Vitest, JSDOM.
 
@@ -60,7 +66,8 @@ git commit -m "test: add platform-specific mocks"
 
 **Files:**
 
-- Modify: `tests/unit/platform/userscript.test.js` (or create `tests/unit/targets/userscript.test.js`)
+- Modify: `tests/unit/platform/userscript.test.js` (or create
+  `tests/unit/targets/userscript.test.js`)
 - Test: `tests/unit/targets/userscript.test.js`
 
 - [x] **Step 1: Create the failing test**
@@ -80,9 +87,9 @@ describe('Userscript Entry Point', () => {
 });
 ```
 
-- [x] **Step 2: Run test to verify it fails**
-      Run: `npx vitest run tests/unit/targets/userscript.test.js`
-      Expected: FAIL (module not found or init not defined)
+- [x] **Step 2: Run test to verify it fails** Run:
+      `npx vitest run tests/unit/targets/userscript.test.js` Expected: FAIL
+      (module not found or init not defined)
 
 - [x] **Step 3: Implement minimal entry point** (if not already existing)
 
@@ -116,8 +123,8 @@ describe('WebExtension Entry Point', () => {
 });
 ```
 
-- [x] **Step 2: Run test**
-      Run: `npx vitest run tests/unit/targets/extension.test.js`
+- [x] **Step 2: Run test** Run:
+      `npx vitest run tests/unit/targets/extension.test.js`
 
 - [x] **Step 3: Commit**
 

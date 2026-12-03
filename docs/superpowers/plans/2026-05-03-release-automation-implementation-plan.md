@@ -1,10 +1,14 @@
 # Release Automation Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Automate versioning and release management using Release Please.
 
-**Architecture:** Integrate `googleapis/release-please-action` into GitHub Actions, replacing manual versioning.
+**Architecture:** Integrate `googleapis/release-please-action` into GitHub
+Actions, replacing manual versioning.
 
 **Tech Stack:** GitHub Actions, Release Please, Conventional Commits.
 
@@ -75,8 +79,7 @@ git commit -m "chore: add release-please workflow"
 
 - [x] **Step 1: Run build and tests to ensure existing pipeline integrity**
 
-Run: `npm run build && npm test`
-Expected: PASS
+Run: `npm run build && npm test` Expected: PASS
 
 - [x] **Step 2: Final Commit**
 
@@ -86,10 +89,14 @@ git commit -m "chore: finalize release automation setup"
 
 ---
 
-Plan complete and saved to `docs/superpowers/plans/2026-05-03-release-automation-implementation-plan.md`. Two execution options:
+Plan complete and saved to
+`docs/superpowers/plans/2026-05-03-release-automation-implementation-plan.md`.
+Two execution options:
 
-1. **Subagent-Driven (recommended)** - I dispatch a fresh subagent per task, review between tasks, fast iteration
+1. **Subagent-Driven (recommended)** - I dispatch a fresh subagent per task,
+   review between tasks, fast iteration
 
-2. **Inline Execution** - Execute tasks in this session using executing-plans, batch execution with checkpoints
+2. **Inline Execution** - Execute tasks in this session using executing-plans,
+   batch execution with checkpoints
 
 Which approach?

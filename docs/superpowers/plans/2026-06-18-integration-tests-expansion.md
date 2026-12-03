@@ -1,19 +1,32 @@
 # Integration Tests Expansion + Title.type Field Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add a `type` field to `Title` (movie/series), fix error handling in the integration test adapter and XMDB `getDetails`, and expand integration tests from 3 to 19 cases covering TV shows, invalid inputs, foreign titles, and non-ASCII characters.
+**Goal:** Add a `type` field to `Title` (movie/series), fix error handling in
+the integration test adapter and XMDB `getDetails`, and expand integration tests
+from 3 to 19 cases covering TV shows, invalid inputs, foreign titles, and
+non-ASCII characters.
 
-**Architecture:** `TitleType` enum in constants → `type` param in `Title` constructor → each API client maps its response's type field in `getDetails()`. Integration tests grouped by feature (not by client), each `describe` block has one `it` per API client.
+**Architecture:** `TitleType` enum in constants → `type` param in `Title`
+constructor → each API client maps its response's type field in `getDetails()`.
+Integration tests grouped by feature (not by client), each `describe` block has
+one `it` per API client.
 
 **Tech Stack:** Vitest, Node.js `fetch`, dotenv for `.env` credentials.
 
 ## Global Constraints
 
-- Every file in `src/` and `tests/` must begin with the GPL-3.0 license header matching `LICENSE_HEADER.template`.
-- Conventional Commits enforced by commitlint. Format: `type(scope)?: description`.
-- `npm test` runs all suites. `npm run test:unit` for unit only, `npm run test:integration` for integration only.
-- Integration tests use real HTTP — no MSW mocking. Credentials from `.env` via `dotenv`. Tests skip gracefully via `hasCredentials()` when keys are absent.
+- Every file in `src/` and `tests/` must begin with the GPL-3.0 license header
+  matching `LICENSE_HEADER.template`.
+- Conventional Commits enforced by commitlint. Format:
+  `type(scope)?: description`.
+- `npm test` runs all suites. `npm run test:unit` for unit only,
+  `npm run test:integration` for integration only.
+- Integration tests use real HTTP — no MSW mocking. Credentials from `.env` via
+  `dotenv`. Tests skip gracefully via `hasCredentials()` when keys are absent.
 
 ---
 
@@ -27,8 +40,10 @@
 
 **Interfaces:**
 
-- Produces: `TitleType.MOVIE` (`'movie'`), `TitleType.SERIES` (`'series'`) — used by Task 2
-- Produces: `Title` constructor accepts `type` param, exposes `this.type` — used by Tasks 2, 3
+- Produces: `TitleType.MOVIE` (`'movie'`), `TitleType.SERIES` (`'series'`) —
+  used by Task 2
+- Produces: `Title` constructor accepts `type` param, exposes `this.type` — used
+  by Tasks 2, 3
 
 - [x] **Step 1: Write failing unit tests for `Title.type`**
 
@@ -61,8 +76,8 @@ describe('type field', () => {
 
 - [x] **Step 2: Run tests to verify they fail**
 
-Run: `npm run test:unit -- --run tests/unit/core/title.test.js`
-Expected: FAIL — `type` property is undefined on Title instances.
+Run: `npm run test:unit -- --run tests/unit/core/title.test.js` Expected: FAIL —
+`type` property is undefined on Title instances.
 
 - [x] **Step 3: Add `TitleType` to constants**
 
@@ -77,7 +92,8 @@ export const TitleType = Object.freeze({
 
 - [x] **Step 4: Add `type` to Title constructor**
 
-In `src/core/title.js`, change the constructor destructuring to add `type = null` after `source = null`:
+In `src/core/title.js`, change the constructor destructuring to add
+`type = null` after `source = null`:
 
 ```javascript
 constructor({
@@ -101,13 +117,11 @@ this.type = type ?? null;
 
 - [x] **Step 5: Run tests to verify they pass**
 
-Run: `npm run test:unit -- --run tests/unit/core/title.test.js`
-Expected: PASS
+Run: `npm run test:unit -- --run tests/unit/core/title.test.js` Expected: PASS
 
 - [x] **Step 6: Run full unit suite to check for regressions**
 
-Run: `npm run test:unit -- --run`
-Expected: All tests PASS.
+Run: `npm run test:unit -- --run` Expected: All tests PASS.
 
 - [x] **Step 7: Commit**
 
@@ -122,17 +136,20 @@ git commit -m "feat: add TitleType constant and type field to Title"
 
 **Files:**
 
-- Modify: `src/core/api-clients.js:1` (import), `147-164` (XMDB getDetails), `189-208` (OMDB getDetails), `234-253` (IMDBAPI getDetails)
+- Modify: `src/core/api-clients.js:1` (import), `147-164` (XMDB getDetails),
+  `189-208` (OMDB getDetails), `234-253` (IMDBAPI getDetails)
 - Modify: `tests/unit/core/api-clients.test.js` (update mocks and assertions)
 
 **Interfaces:**
 
 - Consumes: `TitleType` from `src/core/constants.js` (Task 1)
-- Produces: Each client's `getDetails()` returns `Title` with `type` set — used by Task 3
+- Produces: Each client's `getDetails()` returns `Title` with `type` set — used
+  by Task 3
 
 - [x] **Step 1: Write failing unit tests for type mapping**
 
-Add to `tests/unit/core/api-clients.test.js`. In the `XmdbApiClient` describe block, add:
+Add to `tests/unit/core/api-clients.test.js`. In the `XmdbApiClient` describe
+block, add:
 
 ```javascript
 it('should map title_type to TitleType in getDetails', async () => {
@@ -244,7 +261,10 @@ it('should map Type to TitleType in getDetails', async () => {
         { get: _k => 'key' },
         createMockLogger()
     );
-    const result = await client.getDetails({ title: 'OMDB Movie' }, 'OMDB Movie');
+    const result = await client.getDetails(
+        { title: 'OMDB Movie' },
+        'OMDB Movie'
+    );
     expect(result.type).toBe('movie');
 });
 
@@ -316,15 +336,21 @@ it('should map tvSeries type to series', async () => {
 
 - [x] **Step 2: Run tests to verify they fail**
 
-Run: `npm run test:unit -- --run tests/unit/core/api-clients.test.js`
-Expected: FAIL — `type` is `null` on all results, XMDB empty-title test returns a Title instead of null.
+Run: `npm run test:unit -- --run tests/unit/core/api-clients.test.js` Expected:
+FAIL — `type` is `null` on all results, XMDB empty-title test returns a Title
+instead of null.
 
 - [x] **Step 3: Add TitleType import and type mapping helper to api-clients.js**
 
 In `src/core/api-clients.js`, update the constants import at line 3:
 
 ```javascript
-import { ApiSource, RATE_LIMITS, CLIENT_DISABLE_DURATION, TitleType } from './constants.js';
+import {
+    ApiSource,
+    RATE_LIMITS,
+    CLIENT_DISABLE_DURATION,
+    TitleType,
+} from './constants.js';
 ```
 
 Add after the `parseRatings` function (after line 26):
@@ -426,9 +452,13 @@ Replace the `getDetails` method in `ImdbApiDevClient` (lines 234-253):
 
 - [x] **Step 7: Update existing unit test that checks XMDB error throw**
 
-The existing test `'should throw if details fetch returns an error'` in the `XmdbApiClient` describe block mocks a response with `{ error: 'not found' }` and asserts it throws. With the new code it returns `null` instead. Update the assertion:
+The existing test `'should throw if details fetch returns an error'` in the
+`XmdbApiClient` describe block mocks a response with `{ error: 'not found' }`
+and asserts it throws. With the new code it returns `null` instead. Update the
+assertion:
 
-Find this test and change `await expect(client.getDetails({ id: 'm1' }, 'Movie 1')).rejects.toThrow()` to:
+Find this test and change
+`await expect(client.getDetails({ id: 'm1' }, 'Movie 1')).rejects.toThrow()` to:
 
 ```javascript
 it('should return null if details fetch returns an error', async () => {
@@ -448,13 +478,12 @@ it('should return null if details fetch returns an error', async () => {
 
 - [x] **Step 8: Run tests to verify they pass**
 
-Run: `npm run test:unit -- --run tests/unit/core/api-clients.test.js`
-Expected: All PASS.
+Run: `npm run test:unit -- --run tests/unit/core/api-clients.test.js` Expected:
+All PASS.
 
 - [x] **Step 9: Run full unit suite**
 
-Run: `npm run test:unit -- --run`
-Expected: All PASS.
+Run: `npm run test:unit -- --run` Expected: All PASS.
 
 - [x] **Step 10: Commit**
 
@@ -500,7 +529,11 @@ Replace the full contents of `tests/integration/api-clients.test.js`:
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 import { hasCredentials } from './setup';
-import { XmdbApiClient, OmdbApiClient, ImdbApiDevClient } from '../../src/core/api-clients';
+import {
+    XmdbApiClient,
+    OmdbApiClient,
+    ImdbApiDevClient,
+} from '../../src/core/api-clients';
 import { DisabledClientsManager } from '../../src/core/disabled-clients';
 import { ConfigManager } from '../../src/core/config-manager';
 import { Title } from '../../src/core/title';
@@ -526,7 +559,11 @@ const adapter = {
 };
 const disabledManager = new DisabledClientsManager(adapter);
 
-function expectCommonTitleFields(result, source, { displayTitle, apiTitleContains, imdbId, year, type }) {
+function expectCommonTitleFields(
+    result,
+    source,
+    { displayTitle, apiTitleContains, imdbId, year, type }
+) {
     expect(result).toBeInstanceOf(Title);
     expect(result.displayTitle).toBe(displayTitle);
     if (apiTitleContains) expect(result.apiTitle).toContain(apiTitleContains);
@@ -558,8 +595,12 @@ describe('api-clients integration', () => {
             const envKey = key.replace(/([A-Z])/g, '_$1').toUpperCase();
             return process.env[envKey] ?? null;
         };
-        configManager = new ConfigManager(createMockAdapter({ configGet: getter }));
-        badKeyConfigManager = new ConfigManager(createMockAdapter({ configGet: () => 'badkey123' }));
+        configManager = new ConfigManager(
+            createMockAdapter({ configGet: getter })
+        );
+        badKeyConfigManager = new ConfigManager(
+            createMockAdapter({ configGet: () => 'badkey123' })
+        );
     });
 
     describe('movie with all ratings', () => {
@@ -573,7 +614,11 @@ describe('api-clients integration', () => {
         };
 
         it.skipIf(!hasCredentials(xmdbCreds))('XMDB', async () => {
-            const client = new XmdbApiClient(disabledManager, adapter, configManager);
+            const client = new XmdbApiClient(
+                disabledManager,
+                adapter,
+                configManager
+            );
             const result = await client.fetch(TITLE);
             expectCommonTitleFields(result, ApiSource.XMDB, common);
             expectPercentageRating(result.mcRating, 'XMDB Metacritic');
@@ -581,7 +626,11 @@ describe('api-clients integration', () => {
         });
 
         it.skipIf(!hasCredentials(omdbCreds))('OMDB', async () => {
-            const client = new OmdbApiClient(disabledManager, adapter, configManager);
+            const client = new OmdbApiClient(
+                disabledManager,
+                adapter,
+                configManager
+            );
             const result = await client.fetch(TITLE);
             expectCommonTitleFields(result, ApiSource.OMDB, common);
             expectPercentageRating(result.rtRating, 'OMDB Rotten Tomatoes');
@@ -589,7 +638,11 @@ describe('api-clients integration', () => {
         });
 
         it('IMDBAPI', async () => {
-            const client = new ImdbApiDevClient(disabledManager, adapter, configManager);
+            const client = new ImdbApiDevClient(
+                disabledManager,
+                adapter,
+                configManager
+            );
             const result = await client.fetch(TITLE);
             expectCommonTitleFields(result, ApiSource.IMDBAPI, common);
             expectPercentageRating(result.mcRating, 'IMDBAPI Metacritic');
@@ -608,19 +661,31 @@ describe('api-clients integration', () => {
         };
 
         it.skipIf(!hasCredentials(xmdbCreds))('XMDB', async () => {
-            const client = new XmdbApiClient(disabledManager, adapter, configManager);
+            const client = new XmdbApiClient(
+                disabledManager,
+                adapter,
+                configManager
+            );
             const result = await client.fetch(TITLE);
             expectCommonTitleFields(result, ApiSource.XMDB, common);
         });
 
         it.skipIf(!hasCredentials(omdbCreds))('OMDB', async () => {
-            const client = new OmdbApiClient(disabledManager, adapter, configManager);
+            const client = new OmdbApiClient(
+                disabledManager,
+                adapter,
+                configManager
+            );
             const result = await client.fetch(TITLE);
             expectCommonTitleFields(result, ApiSource.OMDB, common);
         });
 
         it('IMDBAPI', async () => {
-            const client = new ImdbApiDevClient(disabledManager, adapter, configManager);
+            const client = new ImdbApiDevClient(
+                disabledManager,
+                adapter,
+                configManager
+            );
             const result = await client.fetch(TITLE);
             expectCommonTitleFields(result, ApiSource.IMDBAPI, common);
         });
@@ -630,18 +695,30 @@ describe('api-clients integration', () => {
         const TITLE = 'xyznonexistenttitle12345';
 
         it.skipIf(!hasCredentials(xmdbCreds))('XMDB', async () => {
-            const client = new XmdbApiClient(disabledManager, adapter, configManager);
+            const client = new XmdbApiClient(
+                disabledManager,
+                adapter,
+                configManager
+            );
             expect(await client.search(TITLE)).toBeNull();
         });
 
         it.skipIf(!hasCredentials(omdbCreds))('OMDB', async () => {
-            const client = new OmdbApiClient(disabledManager, adapter, configManager);
+            const client = new OmdbApiClient(
+                disabledManager,
+                adapter,
+                configManager
+            );
             const result = await client.getDetails({ title: TITLE }, TITLE);
             expect(result).toBeNull();
         });
 
         it('IMDBAPI', async () => {
-            const client = new ImdbApiDevClient(disabledManager, adapter, configManager);
+            const client = new ImdbApiDevClient(
+                disabledManager,
+                adapter,
+                configManager
+            );
             expect(await client.search(TITLE)).toBeNull();
         });
     });
@@ -650,26 +727,49 @@ describe('api-clients integration', () => {
         const INVALID_ID = 'tt0000000';
 
         it.skipIf(!hasCredentials(xmdbCreds))('XMDB', async () => {
-            const client = new XmdbApiClient(disabledManager, adapter, configManager);
-            const result = await client.getDetails({ id: INVALID_ID }, 'nonexistent');
+            const client = new XmdbApiClient(
+                disabledManager,
+                adapter,
+                configManager
+            );
+            const result = await client.getDetails(
+                { id: INVALID_ID },
+                'nonexistent'
+            );
             expect(result).toBeNull();
         });
 
         it('IMDBAPI', async () => {
-            const client = new ImdbApiDevClient(disabledManager, adapter, configManager);
-            await expect(client.getDetails({ id: INVALID_ID }, 'nonexistent')).rejects.toThrow();
+            const client = new ImdbApiDevClient(
+                disabledManager,
+                adapter,
+                configManager
+            );
+            await expect(
+                client.getDetails({ id: INVALID_ID }, 'nonexistent')
+            ).rejects.toThrow();
         });
     });
 
     describe('invalid API key', () => {
         it.skipIf(!hasCredentials(xmdbCreds))('XMDB', async () => {
-            const client = new XmdbApiClient(disabledManager, adapter, badKeyConfigManager);
+            const client = new XmdbApiClient(
+                disabledManager,
+                adapter,
+                badKeyConfigManager
+            );
             await expect(client.search('The Godfather')).rejects.toThrow();
         });
 
         it.skipIf(!hasCredentials(omdbCreds))('OMDB', async () => {
-            const client = new OmdbApiClient(disabledManager, adapter, badKeyConfigManager);
-            await expect(client.getDetails({ title: 'The Godfather' }, 'The Godfather')).rejects.toThrow();
+            const client = new OmdbApiClient(
+                disabledManager,
+                adapter,
+                badKeyConfigManager
+            );
+            await expect(
+                client.getDetails({ title: 'The Godfather' }, 'The Godfather')
+            ).rejects.toThrow();
         });
     });
 
@@ -682,19 +782,31 @@ describe('api-clients integration', () => {
         };
 
         it.skipIf(!hasCredentials(xmdbCreds))('XMDB', async () => {
-            const client = new XmdbApiClient(disabledManager, adapter, configManager);
+            const client = new XmdbApiClient(
+                disabledManager,
+                adapter,
+                configManager
+            );
             const result = await client.fetch(TITLE);
             expectCommonTitleFields(result, ApiSource.XMDB, common);
         });
 
         it.skipIf(!hasCredentials(omdbCreds))('OMDB', async () => {
-            const client = new OmdbApiClient(disabledManager, adapter, configManager);
+            const client = new OmdbApiClient(
+                disabledManager,
+                adapter,
+                configManager
+            );
             const result = await client.fetch(TITLE);
             expectCommonTitleFields(result, ApiSource.OMDB, common);
         });
 
         it('IMDBAPI', async () => {
-            const client = new ImdbApiDevClient(disabledManager, adapter, configManager);
+            const client = new ImdbApiDevClient(
+                disabledManager,
+                adapter,
+                configManager
+            );
             const result = await client.fetch(TITLE);
             expectCommonTitleFields(result, ApiSource.IMDBAPI, common);
         });
@@ -711,7 +823,11 @@ describe('api-clients integration', () => {
         };
 
         it.skipIf(!hasCredentials(xmdbCreds))('XMDB', async () => {
-            const client = new XmdbApiClient(disabledManager, adapter, configManager);
+            const client = new XmdbApiClient(
+                disabledManager,
+                adapter,
+                configManager
+            );
             const result = await client.fetch(TITLE);
             expectCommonTitleFields(result, ApiSource.XMDB, common);
         });
@@ -719,15 +835,26 @@ describe('api-clients integration', () => {
         // OMDB does not reliably resolve original foreign-language titles.
         // It matched a 1943 Italian film (tt0036502) instead of the 1997 Benigni film.
         // Assert it does NOT resolve to the expected ID so the test alerts us if this changes.
-        it.skipIf(!hasCredentials(omdbCreds))('OMDB — does not resolve to expected ID', async () => {
-            const client = new OmdbApiClient(disabledManager, adapter, configManager);
-            const result = await client.fetch(TITLE);
-            expect(result).toBeInstanceOf(Title);
-            expect(result.imdbId).not.toBe(EXPECTED_IMDB_ID);
-        });
+        it.skipIf(!hasCredentials(omdbCreds))(
+            'OMDB — does not resolve to expected ID',
+            async () => {
+                const client = new OmdbApiClient(
+                    disabledManager,
+                    adapter,
+                    configManager
+                );
+                const result = await client.fetch(TITLE);
+                expect(result).toBeInstanceOf(Title);
+                expect(result.imdbId).not.toBe(EXPECTED_IMDB_ID);
+            }
+        );
 
         it('IMDBAPI', async () => {
-            const client = new ImdbApiDevClient(disabledManager, adapter, configManager);
+            const client = new ImdbApiDevClient(
+                disabledManager,
+                adapter,
+                configManager
+            );
             const result = await client.fetch(TITLE);
             expectCommonTitleFields(result, ApiSource.IMDBAPI, common);
         });
@@ -737,13 +864,12 @@ describe('api-clients integration', () => {
 
 - [x] **Step 2: Run integration tests**
 
-Run: `npm run test:integration -- --run`
-Expected: All 19 tests PASS (or skip gracefully if credentials are missing).
+Run: `npm run test:integration -- --run` Expected: All 19 tests PASS (or skip
+gracefully if credentials are missing).
 
 - [x] **Step 3: Run full test suite**
 
-Run: `npm test -- --run`
-Expected: All suites PASS.
+Run: `npm test -- --run` Expected: All suites PASS.
 
 - [x] **Step 4: Commit**
 

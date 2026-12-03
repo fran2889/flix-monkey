@@ -1,16 +1,25 @@
 # API Clients Refactoring: Search Returns Title - Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Refactor `BaseApiClient` and its subclasses so `search()` returns a `Title` object and `getDetails()` accepts a `Title` and returns a `Title`, with proper merging of fallback values.
+**Goal:** Refactor `BaseApiClient` and its subclasses so `search()` returns a
+`Title` object and `getDetails()` accepts a `Title` and returns a `Title`, with
+proper merging of fallback values.
 
-**Architecture:** Template-method pattern preserved. `search()` returns `Title` with available metadata from search results. `getDetails()` merges `searchTitle` values as fallbacks and overrides with fetched data. OMDb optimized: `search()` does full fetch, `getDetails()` is pass-through.
+**Architecture:** Template-method pattern preserved. `search()` returns `Title`
+with available metadata from search results. `getDetails()` merges `searchTitle`
+values as fallbacks and overrides with fetched data. OMDb optimized: `search()`
+does full fetch, `getDetails()` is pass-through.
 
 **Tech Stack:** JavaScript (ES2022), Vitest, ESLint, Prettier
 
 ## Global Constraints
 
-- Follow existing code style: PascalCase classes, camelCase methods, private fields with `#` syntax
+- Follow existing code style: PascalCase classes, camelCase methods, private
+  fields with `#` syntax
 - Every file must have GPL-3.0 license header
 - Use `Title` class from `./title.js` for all return values
 - Preserve existing `fetch()` public interface (used by `ApiClientManager`)
@@ -135,7 +144,8 @@ async fetch(displayTitle) {
 
 - [x] **Step 4: Verify file compiles and has no syntax errors**
 
-Run: `cd /home/fran/Projects/flix-monkey && npx eslint src/core/api-clients.js --no-fix`
+Run:
+`cd /home/fran/Projects/flix-monkey && npx eslint src/core/api-clients.js --no-fix`
 Expected: No errors (or only unrelated warnings)
 
 - [x] **Step 5: Commit BaseApiClient signature changes**
@@ -155,12 +165,14 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 
 **Files:**
 
-- Modify: `src/core/api-clients.js:219-258` (XmdbApiClient search and getDetails)
+- Modify: `src/core/api-clients.js:219-258` (XmdbApiClient search and
+  getDetails)
 
 **Interfaces:**
 
 - Consumes: `Title` class from `./title.js`, `mapTitleType()` helper
-- Produces: `search()` returns `Title` with metadata from XMDb search, `getDetails()` returns `Title` with ratings from XMDb details endpoint
+- Produces: `search()` returns `Title` with metadata from XMDb search,
+  `getDetails()` returns `Title` with ratings from XMDb details endpoint
 
 - [x] **Step 1: Update XmdbApiClient.search() to return Title**
 
@@ -274,7 +286,8 @@ async getDetails(searchTitle) {
 
 - [x] **Step 3: Run unit tests for XmdbApiClient to check for regressions**
 
-Run: `cd /home/fran/Projects/flix-monkey && npx vitest run tests/unit/core/api-clients.test.js -t "XmdbApiClient"`
+Run:
+`cd /home/fran/Projects/flix-monkey && npx vitest run tests/unit/core/api-clients.test.js -t "XmdbApiClient"`
 Expected: Tests fail (need to update test mocks next)
 
 - [x] **Step 4: Commit XmdbApiClient implementation**
@@ -294,14 +307,18 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 
 **Files:**
 
-- Modify: `src/core/api-clients.js:279-308` (OmdbApiClient search and getDetails)
+- Modify: `src/core/api-clients.js:279-308` (OmdbApiClient search and
+  getDetails)
 
 **Interfaces:**
 
-- Consumes: `Title` class from `./title.js`, `parseRatings()` helper, `mapTitleType()` helper
-- Produces: `search()` performs full OMDb API fetch and returns `Title` with all data, `getDetails()` is pass-through
+- Consumes: `Title` class from `./title.js`, `parseRatings()` helper,
+  `mapTitleType()` helper
+- Produces: `search()` performs full OMDb API fetch and returns `Title` with all
+  data, `getDetails()` is pass-through
 
-- [x] **Step 1: Update OmdbApiClient.search() to perform full fetch and return Title**
+- [x] **Step 1: Update OmdbApiClient.search() to perform full fetch and return
+      Title**
 
 ```javascript
 // BEFORE (lines 279-281)
@@ -376,7 +393,8 @@ async getDetails(searchTitle) {
 
 - [x] **Step 3: Run unit tests for OmdbApiClient to check for regressions**
 
-Run: `cd /home/fran/Projects/flix-monkey && npx vitest run tests/unit/core/api-clients.test.js -t "OmdbApiClient"`
+Run:
+`cd /home/fran/Projects/flix-monkey && npx vitest run tests/unit/core/api-clients.test.js -t "OmdbApiClient"`
 Expected: Tests fail (need to update test mocks next)
 
 - [x] **Step 4: Commit OmdbApiClient implementation**
@@ -396,12 +414,14 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 
 **Files:**
 
-- Modify: `src/core/api-clients.js:322-360` (AgregarrApiClient search and getDetails)
+- Modify: `src/core/api-clients.js:322-360` (AgregarrApiClient search and
+  getDetails)
 
 **Interfaces:**
 
 - Consumes: `Title` class from `./title.js`
-- Produces: `search()` returns `Title` with metadata from FM-DB search, `getDetails()` fetches ratings from Agregarr and returns merged `Title`
+- Produces: `search()` returns `Title` with metadata from FM-DB search,
+  `getDetails()` fetches ratings from Agregarr and returns merged `Title`
 
 - [x] **Step 1: Update AgregarrApiClient.search() to return Title**
 
@@ -453,7 +473,8 @@ async search(displayTitle) {
 }
 ```
 
-- [x] **Step 2: Update AgregarrApiClient.getDetails() to accept Title and merge**
+- [x] **Step 2: Update AgregarrApiClient.getDetails() to accept Title and
+      merge**
 
 ```javascript
 // BEFORE (lines 338-360)
@@ -511,7 +532,8 @@ async getDetails(searchTitle) {
 
 - [x] **Step 3: Run unit tests for AgregarrApiClient to check for regressions**
 
-Run: `cd /home/fran/Projects/flix-monkey && npx vitest run tests/unit/core/api-clients.test.js -t "AgregarrApiClient"`
+Run:
+`cd /home/fran/Projects/flix-monkey && npx vitest run tests/unit/core/api-clients.test.js -t "AgregarrApiClient"`
 Expected: Tests fail (need to update test mocks next)
 
 - [x] **Step 4: Commit AgregarrApiClient implementation**
@@ -551,7 +573,8 @@ expect(result.id).toBe('m1');
 expect(result.imdbId).toBe('m1');
 ```
 
-Note: This test file has many assertions checking `result.id` for XmdbApiClient.search(). All need to change to `result.imdbId`.
+Note: This test file has many assertions checking `result.id` for
+XmdbApiClient.search(). All need to change to `result.imdbId`.
 
 - [x] **Step 2: Update XmdbApiClient.search() test**
 
@@ -560,7 +583,9 @@ Note: This test file has many assertions checking `result.id` for XmdbApiClient.
 it('should handle search with results', async () => {
     const mockAdapter = createMockAdapter({
         httpFetch: vi.fn().mockResolvedValue({
-            results: [{ type: 'title', id: 'm1', title: 'Movie 1', year: 2020 }],
+            results: [
+                { type: 'title', id: 'm1', title: 'Movie 1', year: 2020 },
+            ],
         }),
     });
     const client = new XmdbApiClient(
@@ -577,7 +602,9 @@ it('should handle search with results', async () => {
 it('should handle search with results', async () => {
     const mockAdapter = createMockAdapter({
         httpFetch: vi.fn().mockResolvedValue({
-            results: [{ type: 'title', id: 'm1', title: 'Movie 1', year: 2020 }],
+            results: [
+                { type: 'title', id: 'm1', title: 'Movie 1', year: 2020 },
+            ],
         }),
     });
     const client = new XmdbApiClient(
@@ -596,30 +623,37 @@ it('should handle search with results', async () => {
 
 - [x] **Step 3: Update XmdbApiClient.getDetails() tests to use Title parameter**
 
-Find and replace all `getDetails()` calls with raw objects to use `Title` instances:
+Find and replace all `getDetails()` calls with raw objects to use `Title`
+instances:
 
 ```javascript
 // BEFORE (line 208)
 const result = await client.getDetails({ id: 'm1' }, 'Movie 1');
 
 // AFTER
-const result = await client.getDetails(new Title({ imdbId: 'm1', displayTitle: 'Movie 1' }));
+const result = await client.getDetails(
+    new Title({ imdbId: 'm1', displayTitle: 'Movie 1' })
+);
 ```
 
 There are many such calls in the test file. Update all of them:
 
 - Line 208: `{ id: 'm1' }`
-- Line 231: (in fetch test, but fetch internally calls getDetails, so test may need different approach)
+- Line 231: (in fetch test, but fetch internally calls getDetails, so test may
+  need different approach)
 - Line 286: `{ id: 'm1' }`
 - Line 308: `{ id: 'tt0000000' }`
 - Line 338: `{ id: 'tt1', title: 'Test' }`
 - Line 344: `{ id: 'tt1', title: 'Test' }`
 
-For tests that call `fetch()` directly (which internally calls search + getDetails), the tests should continue to work because `fetch()` now handles the Title creation internally. Verify each test individually.
+For tests that call `fetch()` directly (which internally calls search +
+getDetails), the tests should continue to work because `fetch()` now handles the
+Title creation internally. Verify each test individually.
 
 - [x] **Step 4: Update all XmdbApiClient assertions to check Title properties**
 
-For tests that call `fetch()` and check properties, update to use the new `Title` constructor pattern:
+For tests that call `fetch()` and check properties, update to use the new
+`Title` constructor pattern:
 
 ```javascript
 // BEFORE (line 194-195 in fetch test)
@@ -629,11 +663,13 @@ expect(result.mcRating).toBe(88);
 // AFTER - these should still work as they check Title properties
 ```
 
-Most `fetch()` tests should continue to work because they check `Title` properties which haven't changed.
+Most `fetch()` tests should continue to work because they check `Title`
+properties which haven't changed.
 
 - [x] **Step 5: Run XmdbApiClient tests**
 
-Run: `cd /home/fran/Projects/flix-monkey && npx vitest run tests/unit/core/api-clients.test.js -t "XmdbApiClient"`
+Run:
+`cd /home/fran/Projects/flix-monkey && npx vitest run tests/unit/core/api-clients.test.js -t "XmdbApiClient"`
 Expected: All XmdbApiClient tests pass
 
 - [x] **Step 6: Commit XmdbApiClient test updates**
@@ -662,7 +698,8 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 
 - [x] **Step 1: Update OmdbApiClient.search() tests**
 
-The `search()` method now makes the actual API call, so update tests accordingly:
+The `search()` method now makes the actual API call, so update tests
+accordingly:
 
 ```javascript
 // BEFORE (lines 350-372)
@@ -756,11 +793,14 @@ await client.getDetails({ title: 'Movie 1' }, 'Movie 1');
 // Or update to pass Title objects to getDetails() which will just pass through
 ```
 
-For tests that mock `httpFetch` and test the full flow, redirect them to test `search()` instead of `getDetails()` since OMDb now does everything in `search()`.
+For tests that mock `httpFetch` and test the full flow, redirect them to test
+`search()` instead of `getDetails()` since OMDb now does everything in
+`search()`.
 
 - [x] **Step 4: Run OmdbApiClient tests**
 
-Run: `cd /home/fran/Projects/flix-monkey && npx vitest run tests/unit/core/api-clients.test.js -t "OmdbApiClient"`
+Run:
+`cd /home/fran/Projects/flix-monkey && npx vitest run tests/unit/core/api-clients.test.js -t "OmdbApiClient"`
 Expected: All OmdbApiClient tests pass
 
 - [x] **Step 5: Commit OmdbApiClient test updates**
@@ -780,7 +820,8 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 
 **Files:**
 
-- Modify: `tests/unit/core/api-clients.test.js:568-776` (AgregarrApiClient tests)
+- Modify: `tests/unit/core/api-clients.test.js:568-776` (AgregarrApiClient
+  tests)
 
 **Interfaces:**
 
@@ -799,13 +840,17 @@ expect(result['#IMDB_ID']).toBe('tt0001');
 expect(result.imdbId).toBe('tt0001');
 ```
 
-- [x] **Step 2: Update AgregarrApiClient.getDetails() tests to use Title parameter**
+- [x] **Step 2: Update AgregarrApiClient.getDetails() tests to use Title
+      parameter**
 
 Replace all raw object parameters with `Title` instances:
 
 ```javascript
 // BEFORE (lines 684, 704, 759, 773)
-const result = await client.getDetails({ '#IMDB_ID': 'tt1', '#TITLE': 'Movie 1', '#YEAR': 2020 }, 'Movie 1');
+const result = await client.getDetails(
+    { '#IMDB_ID': 'tt1', '#TITLE': 'Movie 1', '#YEAR': 2020 },
+    'Movie 1'
+);
 
 // AFTER
 const result = await client.getDetails(
@@ -831,7 +876,8 @@ expect(result.year).toBe(2020);
 
 - [x] **Step 4: Run AgregarrApiClient tests**
 
-Run: `cd /home/fran/Projects/flix-monkey && npx vitest run tests/unit/core/api-clients.test.js -t "AgregarrApiClient"`
+Run:
+`cd /home/fran/Projects/flix-monkey && npx vitest run tests/unit/core/api-clients.test.js -t "AgregarrApiClient"`
 Expected: All AgregarrApiClient tests pass
 
 - [x] **Step 5: Commit AgregarrApiClient test updates**
@@ -860,13 +906,15 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 
 - [x] **Step 1: Update BaseApiClient status tests**
 
-These tests don't call `search()` or `getDetails()` directly, so they should still work:
+These tests don't call `search()` or `getDetails()` directly, so they should
+still work:
 
 - Lines 25-42: Tests for `getStatus()` - no changes needed
 
 - [x] **Step 2: Run BaseApiClient tests**
 
-Run: `cd /home/fran/Projects/flix-monkey && npx vitest run tests/unit/core/api-clients.test.js -t "BaseApiClient"`
+Run:
+`cd /home/fran/Projects/flix-monkey && npx vitest run tests/unit/core/api-clients.test.js -t "BaseApiClient"`
 Expected: All BaseApiClient tests pass
 
 - [x] **Step 3: Commit if any changes were needed**
@@ -897,7 +945,8 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 
 - [x] **Step 1: Review integration tests**
 
-Read the integration test file to identify all `search()` and `getDetails()` calls.
+Read the integration test file to identify all `search()` and `getDetails()`
+calls.
 
 - [x] **Step 2: Update search() assertions**
 
@@ -922,8 +971,10 @@ const result = await client.getDetails(searchResult);
 
 - [x] **Step 4: Run integration tests (if API keys available)**
 
-Run: `cd /home/fran/Projects/flix-monkey && npx vitest run tests/integration/api-clients.test.js`
-Expected: All integration tests pass (if `XMDB_API_KEY` and `OMDB_API_KEY` are set in environment)
+Run:
+`cd /home/fran/Projects/flix-monkey && npx vitest run tests/integration/api-clients.test.js`
+Expected: All integration tests pass (if `XMDB_API_KEY` and `OMDB_API_KEY` are
+set in environment)
 
 - [x] **Step 5: Commit integration test updates**
 
@@ -946,8 +997,8 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 
 - [x] **Step 1: Run all unit and UI tests**
 
-Run: `cd /home/fran/Projects/flix-monkey && npm test`
-Expected: All 335+ tests pass
+Run: `cd /home/fran/Projects/flix-monkey && npm test` Expected: All 335+ tests
+pass
 
 - [x] **Step 2: Check for any remaining failures**
 
@@ -974,18 +1025,18 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 
 - [x] **Step 1: Build all targets**
 
-Run: `cd /home/fran/Projects/flix-monkey && npm run build`
-Expected: All targets (userscript, firefox, chrome) build successfully
+Run: `cd /home/fran/Projects/flix-monkey && npm run build` Expected: All targets
+(userscript, firefox, chrome) build successfully
 
 - [x] **Step 2: Run linter**
 
-Run: `cd /home/fran/Projects/flix-monkey && npm run lint`
-Expected: No lint errors
+Run: `cd /home/fran/Projects/flix-monkey && npm run lint` Expected: No lint
+errors
 
 - [x] **Step 3: Run formatter check**
 
-Run: `cd /home/fran/Projects/flix-monkey && npm run format:check`
-Expected: No formatting issues
+Run: `cd /home/fran/Projects/flix-monkey && npm run format:check` Expected: No
+formatting issues
 
 - [x] **Step 4: Fix any issues and commit**
 
@@ -1008,8 +1059,8 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>"
 
 - [x] **Step 1: Final verification**
 
-Run: `cd /home/fran/Projects/flix-monkey && npm run build && npm test`
-Expected: Everything passes
+Run: `cd /home/fran/Projects/flix-monkey && npm run build && npm test` Expected:
+Everything passes
 
 - [x] **Step 2: Create final summary commit**
 
@@ -1046,6 +1097,7 @@ git push origin refactor/api-clients-search-returns-title  # If ready for review
 **3. Type consistency:**
 
 - ✅ `search()` consistently returns `Promise<Title|null>`
-- ✅ `getDetails()` consistently accepts `Title` and returns `Promise<Title|null>`
+- ✅ `getDetails()` consistently accepts `Title` and returns
+  `Promise<Title|null>`
 - ✅ All implementations follow the merging principle
 - ✅ OMDb `getDetails()` is a true pass-through

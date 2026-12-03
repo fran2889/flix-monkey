@@ -1,10 +1,17 @@
 # Deterministic Test Time Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Remove every wall-clock wait, elapsed-time assertion, polling call under fake timers, and fixed microtask count from the affected tests while preserving all behavior assertions.
+**Goal:** Remove every wall-clock wait, elapsed-time assertion, polling call
+under fake timers, and fixed microtask count from the affected tests while
+preserving all behavior assertions.
 
-**Architecture:** Each affected file runs on Vitest fake timers and advances them explicitly. A shared `flushAsyncWork()` helper drains queued promise callbacks with `vi.advanceTimersByTimeAsync(0)`, without moving the clock.
+**Architecture:** Each affected file runs on Vitest fake timers and advances
+them explicitly. A shared `flushAsyncWork()` helper drains queued promise
+callbacks with `vi.advanceTimersByTimeAsync(0)`, without moving the clock.
 
 **Tech Stack:** TypeScript, Vitest 5.1, jsdom.
 
@@ -14,21 +21,37 @@
 
 - No production code changes under `src/`.
 - Preserve all 981 existing tests; do not remove or weaken behavior assertions.
-- Every test that enables fake timers restores real timers in `afterEach`, or in a `finally` for a locally scoped test.
+- Every test that enables fake timers restores real timers in `afterEach`, or in
+  a `finally` for a locally scoped test.
 - Do not use `vi.waitFor` while fake timers are active.
 - Do not use `Date.now()` arithmetic to measure elapsed test time.
 - Do not use real `setTimeout` sleeps to settle async work.
-- Do not use a fixed number of `await Promise.resolve()` calls to settle async work.
-- Test files keep the SPDX header, one top-level `describe`, behavior-oriented names, and existing grouping.
-- Conventional Commits, imperative, lowercase, no trailing period, no generated-by or co-author footers.
+- Do not use a fixed number of `await Promise.resolve()` calls to settle async
+  work.
+- Test files keep the SPDX header, one top-level `describe`, behavior-oriented
+  names, and existing grouping.
+- Conventional Commits, imperative, lowercase, no trailing period, no
+  generated-by or co-author footers.
 
 ## Review Focus
 
-- A deliberately pending lookup must not be advanced by `runAllTimersAsync()`, which would fire the 30 s timeout early and change the loading-overlay assertion. Owned by `app.test.ts` "injects a loading overlay while the lookup is in flight" and "renders a not-found fallback and logs when a lookup times out".
-- Fake timers leaking into a later test would freeze `Date.now()` or hang real-time code. Owned by the `afterEach` and `finally` steps in every task.
-- An entry-point IIFE still running after an assertion could make a test pass by accident and leak work into the next test. Owned by the flush after migration resolution and after import errors in `content`, `options`, and `userscript` entry tests.
-- A pacing test that only proves the second call eventually happens would pass even if pacing were removed. Owned by the request-queue cross-instance boundary assertion.
-- The cache chained-write test must still prove the third write has not started while the second is gated. Owned by `cache.test.ts` "keeps a later operation queued after an earlier one settles".
+- A deliberately pending lookup must not be advanced by `runAllTimersAsync()`,
+  which would fire the 30 s timeout early and change the loading-overlay
+  assertion. Owned by `app.test.ts` "injects a loading overlay while the lookup
+  is in flight" and "renders a not-found fallback and logs when a lookup times
+  out".
+- Fake timers leaking into a later test would freeze `Date.now()` or hang
+  real-time code. Owned by the `afterEach` and `finally` steps in every task.
+- An entry-point IIFE still running after an assertion could make a test pass by
+  accident and leak work into the next test. Owned by the flush after migration
+  resolution and after import errors in `content`, `options`, and `userscript`
+  entry tests.
+- A pacing test that only proves the second call eventually happens would pass
+  even if pacing were removed. Owned by the request-queue cross-instance
+  boundary assertion.
+- The cache chained-write test must still prove the third write has not started
+  while the second is gated. Owned by `cache.test.ts` "keeps a later operation
+  queued after an earlier one settles".
 
 ---
 
@@ -42,7 +65,8 @@
 
 **Interfaces:**
 
-- Produces: `flushAsyncWork(): Promise<void>`. Requires fake timers to be active. Later tasks import it from `tests/helpers/async`.
+- Produces: `flushAsyncWork(): Promise<void>`. Requires fake timers to be
+  active. Later tasks import it from `tests/helpers/async`.
 
 - [x] **Step 1: Create the branch and commit the approved documents**
 
@@ -55,8 +79,8 @@ git commit -m "docs: plan deterministic test time"
 
 - [x] **Step 2: Record the baseline**
 
-Run: `npx vitest run tests/unit/core/request-queue.test.ts`
-Expected: PASS with all current tests.
+Run: `npx vitest run tests/unit/core/request-queue.test.ts` Expected: PASS with
+all current tests.
 
 - [x] **Step 3: Create `tests/helpers/async.ts`**
 
@@ -81,7 +105,9 @@ export async function flushAsyncWork(): Promise<void> {
 
 - [x] **Step 4: Put the whole request-queue file on fake timers**
 
-Add `afterEach` and `beforeEach` to the Vitest import and import `flushAsyncWork` from `../../helpers/async`. Add at the top of the top-level `describe`:
+Add `afterEach` and `beforeEach` to the Vitest import and import
+`flushAsyncWork` from `../../helpers/async`. Add at the top of the top-level
+`describe`:
 
 ```ts
 beforeEach(() => {
@@ -93,11 +119,14 @@ afterEach(() => {
 });
 ```
 
-Remove the inner `vi.useFakeTimers({ now: Date.now() })` and its `try`/`finally` from the pacing test.
+Remove the inner `vi.useFakeTimers({ now: Date.now() })` and its `try`/`finally`
+from the pacing test.
 
 - [x] **Step 5: Replace the clear-test waits**
 
-In both `clear` tests, after the active request is enqueued, replace `await vi.waitFor(...)` with `await flushAsyncWork()` and keep the existing assertions.
+In both `clear` tests, after the active request is enqueued, replace
+`await vi.waitFor(...)` with `await flushAsyncWork()` and keep the existing
+assertions.
 
 - [x] **Step 6: Replace the storage-recovery waits**
 
@@ -106,11 +135,14 @@ In "recovers when a storage read fails during processing":
 ```ts
 void queue.enqueue('url1', 1, firstFetch);
 await flushAsyncWork();
-expect(logger.warn).toHaveBeenCalledWith('RequestQueue pass aborted after a storage failure', {
-    key: SYNC_KEY,
-    pending: 1,
-    err: expect.any(Error),
-});
+expect(logger.warn).toHaveBeenCalledWith(
+    'RequestQueue pass aborted after a storage failure',
+    {
+        key: SYNC_KEY,
+        pending: 1,
+        err: expect.any(Error),
+    }
+);
 expect(firstFetch).not.toHaveBeenCalled();
 
 void queue.enqueue('url2', 1, secondFetch);
@@ -130,7 +162,8 @@ expect(results).toHaveLength(3);
 
 Keep the existing order assertion `['high', 'first', 'low']`.
 
-In "resolves multiple concurrently enqueued requests", replace the `Promise.all` await with:
+In "resolves multiple concurrently enqueued requests", replace the `Promise.all`
+await with:
 
 ```ts
 const first = queue.enqueue('https://example.com/a', 0, mockFetch);
@@ -171,12 +204,14 @@ it('synchronizes across instances using storage', async () => {
 
 - [x] **Step 9: Flush the pacing test explicitly**
 
-Replace the three `await vi.advanceTimersByTimeAsync(0)` calls in the pacing test with `await flushAsyncWork()`. Keep the `await vi.advanceTimersByTimeAsync(interval)` step.
+Replace the three `await vi.advanceTimersByTimeAsync(0)` calls in the pacing
+test with `await flushAsyncWork()`. Keep the
+`await vi.advanceTimersByTimeAsync(interval)` step.
 
 - [x] **Step 10: Run the file**
 
-Run: `npx vitest run tests/unit/core/request-queue.test.ts`
-Expected: PASS with every test and no test taking a real interval.
+Run: `npx vitest run tests/unit/core/request-queue.test.ts` Expected: PASS with
+every test and no test taking a real interval.
 
 - [x] **Step 11: Commit**
 
@@ -201,49 +236,88 @@ git commit -m "test: run request queue tests on fake timers"
 
 - [x] **Step 1: Import the helper and `LOOKUP_TIMEOUT_MS`**
 
-Add `LOOKUP_TIMEOUT_MS` to the existing `constants` import and import `flushAsyncWork` from `../../helpers/async`.
+Add `LOOKUP_TIMEOUT_MS` to the existing `constants` import and import
+`flushAsyncWork` from `../../helpers/async`.
 
 - [x] **Step 2: Replace waits in the navigation and mutation tests**
 
-- "debounces navigation events": replace the initial `await Promise.resolve()` with `await flushAsyncWork()`; after the two `pushState` calls, replace `vi.advanceTimersByTime(5000)` plus `vi.waitFor(...)` with `await vi.runAllTimersAsync()` and assert `spy` was called.
-- "decorates a card added by a DOM mutation": replace the `vi.waitFor(...)` after the observer trigger with `await vi.runAllTimersAsync()`.
-- "redecorates when a container is replaced": replace the first `vi.waitFor(...)` after `startApp` with `await vi.runAllTimersAsync()`; replace the second `vi.waitFor(...)` after the trigger with `await vi.runAllTimersAsync()`.
-- Leave "decorates on replaceState", "decorates only the mutated subtree when nodes are added", and "collects every mutated root in one observer batch" as they are; they already use explicit advancement.
+- "debounces navigation events": replace the initial `await Promise.resolve()`
+  with `await flushAsyncWork()`; after the two `pushState` calls, replace
+  `vi.advanceTimersByTime(5000)` plus `vi.waitFor(...)` with
+  `await vi.runAllTimersAsync()` and assert `spy` was called.
+- "decorates a card added by a DOM mutation": replace the `vi.waitFor(...)`
+  after the observer trigger with `await vi.runAllTimersAsync()`.
+- "redecorates when a container is replaced": replace the first
+  `vi.waitFor(...)` after `startApp` with `await vi.runAllTimersAsync()`;
+  replace the second `vi.waitFor(...)` after the trigger with
+  `await vi.runAllTimersAsync()`.
+- Leave "decorates on replaceState", "decorates only the mutated subtree when
+  nodes are added", and "collects every mutated root in one observer batch" as
+  they are; they already use explicit advancement.
 
 - [x] **Step 3: Keep the pending-lookup tests bounded**
 
-- "injects a loading overlay while the lookup is in flight": replace `await Promise.resolve(); vi.runAllTimers()` with `await flushAsyncWork()`. After `resolveApi(...)`, replace the `vi.waitFor(...)` with `await flushAsyncWork()` and keep the two assertions.
-- "does not inject an overlay when the container leaves the DOM before the data resolves": replace `vi.advanceTimersByTime(1); await Promise.resolve(); await Promise.resolve();` with `await flushAsyncWork()`. After `resolveData(...)`, replace the two `await Promise.resolve()` calls with `await flushAsyncWork()`.
+- "injects a loading overlay while the lookup is in flight": replace
+  `await Promise.resolve(); vi.runAllTimers()` with `await flushAsyncWork()`.
+  After `resolveApi(...)`, replace the `vi.waitFor(...)` with
+  `await flushAsyncWork()` and keep the two assertions.
+- "does not inject an overlay when the container leaves the DOM before the data
+  resolves": replace
+  `vi.advanceTimersByTime(1); await Promise.resolve(); await Promise.resolve();`
+  with `await flushAsyncWork()`. After `resolveData(...)`, replace the two
+  `await Promise.resolve()` calls with `await flushAsyncWork()`.
 
 - [x] **Step 4: Replace waits in the decoration tests**
 
-- "stamps data-fm-key on fadeable card containers after decoration": after `startApp`, replace the `vi.waitFor(...)` and the following `vi.runAllTimersAsync()` with one `await vi.runAllTimersAsync()`. Replace the final `vi.waitFor(...)` on `card.dataset.fmKey` with a direct assertion.
-- "stamps data-fm-key on non-fadeable mini-modal containers for refresh support": same replacement, asserting the overlay and `dataset.fmKey` directly.
+- "stamps data-fm-key on fadeable card containers after decoration": after
+  `startApp`, replace the `vi.waitFor(...)` and the following
+  `vi.runAllTimersAsync()` with one `await vi.runAllTimersAsync()`. Replace the
+  final `vi.waitFor(...)` on `card.dataset.fmKey` with a direct assertion.
+- "stamps data-fm-key on non-fadeable mini-modal containers for refresh
+  support": same replacement, asserting the overlay and `dataset.fmKey`
+  directly.
 
 - [x] **Step 5: Replace waits in the lookup-failure tests**
 
-- "renders a not-found fallback when the lookup fails": replace `await Promise.resolve(); vi.runAllTimers(); await vi.runAllTimersAsync(); await vi.waitFor(...)` with `await vi.runAllTimersAsync()` and keep the three assertions.
-- "renders a not-found fallback and logs when a lookup times out": replace `await Promise.resolve(); vi.runAllTimers(); await vi.advanceTimersByTimeAsync(31_000)` with `await vi.advanceTimersByTimeAsync(LOOKUP_TIMEOUT_MS + 1)`.
-- "keeps a render failure out of the not-found fallback": replace `await vi.waitFor(...)` with `await vi.runAllTimersAsync()`.
-- "clears the lookup timeout when a lookup resolves/rejects": keep `await vi.advanceTimersByTimeAsync(1)`.
+- "renders a not-found fallback when the lookup fails": replace
+  `await Promise.resolve(); vi.runAllTimers(); await vi.runAllTimersAsync(); await vi.waitFor(...)`
+  with `await vi.runAllTimersAsync()` and keep the three assertions.
+- "renders a not-found fallback and logs when a lookup times out": replace
+  `await Promise.resolve(); vi.runAllTimers(); await vi.advanceTimersByTimeAsync(31_000)`
+  with `await vi.advanceTimersByTimeAsync(LOOKUP_TIMEOUT_MS + 1)`.
+- "keeps a render failure out of the not-found fallback": replace
+  `await vi.waitFor(...)` with `await vi.runAllTimersAsync()`.
+- "clears the lookup timeout when a lookup resolves/rejects": keep
+  `await vi.advanceTimersByTimeAsync(1)`.
 
 - [x] **Step 6: Replace waits in the service and fade tests**
 
-- Each `%s surface wiring` case: replace `await vi.waitFor(...)` with `await vi.runAllTimersAsync()`.
-- "renders a fade toggle badge in the mini-modal when enableFadeToggle is true": replace `await vi.waitFor(...)` with `await vi.runAllTimersAsync()`.
-- "applies a stored "always" fade override to browse title cards on reload": replace `vi.advanceTimersToNextTimer()` plus `await vi.waitFor(...)` with `await vi.runAllTimersAsync()`.
-- "cycles the fade toggle state on click and updates sibling cards": replace `vi.advanceTimersToNextTimer()` plus `await vi.waitFor(...)` with `await vi.runAllTimersAsync()`. Delete the local `waitForState` helper. After each `toggle.click()`, replace `await waitForState(...)` with `await flushAsyncWork()`.
+- Each `%s surface wiring` case: replace `await vi.waitFor(...)` with
+  `await vi.runAllTimersAsync()`.
+- "renders a fade toggle badge in the mini-modal when enableFadeToggle is true":
+  replace `await vi.waitFor(...)` with `await vi.runAllTimersAsync()`.
+- "applies a stored "always" fade override to browse title cards on reload":
+  replace `vi.advanceTimersToNextTimer()` plus `await vi.waitFor(...)` with
+  `await vi.runAllTimersAsync()`.
+- "cycles the fade toggle state on click and updates sibling cards": replace
+  `vi.advanceTimersToNextTimer()` plus `await vi.waitFor(...)` with
+  `await vi.runAllTimersAsync()`. Delete the local `waitForState` helper. After
+  each `toggle.click()`, replace `await waitForState(...)` with
+  `await flushAsyncWork()`.
 
 - [x] **Step 7: Replace waits in the override handlers**
 
-- In `decorateAndCaptureActions`, replace `await vi.waitFor(...)` with `await vi.runAllTimersAsync()`.
-- In "does not set an override or evict the cache and logs when editing the IMDb ID fails", replace `await vi.waitFor(...)` with `await flushAsyncWork()`.
-- In "evicts the cache and logs when refreshing ratings fails", replace `await vi.waitFor(...)` with `await flushAsyncWork()`.
+- In `decorateAndCaptureActions`, replace `await vi.waitFor(...)` with
+  `await vi.runAllTimersAsync()`.
+- In "does not set an override or evict the cache and logs when editing the IMDb
+  ID fails", replace `await vi.waitFor(...)` with `await flushAsyncWork()`.
+- In "evicts the cache and logs when refreshing ratings fails", replace
+  `await vi.waitFor(...)` with `await flushAsyncWork()`.
 
 - [x] **Step 8: Run the file**
 
-Run: `npx vitest run tests/unit/core/app.test.ts`
-Expected: PASS with no `vi.waitFor` and a lower duration than the recorded baseline.
+Run: `npx vitest run tests/unit/core/app.test.ts` Expected: PASS with no
+`vi.waitFor` and a lower duration than the recorded baseline.
 
 - [x] **Step 9: Commit**
 
@@ -267,20 +341,26 @@ git commit -m "test: advance app timers explicitly"
 
 - [x] **Step 1: Enable fake timers for the file**
 
-Add `afterEach` to the Vitest import and import `flushAsyncWork`. Add `vi.useFakeTimers()` at the start of `beforeEach` and `vi.useRealTimers()` in a new `afterEach`.
+Add `afterEach` to the Vitest import and import `flushAsyncWork`. Add
+`vi.useFakeTimers()` at the start of `beforeEach` and `vi.useRealTimers()` in a
+new `afterEach`.
 
 - [x] **Step 2: Remove the per-test autosave timer setup**
 
-In "saves through the view when a text input changes", delete the inner `vi.useFakeTimers()` / `try` / `finally`. Keep `await vi.advanceTimersByTimeAsync(AUTOSAVE_DEBOUNCE_MS + 10)`.
+In "saves through the view when a text input changes", delete the inner
+`vi.useFakeTimers()` / `try` / `finally`. Keep
+`await vi.advanceTimersByTimeAsync(AUTOSAVE_DEBOUNCE_MS + 10)`.
 
 - [x] **Step 3: Replace the six real flushes**
 
-In the `cache clearing` and `disabled provider reset` groups, replace every `await new Promise(resolve => setTimeout(resolve, 0))` with `await flushAsyncWork()`.
+In the `cache clearing` and `disabled provider reset` groups, replace every
+`await new Promise(resolve => setTimeout(resolve, 0))` with
+`await flushAsyncWork()`.
 
 - [x] **Step 4: Run the file**
 
-Run: `npx vitest run tests/unit/core/ui/settings-ui.test.ts`
-Expected: PASS with no real timer in the file.
+Run: `npx vitest run tests/unit/core/ui/settings-ui.test.ts` Expected: PASS with
+no real timer in the file.
 
 - [x] **Step 5: Commit**
 
@@ -308,7 +388,8 @@ Add the `flushAsyncWork` import from `../../../helpers/async`.
 
 - [x] **Step 2: Scope fake timers to the chained-write test**
 
-Wrap the body of "keeps a later operation queued after an earlier one settles" in:
+Wrap the body of "keeps a later operation queued after an earlier one settles"
+in:
 
 ```ts
 vi.useFakeTimers();
@@ -319,12 +400,13 @@ try {
 }
 ```
 
-Replace `await new Promise(resolve => setTimeout(resolve, 0))` with `await flushAsyncWork()` and keep the comment and `expect(calls).toBe(2)` assertion.
+Replace `await new Promise(resolve => setTimeout(resolve, 0))` with
+`await flushAsyncWork()` and keep the comment and `expect(calls).toBe(2)`
+assertion.
 
 - [x] **Step 3: Run the file**
 
-Run: `npx vitest run tests/unit/core/cache/cache.test.ts`
-Expected: PASS.
+Run: `npx vitest run tests/unit/core/cache/cache.test.ts` Expected: PASS.
 
 - [x] **Step 4: Commit**
 
@@ -349,29 +431,43 @@ git commit -m "test: flush chained cache writes deterministically"
 
 - [x] **Step 1: Enable fake timers in `content.test.ts`**
 
-Add `afterEach` to the Vitest import and import `flushAsyncWork`. Add `vi.useFakeTimers()` in `beforeEach` before the first `await import(...)`. Add `afterEach(() => vi.useRealTimers())`.
+Add `afterEach` to the Vitest import and import `flushAsyncWork`. Add
+`vi.useFakeTimers()` in `beforeEach` before the first `await import(...)`. Add
+`afterEach(() => vi.useRealTimers())`.
 
 - [x] **Step 2: Replace content startup waits**
 
-In `startAfterMigrations`, replace the two `await Promise.resolve()` calls with `await flushAsyncWork()`.
+In `startAfterMigrations`, replace the two `await Promise.resolve()` calls with
+`await flushAsyncWork()`.
 
-In "waits for migrations before reading storage and starting the app", replace the two `await Promise.resolve()` calls after `resolveMigrations({})` with `await flushAsyncWork()`, and replace the `vi.waitFor(...)` with a direct assertion that `startAppSpy` was called.
+In "waits for migrations before reading storage and starting the app", replace
+the two `await Promise.resolve()` calls after `resolveMigrations({})` with
+`await flushAsyncWork()`, and replace the `vi.waitFor(...)` with a direct
+assertion that `startAppSpy` was called.
 
-In "does not start the app or read storage and logs when migrations report an error", replace the `vi.waitFor(...)` with `await flushAsyncWork()` and keep the three assertions.
+In "does not start the app or read storage and logs when migrations report an
+error", replace the `vi.waitFor(...)` with `await flushAsyncWork()` and keep the
+three assertions.
 
 - [x] **Step 3: Enable fake timers in `options.test.ts`**
 
-Add `afterEach` to the Vitest import and import `flushAsyncWork`. Add `vi.useFakeTimers()` at the start of `beforeEach` and `afterEach(() => vi.useRealTimers())`.
+Add `afterEach` to the Vitest import and import `flushAsyncWork`. Add
+`vi.useFakeTimers()` at the start of `beforeEach` and
+`afterEach(() => vi.useRealTimers())`.
 
 - [x] **Step 4: Replace options waits**
 
-In "waits for migrations before rendering settings", replace the two `await Promise.resolve()` calls after `resolveMigrations({})` with `await flushAsyncWork()`.
+In "waits for migrations before rendering settings", replace the two
+`await Promise.resolve()` calls after `resolveMigrations({})` with
+`await flushAsyncWork()`.
 
-In "does not render settings and logs when migrations report an error", replace the `vi.waitFor(...)` with `await flushAsyncWork()`.
+In "does not render settings and logs when migrations report an error", replace
+the `vi.waitFor(...)` with `await flushAsyncWork()`.
 
 - [x] **Step 5: Run both files**
 
-Run: `npx vitest run tests/unit/targets/extension/content.test.ts tests/unit/targets/extension/options.test.ts`
+Run:
+`npx vitest run tests/unit/targets/extension/content.test.ts tests/unit/targets/extension/options.test.ts`
 Expected: PASS with no `vi.waitFor` and no fixed tick pairs.
 
 - [x] **Step 6: Commit**
@@ -397,11 +493,13 @@ git commit -m "test: flush extension entry startup deterministically"
 
 - [x] **Step 1: Import the helper in both files**
 
-Import `flushAsyncWork` from `../../../helpers/async` in each file. Both already enable fake timers in `beforeEach`.
+Import `flushAsyncWork` from `../../../helpers/async` in each file. Both already
+enable fake timers in `beforeEach`.
 
 - [x] **Step 2: Replace Chrome fixed ticks and waits**
 
-Replace every `await Promise.resolve()` and every `await vi.waitFor(...)` with `await flushAsyncWork()`.
+Replace every `await Promise.resolve()` and every `await vi.waitFor(...)` with
+`await flushAsyncWork()`.
 
 Keep these assertions after the flush:
 
@@ -414,13 +512,17 @@ Keep these assertions after the flush:
 
 - [x] **Step 3: Replace Firefox fixed ticks**
 
-For `installedListener`, replace the trailing `await Promise.resolve()` calls with `await flushAsyncWork()`.
+For `installedListener`, replace the trailing `await Promise.resolve()` calls
+with `await flushAsyncWork()`.
 
-For `messageListener` calls that are already awaited, delete the trailing `await Promise.resolve()` calls instead of replacing them, because awaiting the listener already drains its async work.
+For `messageListener` calls that are already awaited, delete the trailing
+`await Promise.resolve()` calls instead of replacing them, because awaiting the
+listener already drains its async work.
 
 - [x] **Step 4: Run both files**
 
-Run: `npx vitest run tests/unit/targets/chrome/service-worker.test.ts tests/unit/targets/firefox/background.test.ts`
+Run:
+`npx vitest run tests/unit/targets/chrome/service-worker.test.ts tests/unit/targets/firefox/background.test.ts`
 Expected: PASS with no fixed tick counts and no `vi.waitFor`.
 
 - [x] **Step 5: Commit**
@@ -445,24 +547,33 @@ git commit -m "test: flush extension worker startup deterministically"
 
 - [x] **Step 1: Enable fake timers**
 
-Add `afterEach` to the Vitest import and import `flushAsyncWork`. Add `vi.useFakeTimers()` at the start of `beforeEach` and `afterEach(() => vi.useRealTimers())`.
+Add `afterEach` to the Vitest import and import `flushAsyncWork`. Add
+`vi.useFakeTimers()` at the start of `beforeEach` and
+`afterEach(() => vi.useRealTimers())`.
 
 - [x] **Step 2: Replace startup waits**
 
-In "waits for migrations before starting the app and registering the menu", replace the `vi.waitFor(...)` after `resolveMigrations()` with `await flushAsyncWork()` and keep the assertions.
+In "waits for migrations before starting the app and registering the menu",
+replace the `vi.waitFor(...)` after `resolveMigrations()` with
+`await flushAsyncWork()` and keep the assertions.
 
-In "does not start the app or register the menu and logs when migrations reject", replace the `vi.waitFor(...)` with `await flushAsyncWork()`.
+In "does not start the app or register the menu and logs when migrations
+reject", replace the `vi.waitFor(...)` with `await flushAsyncWork()`.
 
 - [x] **Step 3: Replace settings-menu waits**
 
-In all three `settings menu` tests, replace each `vi.waitFor(() => expect(adapter.registerMenuCommand).toHaveBeenCalled())` with `await flushAsyncWork()`.
+In all three `settings menu` tests, replace each
+`vi.waitFor(() => expect(adapter.registerMenuCommand).toHaveBeenCalled())` with
+`await flushAsyncWork()`.
 
-In "calls renderSettings and logs when rendering the settings menu fails", replace the final `vi.waitFor(...)` after `menuCallback()` with `await flushAsyncWork()`.
+In "calls renderSettings and logs when rendering the settings menu fails",
+replace the final `vi.waitFor(...)` after `menuCallback()` with
+`await flushAsyncWork()`.
 
 - [x] **Step 4: Run the file**
 
-Run: `npx vitest run tests/unit/targets/userscript/entry.test.ts`
-Expected: PASS with no `vi.waitFor`.
+Run: `npx vitest run tests/unit/targets/userscript/entry.test.ts` Expected: PASS
+with no `vi.waitFor`.
 
 - [x] **Step 5: Commit**
 
@@ -547,7 +658,12 @@ git commit -m "docs: document deterministic test timing"
 
 ## Self-Review Notes
 
-- Spec coverage: shared helper (Task 1), request-queue elapsed and real waits (Task 1), app polling (Task 2), settings-ui real flushes (Task 3), cache real flush (Task 4), entry tick counts (Tasks 5 to 7), worker tick counts (Task 6), convention (Task 8), untouched clean files (no tasks).
+- Spec coverage: shared helper (Task 1), request-queue elapsed and real waits
+  (Task 1), app polling (Task 2), settings-ui real flushes (Task 3), cache real
+  flush (Task 4), entry tick counts (Tasks 5 to 7), worker tick counts (Task 6),
+  convention (Task 8), untouched clean files (no tasks).
 - No production files are modified.
-- `flushAsyncWork` is the only cross-task interface; every task consumes it after Task 1.
-- Verification steps cover type-check, lint, format, repeated runs, and the full suite.
+- `flushAsyncWork` is the only cross-task interface; every task consumes it
+  after Task 1.
+- Verification steps cover type-check, lint, format, repeated runs, and the full
+  suite.

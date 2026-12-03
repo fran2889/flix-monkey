@@ -1,22 +1,32 @@
 # Cache Not-Found Handling
 
-**Date:** 2026-06-17
-**Scope:** Stop caching "not found" results that stem from errors or disabled clients; scope genuine not-found cache entries to their source provider
+**Date:** 2026-06-17 **Scope:** Stop caching "not found" results that stem from
+errors or disabled clients; scope genuine not-found cache entries to their
+source provider
 
 ---
 
 ## Problem
 
-When an API rate limit is exhausted, the client is disabled for 1 hour. During that hour, every title lookup produces a `Title.notFound()` that gets cached with a 1-day TTL. After the client recovers, those titles are still served as "not found" from cache and never retried.
+When an API rate limit is exhausted, the client is disabled for 1 hour. During
+that hour, every title lookup produces a `Title.notFound()` that gets cached
+with a 1-day TTL. After the client recovers, those titles are still served as
+"not found" from cache and never retried.
 
-A second dimension: cache keys are provider-agnostic (`fmc:<slug>`). A title genuinely not found on one provider gets cached, and switching to a different provider still serves the stale miss.
+A second dimension: cache keys are provider-agnostic (`fmc:<slug>`). A title
+genuinely not found on one provider gets cached, and switching to a different
+provider still serves the stale miss.
 
 ### Root causes
 
-1. `ApiClientManager.getData()` caches `Title.notFound()` for disabled clients — caching a result we never actually looked up.
-2. `BaseApiClient.fetch()` catches all errors and returns `null`, making genuine not-found indistinguishable from API errors. Both get cached.
-3. Cache entries don't track which provider produced them, so provider switches don't invalidate stale misses.
-4. `XmdbApiClient.search()` and `OmdbApiClient.search()` return `null` for missing API keys — same `null` as genuine not-found.
+1. `ApiClientManager.getData()` caches `Title.notFound()` for disabled clients —
+   caching a result we never actually looked up.
+2. `BaseApiClient.fetch()` catches all errors and returns `null`, making genuine
+   not-found indistinguishable from API errors. Both get cached.
+3. Cache entries don't track which provider produced them, so provider switches
+   don't invalidate stale misses.
+4. `XmdbApiClient.search()` and `OmdbApiClient.search()` return `null` for
+   missing API keys — same `null` as genuine not-found.
 
 ---
 
@@ -24,18 +34,22 @@ A second dimension: cache keys are provider-agnostic (`fmc:<slug>`). A title gen
 
 ### 1. Don't cache disabled-client results
 
-In `ApiClientManager.getData()`, when the client is unhealthy, return `Title.notFound(displayTitle, source)` to the caller but skip `cache.write()`.
+In `ApiClientManager.getData()`, when the client is unhealthy, return
+`Title.notFound(displayTitle, source)` to the caller but skip `cache.write()`.
 
 ### 2. Don't cache error results
 
-Remove the try/catch from `BaseApiClient.fetch()` so errors propagate. In `ApiClientManager.getData()`, wrap the `fetch()` call in try/catch:
+Remove the try/catch from `BaseApiClient.fetch()` so errors propagate. In
+`ApiClientManager.getData()`, wrap the `fetch()` call in try/catch:
 
 - `fetch()` returns `null` → genuine not-found, cache it
-- `fetch()` throws → log a warning, return `Title.notFound(displayTitle, source)` without caching
+- `fetch()` throws → log a warning, return
+  `Title.notFound(displayTitle, source)` without caching
 
 ### 3. Throw on soft errors in `getDetails()`
 
-`getDetails()` returning `null` should mean genuine not-found, not an API error. Update subclasses:
+`getDetails()` returning `null` should mean genuine not-found, not an API error.
+Update subclasses:
 
 | Client  | Condition                             | Current       | New                                                               |
 | ------- | ------------------------------------- | ------------- | ----------------------------------------------------------------- |
@@ -45,11 +59,14 @@ Remove the try/catch from `BaseApiClient.fetch()` so errors propagate. In `ApiCl
 
 ### 4. Validate API keys in `getStatus()`
 
-XMDB and OMDB override `getStatus()` to return unhealthy when no API key is configured. Remove the `if (!apiKey) return null` guards from their `search()` methods.
+XMDB and OMDB override `getStatus()` to return unhealthy when no API key is
+configured. Remove the `if (!apiKey) return null` guards from their `search()`
+methods.
 
 ### 5. Scope not-found cache entries to source provider
 
-`Title.notFound(displayTitle, source)` accepts and sets `source`. `Title.source` is already serialized into cache entries.
+`Title.notFound(displayTitle, source)` accepts and sets `source`. `Title.source`
+is already serialized into cache entries.
 
 `CacheManager.read()` accepts `activeSource`. After deserializing:
 
@@ -57,9 +74,11 @@ XMDB and OMDB override `getStatus()` to return unhealthy when no API key is conf
 - Not-found (`!hasRating`) and `source === activeSource` → serve if not expired
 - Not-found and `source !== activeSource` → return `null` (cache miss)
 
-Old entries without `source` (`null`) won't match any active provider, so they're treated as misses and retried — correct behavior.
+Old entries without `source` (`null`) won't match any active provider, so
+they're treated as misses and retried — correct behavior.
 
-Obsolete entries are not deleted on read — they'll be overwritten on the next successful fetch.
+Obsolete entries are not deleted on read — they'll be overwritten on the next
+successful fetch.
 
 ---
 

@@ -1,23 +1,39 @@
 # Netflix Browse Card Support Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Restore rating overlays on Netflix Continue Watching and Top 10 browse thumbnails, and refresh the complete Netflix fixture set from the current live UI.
+**Goal:** Restore rating overlays on Netflix Continue Watching and Top 10 browse
+thumbnails, and refresh the complete Netflix fixture set from the current live
+UI.
 
-**Architecture:** Extend the declarative Netflix surface registry with explicit stable `data-uia` selectors for progress and ranked cards. Update the existing CDP fixture capture script to extract the new carousel surfaces, reject empty captures, and regenerate all aggregate and surface fixtures without relying on generated CSS class names.
+**Architecture:** Extend the declarative Netflix surface registry with explicit
+stable `data-uia` selectors for progress and ranked cards. Update the existing
+CDP fixture capture script to extract the new carousel surfaces, reject empty
+captures, and regenerate all aggregate and surface fixtures without relying on
+generated CSS class names.
 
-**Tech Stack:** JavaScript ES2022, Vitest, jsdom, Python 3 standard library, Chrome DevTools Protocol, and Netflix HTML fixtures.
+**Tech Stack:** JavaScript ES2022, Vitest, jsdom, Python 3 standard library,
+Chrome DevTools Protocol, and Netflix HTML fixtures.
 
 ## Global Constraints
 
-- Preserve existing title-card, search-card, mini-preview, and detail-preview support.
-- Use stable `data-uia` and semantic attributes instead of generated Netflix CSS class names.
+- Preserve existing title-card, search-card, mini-preview, and detail-preview
+  support.
+- Use stable `data-uia` and semantic attributes instead of generated Netflix CSS
+  class names.
 - Keep progress and ranked cards fadeable, with no fade toggle.
-- Keep rendering behavior tests in `tests/unit/`; fixture-backed discovery and injection tests belong in `tests/ui/`.
-- Refresh every existing Netflix fixture from the current authenticated Chromium session on port 9222.
-- Fail capture with an actionable error instead of writing an empty expected surface fixture.
+- Keep rendering behavior tests in `tests/unit/`; fixture-backed discovery and
+  injection tests belong in `tests/ui/`.
+- Refresh every existing Netflix fixture from the current authenticated Chromium
+  session on port 9222.
+- Fail capture with an actionable error instead of writing an empty expected
+  surface fixture.
 - Preserve unrelated working-tree changes.
-- Every modified JavaScript test or source file retains the GPL-3.0 license header.
+- Every modified JavaScript test or source file retains the GPL-3.0 license
+  header.
 - Repository prose and source additions use ASCII characters and no em dashes.
 
 ---
@@ -40,8 +56,11 @@
 
 **Interfaces:**
 
-- Consumes: an authenticated Netflix page exposed through CDP at `http://localhost:9222`.
-- Produces: `require_capture(name: str, html: str) -> str`, which returns non-empty HTML or raises `RuntimeError`; surface fixtures containing stable card attributes for Task 2.
+- Consumes: an authenticated Netflix page exposed through CDP at
+  `http://localhost:9222`.
+- Produces: `require_capture(name: str, html: str) -> str`, which returns
+  non-empty HTML or raises `RuntimeError`; surface fixtures containing stable
+  card attributes for Task 2.
 
 - [x] **Step 1: Add explicit capture validation**
 
@@ -81,11 +100,13 @@ Replace the legacy browse-row extraction with explicit surface captures:
     )
 ```
 
-Do not remove Continue Watching from the aggregate browse fixture. Keep Top 10 rows so Task 2 can assert both new surface variants against real Netflix markup.
+Do not remove Continue Watching from the aggregate browse fixture. Keep Top 10
+rows so Task 2 can assert both new surface variants against real Netflix markup.
 
 - [x] **Step 3: Validate every remaining capture before saving**
 
-Wrap search, mini-preview, and detail-preview values with descriptive validation:
+Wrap search, mini-preview, and detail-preview values with descriptive
+validation:
 
 ```python
     grid_html = require_capture('standard card', grid_html)
@@ -100,7 +121,8 @@ Wrap search, mini-preview, and detail-preview values with descriptive validation
     )
 ```
 
-Keep the existing anonymization calls and aggregate fixture writes after validation.
+Keep the existing anonymization calls and aggregate fixture writes after
+validation.
 
 - [x] **Step 4: Run the live capture**
 
@@ -110,7 +132,10 @@ Run:
 python3 scripts/capture-surface-fixtures.py
 ```
 
-Expected: exit code 0, a non-zero character count for every fixture, and final output `Done.`. If Netflix has moved the hover target, update `hover_card()` to choose a visible `.title-card` with a non-zero bounding rectangle while retaining `.title-card` as the stable legacy surface selector.
+Expected: exit code 0, a non-zero character count for every fixture, and final
+output `Done.`. If Netflix has moved the hover target, update `hover_card()` to
+choose a visible `.title-card` with a non-zero bounding rectangle while
+retaining `.title-card` as the stable legacy surface selector.
 
 - [x] **Step 5: Check anonymization and fixture completeness**
 
@@ -122,7 +147,10 @@ rg -n 'data-uia="ranked-card"' tests/fixtures/surfaces/ranked-card.html tests/fi
 rg -n 'data-auth|authorization|eyJ[A-Za-z0-9_-]*\.' tests/fixtures
 ```
 
-Expected: the first two commands find the new surfaces. The final command prints no authorization data or JWT-shaped value. Search separately for the profile name printed by the capture script and confirm that it does not appear in any fixture.
+Expected: the first two commands find the new surfaces. The final command prints
+no authorization data or JWT-shaped value. Search separately for the profile
+name printed by the capture script and confirm that it does not appear in any
+fixture.
 
 - [x] **Step 6: Commit the capture workflow and fixtures**
 
@@ -144,8 +172,10 @@ Expected: the commit includes only the capture script and Netflix fixture files.
 
 **Interfaces:**
 
-- Consumes: `NetflixSurfaceManager.discover(root)` and the refreshed `tests/fixtures/netflix-browse.html` from Task 1.
-- Produces: `NETFLIX_SURFACES.PROGRESS_CARD` and `NETFLIX_SURFACES.RANKED_CARD`, each compatible with the existing generic `SurfaceManager` discovery contract.
+- Consumes: `NetflixSurfaceManager.discover(root)` and the refreshed
+  `tests/fixtures/netflix-browse.html` from Task 1.
+- Produces: `NETFLIX_SURFACES.PROGRESS_CARD` and `NETFLIX_SURFACES.RANKED_CARD`,
+  each compatible with the existing generic `SurfaceManager` discovery contract.
 
 - [x] **Step 1: Write failing fixture-backed discovery tests**
 
@@ -159,7 +189,9 @@ it.each([
     const expectedContainer = document.querySelector(selector);
     expect(expectedContainer).not.toBeNull();
 
-    const surface = surfaceManager.discover(document.body).find(candidate => candidate.container === expectedContainer);
+    const surface = surfaceManager
+        .discover(document.body)
+        .find(candidate => candidate.container === expectedContainer);
 
     expect(surface).toMatchObject({
         title: expectedContainer.getAttribute('aria-label'),
@@ -180,11 +212,13 @@ Run:
 npx vitest run tests/ui/netflix-browse.ui.test.js
 ```
 
-Expected: FAIL because discovery returns no surface whose container is the progress or ranked card.
+Expected: FAIL because discovery returns no surface whose container is the
+progress or ranked card.
 
 - [x] **Step 3: Add minimal declarative surface definitions**
 
-Add these frozen entries to `NETFLIX_SURFACES` in `src/core/surfaces.js`, after `SEARCH_CARD` and before preview surfaces:
+Add these frozen entries to `NETFLIX_SURFACES` in `src/core/surfaces.js`, after
+`SEARCH_CARD` and before preview surfaces:
 
 ```js
 PROGRESS_CARD: Object.freeze({
@@ -203,7 +237,8 @@ RANKED_CARD: Object.freeze({
 }),
 ```
 
-Document each entry as a browse-page surface and note that generated Netflix CSS classes are intentionally avoided.
+Document each entry as a browse-page surface and note that generated Netflix CSS
+classes are intentionally avoided.
 
 - [x] **Step 4: Run focused UI and surface tests**
 
@@ -213,7 +248,8 @@ Run:
 npx vitest run tests/ui/netflix-browse.ui.test.js tests/unit/core/surfaces.test.js
 ```
 
-Expected: both test files pass. Existing title, search, and preview discovery remains green.
+Expected: both test files pass. Existing title, search, and preview discovery
+remains green.
 
 - [x] **Step 5: Confirm selectors against the live DOM**
 
@@ -232,7 +268,8 @@ git add src/core/surfaces.js tests/ui/netflix-browse.ui.test.js
 git commit -m "fix(surfaces): support new Netflix browse cards"
 ```
 
-Expected: the commit contains the surface registry and fixture-backed UI tests only.
+Expected: the commit contains the surface registry and fixture-backed UI tests
+only.
 
 ---
 
@@ -246,7 +283,8 @@ Expected: the commit contains the surface registry and fixture-backed UI tests o
 **Interfaces:**
 
 - Consumes: the refreshed fixtures and new Netflix surface definitions.
-- Produces: verified userscript, Firefox, and Chrome builds with passing unit and UI suites.
+- Produces: verified userscript, Firefox, and Chrome builds with passing unit
+  and UI suites.
 
 - [x] **Step 1: Run formatting without changing files**
 
@@ -256,7 +294,9 @@ Run:
 npm run format:check
 ```
 
-Expected: exit code 0. If it fails, run `npx prettier --write` only on files modified by this implementation, inspect the diff, and commit the formatting with the relevant task files.
+Expected: exit code 0. If it fails, run `npx prettier --write` only on files
+modified by this implementation, inspect the diff, and commit the formatting
+with the relevant task files.
 
 - [x] **Step 2: Run lint**
 
@@ -276,7 +316,9 @@ Run:
 npm test
 ```
 
-Expected: exit code 0 and every unit and UI test passes. Do not run integration tests because they require live API credentials and are outside per-PR verification.
+Expected: exit code 0 and every unit and UI test passes. Do not run integration
+tests because they require live API credentials and are outside per-PR
+verification.
 
 - [x] **Step 4: Build every distribution target**
 
@@ -286,7 +328,8 @@ Run:
 npm run build
 ```
 
-Expected: exit code 0, with userscript, Firefox, and Chrome artifacts produced successfully.
+Expected: exit code 0, with userscript, Firefox, and Chrome artifacts produced
+successfully.
 
 - [x] **Step 5: Inspect the final diff and repository state**
 
@@ -298,7 +341,9 @@ git log -3 --oneline
 git diff --check HEAD~2..HEAD
 ```
 
-Expected: no whitespace errors. Any pre-existing unrelated modified files remain unstaged and unchanged. The two implementation commits appear after the design commit.
+Expected: no whitespace errors. Any pre-existing unrelated modified files remain
+unstaged and unchanged. The two implementation commits appear after the design
+commit.
 
 - [ ] **Step 6: Report manual verification**
 
