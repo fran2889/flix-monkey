@@ -123,9 +123,7 @@ export class XmdbApiClient extends BaseApiClient {
                 `XMDb details for "${searchTitle.displayTitle}" (ID: ${id})`
             );
         } catch (error: unknown) {
-            // XMDb answers 404 for an IMDb ID it cannot resolve. That is a
-            // per-title not-found, not a client failure, so it must not disable
-            // the provider through ApiClientManager's 4xx handling.
+            // XMDb's 404 means an unknown ID, not a client failure, so do not let it disable the provider.
             if (!hasHttpStatus(error, 404)) throw error;
             this.logger.info(`No XMDb details found for "${searchTitle.displayTitle}" (ID: ${id})`);
             return undefined;
