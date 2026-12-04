@@ -8,8 +8,8 @@ Greasy Fork is synced from the GitHub Release by a repository webhook, and the
 same workflow verifies that the listing serves the released version. Publishing
 is a **manual deployment**: a maintainer runs the workflow for a chosen release
 tag, and it reuses the artifacts already attached to that GitHub Release (no
-rebuild). A release must therefore exist, with its artifacts attached, before it
-can be published.
+rebuild). A release must therefore exist and be published, not a draft, with its
+artifacts attached, before it can be published.
 
 The published artifacts are:
 
@@ -26,7 +26,9 @@ specified GitHub Release and publishes the Chrome and Firefox builds. It also
 checks that the Greasy Fork listing serves the same version. The listing itself
 is updated by the repository's GitHub `release` webhook, not by this workflow.
 No code is built during this workflow; it only handles the store upload and
-verification process.
+verification process. A `verify-release` job checks the tag format before any
+upload, and all publish runs are serialized so two dispatches cannot publish at
+once.
 
 ## Publishing Environment
 
