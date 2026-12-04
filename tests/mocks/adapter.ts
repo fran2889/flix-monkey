@@ -214,13 +214,13 @@ buildMockAdapter.httpSuccess = (response: unknown): MockPlatformAdapter => {
 };
 
 buildMockAdapter.httpRateLimited = (): MockPlatformAdapter => {
-    const error = new Error('Rate limited');
-    (error as { status?: number }).status = 429;
-    return buildMockAdapter().withHttpFetchRejectingWith(error).build();
+    return buildMockAdapter()
+        .withHttpFetchRejectingWith(new FlixMonkeyError('Rate limited', undefined, 429))
+        .build();
 };
 
 buildMockAdapter.httpNetworkError = (): MockPlatformAdapter => {
-    return buildMockAdapter().withHttpFetchRejectingWith(new Error('Network error')).build();
+    return buildMockAdapter().withHttpFetchRejectingWith(new FlixMonkeyError('Network error')).build();
 };
 
 // Parametrized presets

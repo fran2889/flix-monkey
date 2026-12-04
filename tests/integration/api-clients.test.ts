@@ -21,8 +21,6 @@ const adapter: Partial<PlatformAdapter> = {
         const response = await fetch(url);
         const text = await response.text();
         if (!response.ok) {
-            // Platform adapters reject with FlixMonkeyError, so tests must too:
-            // clients inspect the status through that type.
             throw new FlixMonkeyError(`HTTP ${response.status}: ${text}`, url, response.status, text);
         }
         try {
