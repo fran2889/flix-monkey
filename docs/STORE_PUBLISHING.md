@@ -27,8 +27,8 @@ checks that the Greasy Fork listing serves the same version. The listing itself
 is updated by the repository's GitHub `release` webhook, not by this workflow.
 No code is built during this workflow; it only handles the store upload and
 verification process. A `verify-release` job checks the tag format before any
-upload, and runs for the same tag are serialized so two dispatches cannot
-publish at once.
+upload, and all publish runs are serialized so two dispatches cannot publish at
+once.
 
 ## Publishing Environment
 
