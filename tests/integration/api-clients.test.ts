@@ -12,6 +12,7 @@ import { DisabledClientsManager } from '../../src/core/disabled-clients';
 import { IdOverrideManager } from '../../src/core/id-override-manager';
 import { Logger } from '../../src/core/logger';
 import { Title } from '../../src/core/title';
+import { FlixMonkeyError } from '../../src/core/utils/index';
 import type { PlatformAdapter } from '../../src/platform/adapter';
 import { buildMockAdapter } from '../mocks/adapter';
 
@@ -20,9 +21,9 @@ const adapter: Partial<PlatformAdapter> = {
         const response = await fetch(url);
         const text = await response.text();
         if (!response.ok) {
-            const err = new Error(`HTTP ${response.status}: ${text}`);
-            (err as Error & { status: number }).status = response.status;
-            throw err;
+            // Platform adapters reject with FlixMonkeyError, so tests must too:
+            // clients inspect the status through that type.
+            throw new FlixMonkeyError(`HTTP ${response.status}: ${text}`, url, response.status, text);
         }
         try {
             return JSON.parse(text);
