@@ -99,7 +99,9 @@ body:
       id: attachments
       attributes:
           label: Screenshots or recordings
-          description: Drag in a capture that shows the problem. Paste console output into Console and Network Errors instead.
+          description: >-
+              Drag in a capture that shows the problem. Paste console output
+              into Console and Network Errors instead.
       validations:
           required: false
     - type: checkboxes
