@@ -109,9 +109,9 @@ rules.
     and its inline guidance.
 
     Issue templates for [bugs](.github/ISSUE_TEMPLATE/bug-report.yml) and
-    [feature requests](.github/ISSUE_TEMPLATE/enhancement.md) live in
-    `.github/`. Choose the template that matches your report and fill in the
-    requested details.
+    [enhancements](.github/ISSUE_TEMPLATE/enhancement.md) live in `.github/`.
+    Choose the template that matches your report and fill in the requested
+    details.
 
 ## AI Agents
 
