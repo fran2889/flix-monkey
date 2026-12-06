@@ -19,7 +19,7 @@ Vitest + jsdom.
 - Build: `npm run build` (all three targets)
 - Test: `npm test`
 - Auto-fix lint and format: `npm run lint:fix && npm run format`
-- Fast local check: `npm run check` (type-check, lint, format, tests)
+- Fast local check: `npm run check` (format, lint, type-check, tests)
 - Full local check before a PR: `npm run check:full` (needs actionlint, zizmor,
   and lychee on `PATH`, plus network for the audit, zizmor's online audits, and
   web-ext; the CI workflow pins the versions). zizmor runs online when
