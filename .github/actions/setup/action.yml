@@ -10,6 +10,6 @@ runs:
               cache: 'npm'
         - name: Install dependencies
           shell: bash
-          # The audit job runs better-npm-audit; skip the install-time audit and
-          # keep the log free of funding notices.
-          run: npm ci --ignore-scripts --no-audit --no-fund
+          # The lint-and-audit job runs `npm run audit`; skip the redundant
+          # install-time audit.
+          run: npm ci --ignore-scripts --no-audit

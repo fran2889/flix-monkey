@@ -246,11 +246,12 @@ combine with `--body-file`, so write a filled copy to a file and pass
   `npm run check:full` locally.
 - Workflows read Node from `.nvmrc`. CI and nightly use the composite action in
   `.github/actions/setup` (referenced as `$/.github/actions/setup`), which also
-  runs `npm ci --ignore-scripts`. Publish workflows keep inline setup because
-  they check out released tags that may predate the action;
-  update-store-description keeps inline setup because its cache and install
-  needs differ. release-please uses the composite action with `cache-mode: none`
-  so a release build cannot read a cache a pull request can write.
+  runs `npm ci --ignore-scripts --no-audit`; the audit gate is `npm run audit`
+  in `lint-and-audit`. Publish workflows keep inline setup because they check
+  out released tags that may predate the action; update-store-description keeps
+  inline setup because its cache and install needs differ. release-please uses
+  the composite action with `cache-mode: none` so a release build cannot read a
+  cache a pull request can write.
 - Issue titles: imperative, descriptive, no trailing period. Issue templates
   apply `bug` and `enhancement`; add other labels deliberately, and never apply
   Dependabot's automation labels by hand.
