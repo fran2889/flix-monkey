@@ -148,14 +148,12 @@ describe('API clients integration', () => {
             expect(result.rtRating).toBeUndefined();
         });
 
-        it('OMDb returns IMDb and Metacritic ratings', async () => {
+        it('OMDb returns IMDb, Rotten Tomatoes, and Metacritic ratings', async () => {
             const client = new OmdbApiClient(clientDeps());
             const result = await client.fetch(TITLE);
             assertNonNullTitle(result);
             expectCommonTitleFields(result, ApiSource.OMDB, common);
-            // OMDb currently returns no Rotten Tomatoes data, so the rating stays
-            // unset. Swap this for expectPercentageRating once OMDb supplies it.
-            expect(result.rtRating).toBeUndefined();
+            expectPercentageRating(result.rtRating, 'OMDb Rotten Tomatoes');
             expectPercentageRating(result.mcRating, 'OMDb Metacritic');
         });
 
