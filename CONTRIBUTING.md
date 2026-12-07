@@ -96,7 +96,7 @@ rules.
     npm run check:full
     ```
 
-    `npm run check` runs type-check, lint, format, and the tests.
+    `npm run check` runs format, lint, type-check, and the tests.
     `npm run check:full` adds the workflow and link checks, audit, build,
     Firefox lint, and coverage; it needs actionlint, zizmor, and lychee on
     `PATH`, plus network for the audit, zizmor's online audits, and web-ext. The
