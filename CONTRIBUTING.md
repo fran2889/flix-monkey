@@ -84,7 +84,7 @@ rules.
     workflow validates PR titles. PR titles follow the same format, since PRs
     are squash-merged and the title becomes the commit message. The workflow
     rejects a subject that starts with an uppercase letter or ends with a
-    period. Example commit message:
+    period, except for an ellipsis. Example commit message:
     `feat: add support for new streaming service`
 
 3.  **Write tests:** Add or update tests for behavior changes. New tests go in

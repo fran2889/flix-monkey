@@ -20,19 +20,10 @@ jobs:
               env:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               with:
-                  types: |
-                      feat
-                      fix
-                      docs
-                      style
-                      refactor
-                      perf
-                      test
-                      build
-                      ci
-                      chore
-                      revert
-                  subjectPattern: '^(?![A-Z]).+(?<!\.)$'
+                  # The action defaults to the Conventional Commits types, which
+                  # match @commitlint/config-conventional.
+                  subjectPattern: '^(?![A-Z])(?:.*[^.]|.*\.\.\.)$'
                   subjectPatternError: >-
                       The subject "{subject}" in "{title}" must start with a
-                      lowercase letter and must not end with a period.
+                      lowercase letter and must not end with a period, except
+                      for an ellipsis.
