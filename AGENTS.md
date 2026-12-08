@@ -244,6 +244,11 @@ combine with `--body-file`, so write a filled copy to a file and pass
   and zizmor), doc-links (offline file and anchor checks), build (all targets
   plus web-ext lint), test-unit, test-ui, and test-coverage. Run
   `npm run check:full` locally.
+- The separate `Semantic Pull Request` workflow validates PR titles on `opened`,
+  `reopened`, `edited`, and `synchronize` with the same types as
+  `.commitlintrc.json`, and rejects a subject that starts uppercase or ends with
+  a period. Add its `semantic-pull-request` check to branch protection to
+  require it.
 - Workflows read Node from `.nvmrc`. CI and nightly use the composite action in
   `.github/actions/setup` (referenced as `$/.github/actions/setup`), which also
   runs `npm ci --ignore-scripts --no-audit`; the audit gate is `npm run audit`
