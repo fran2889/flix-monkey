@@ -81,11 +81,12 @@ rules.
 2.  **Conventional Commits:** We follow the
     [Conventional Commits](https://www.conventionalcommits.org/) specification.
     Husky hooks enforce commit messages, and the `Semantic Pull Request`
-    workflow validates PR titles. PR titles follow the same format, since PRs
-    are squash-merged and the title becomes the commit message. The workflow
-    rejects a subject that starts with an uppercase letter or ends with a
-    period, except for an ellipsis. Example commit message:
-    `feat: add support for new streaming service`
+    workflow validates PR titles, plus the commit title of a one-commit pull
+    request, because that title becomes the squash commit title. PR titles
+    follow the same format: they become the squash commit message when a pull
+    request has more than one commit. The workflow rejects a subject that starts
+    with an uppercase letter or ends with a period, except for an ellipsis.
+    Example commit message: `feat: add support for new streaming service`
 
 3.  **Write tests:** Add or update tests for behavior changes. New tests go in
     [`tests/unit/`](tests/unit/) or [`tests/ui/`](tests/ui/); use the UI suite
