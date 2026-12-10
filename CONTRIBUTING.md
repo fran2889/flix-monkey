@@ -70,8 +70,7 @@ The conventions ESLint cannot check are reviewed by hand:
 - Exported APIs document the contract a caller needs, including injected
   dependencies; handle untrusted input as `unknown`.
 - Prose: no em-dashes; use a colon, a semicolon, or two sentences. Use the
-  Oxford comma. Source strings stay ASCII unless a test case or user-facing
-  string needs otherwise.
+  Oxford comma.
 
 ## Testing
 
