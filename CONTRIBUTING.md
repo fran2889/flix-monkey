@@ -59,15 +59,14 @@ The conventions ESLint cannot check are reviewed by hand:
 
 - Step-down order inside a member group: primary entry point first, then its
   helpers in first-use order, then secondary workflows, then teardown. Never
-  group by visibility; accessors stay last, paired getter and setter by first
-  use.
-- Module-level declarations: imports, types and interfaces, constants, the
-  primary export, then helpers. Do not alphabetize.
+  group by visibility. When both exist, place a getter and its setter together,
+  ordered by first use.
+- Module-level declarations: after imports, place types and interfaces,
+  constants, the primary export, then helpers. Do not alphabetize.
 - Interfaces and type literals: dependency-object fields are alphabetical, and
   other members follow parameter or consumption order.
 - Positional parameters: infrastructure dependencies first, then the subject or
-  data, then configuration, then callbacks and optional arguments. More than
-  four injected dependencies take one dependency object.
+  data, then configuration, then callbacks and optional arguments.
 - Exported APIs document the contract a caller needs, including injected
   dependencies; handle untrusted input as `unknown`.
 - Prose: no em-dashes; use a colon, a semicolon, or two sentences. Use the
