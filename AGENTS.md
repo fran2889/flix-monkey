@@ -25,10 +25,11 @@ Vitest + jsdom.
   or restate the plan.
 - When a rule lives in a config or another document, link to it instead of
   copying it.
-- Run the smallest relevant check. `npm run check` is the fast gate; use
-  `npm run check:full` when the tooling and network are available. Read
-  `package.json` for the scripts and [CONTRIBUTING.md](./CONTRIBUTING.md) for
-  prerequisites.
+- Run the smallest relevant check while iterating; `npm run check` is the fast
+  gate. Before claiming a change is complete or pushing, run
+  `npm run check:full` as the completion gate. If tooling or network is
+  unavailable, state which gates you did not run. Read `package.json` for the
+  scripts and [CONTRIBUTING.md](./CONTRIBUTING.md) for prerequisites.
 - Do not claim a change has shipped. GitHub releases are cut automatically from
   `main`; store publishing is a separate manual step (see Releases).
 
