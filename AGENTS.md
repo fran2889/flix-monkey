@@ -114,10 +114,14 @@ exists. Do not leave finished work unchecked or batch the updates at the end.
 ### Code ordering
 
 ESLint enforces the class and interface group order through
-`@typescript-eslint/member-ordering`. The manual ordering rules (step-down
-order, module-level declarations, and positional parameters) live in
+`@typescript-eslint/member-ordering`. The general manual ordering rules
+(step-down order, module-level declarations, dependency-object fields, and
+positional parameters) live in
 [CONTRIBUTING.md](./CONTRIBUTING.md#code-conventions). Apply the enforced order
 when adding or moving code, and do not reorder untouched code to satisfy it.
+
+The field source-order and override rules below stay here because human
+contributors are unlikely to reorder existing fields, while agents may.
 
 - Class groups: index signatures; static fields and static blocks; instance and
   abstract fields; constructor; static methods; instance and abstract methods;
