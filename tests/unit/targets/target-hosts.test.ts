@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { ServiceRegistry } from '../../../src/core/services/index';
+import { ALLOWED_DOMAINS } from '../../../src/targets/extension/domains';
 
 interface TargetManifest {
     content_scripts: { matches: string[] }[];
@@ -42,6 +43,14 @@ function userscriptHosts(): string[] {
     return hostsOf(matches);
 }
 
+function userscriptConnectHosts(): string[] {
+    const connects = Array.from(
+        readFileSync(USERSCRIPT_METADATA, 'utf8').matchAll(/^\/\/ @connect\s+(\S+)$/gmu),
+        match => match[1] ?? ''
+    );
+    return connects.sort();
+}
+
 describe('target host coverage', () => {
     const chrome = readManifest(CHROME_MANIFEST);
     const firefox = readManifest(FIREFOX_MANIFEST);
@@ -74,5 +83,22 @@ describe('target host coverage', () => {
         for (const host of matchedHosts(chrome)) {
             expect(ServiceRegistry.detect(host), host).toBeDefined();
         }
+    });
+
+    describe('extension API host allowlist', () => {
+        const allowedApiHosts = Array.from(ALLOWED_DOMAINS).sort();
+
+        it.each([
+            ['Chrome', chrome],
+            ['Firefox', firefox],
+        ])('keeps the %s manifest API hosts in sync with the allowlist', (_name: string, manifest: TargetManifest) => {
+            const streamingHosts = matchedHosts(manifest);
+            const apiHosts = permittedHosts(manifest).filter(host => !streamingHosts.includes(host));
+            expect(apiHosts).toEqual(allowedApiHosts);
+        });
+
+        it('keeps the userscript @connect list in sync with the allowlist', () => {
+            expect(userscriptConnectHosts()).toEqual(allowedApiHosts);
+        });
     });
 });
