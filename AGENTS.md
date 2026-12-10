@@ -117,8 +117,9 @@ ESLint enforces the class and interface group order through
 `@typescript-eslint/member-ordering`. The general manual ordering rules
 (step-down order, module-level declarations, dependency-object fields, and
 positional parameters) live in
-[CONTRIBUTING.md](./CONTRIBUTING.md#code-conventions). Apply the enforced order
-when adding or moving code, and do not reorder untouched code to satisfy it.
+[CONTRIBUTING.md](./CONTRIBUTING.md#code-conventions). Apply both the enforced
+group order and the manual conventions when adding or moving code, and do not
+reorder untouched code to satisfy them.
 
 The field source-order and override rules below stay here because human
 contributors are unlikely to reorder existing fields, while agents may.
