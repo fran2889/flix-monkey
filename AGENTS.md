@@ -31,8 +31,9 @@ Vitest + jsdom.
   `npm run check:full` as the completion gate. If tooling or network is
   unavailable, state which gates you did not run. Read `package.json` for the
   scripts and [CONTRIBUTING.md](./CONTRIBUTING.md) for prerequisites.
-- Do not claim a change has shipped. GitHub releases are cut automatically from
-  `main`; store publishing is a separate manual step (see Releases).
+- Do not claim a change has shipped. release-please cuts a GitHub release only
+  when its release PR is merged; store publishing is a separate manual step (see
+  Releases).
 
 ## Hard constraints
 
