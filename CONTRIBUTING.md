@@ -67,6 +67,8 @@ The conventions ESLint cannot check are reviewed by hand:
   other members follow parameter or consumption order.
 - Positional parameters: infrastructure dependencies first, then the subject or
   data, then configuration, then callbacks and optional arguments.
+- A constructor that would exceed the four-parameter limit takes one dependency
+  object; `ApiClientDeps` is the pattern.
 - Exported APIs document the contract a caller needs, including injected
   dependencies; handle untrusted input as `unknown`.
 - Prose: no em-dashes; use a colon, a semicolon, or two sentences. Use the
