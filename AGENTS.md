@@ -91,9 +91,10 @@ exists. Do not leave finished work unchecked or batch the updates at the end.
   lint-enforced; document them when a caller cannot infer the contract. See
   `eslint.config.js` for the exact rules.
 - Declare exports at their declaration site (`export function`, `export class`,
-  `export const`). Local export lists in `src/`, including
-  `export type { ... }`, are rejected because the JSDoc rule cannot see the
-  exported declaration through them.
+  `export const`). Local export lists without a `from` clause in `src/`,
+  including `export type { ... }`, are rejected because the JSDoc rule cannot
+  see the exported declaration through them. Re-exports in `index.ts` barrels
+  are allowed.
 - Document what a caller must understand to use the export safely: abstract and
   cross-platform contracts, injected dependencies, and persistence, messaging,
   HTTP, and external-data behavior. Use `unknown` for untrusted input and named
