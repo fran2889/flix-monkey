@@ -100,10 +100,11 @@ exists. Do not leave finished work unchecked or batch the updates at the end.
   HTTP, and external-data behavior. Use `unknown` for untrusted input and named
   `@typedef`s for reused shapes.
 - Omit JSDoc for private helpers, non-exported DOM and UI glue, concrete getters
-  and setters, and self-evident signatures. Keep an accessor comment only when
-  it explains behavior a caller cannot see, such as a fallback. The lint rule
-  checks exported declarations, abstract methods, and interface signatures, and
-  it checks that documentation exists rather than that it is warranted.
+  and setters, and self-evident non-exported signatures. Keep an accessor
+  comment only when it explains behavior a caller cannot see, such as a
+  fallback. The lint rule checks exported declarations, abstract methods, and
+  interface signatures, and it checks that documentation exists rather than that
+  it is warranted.
 - Relative imports name a file. Directory modules go through their `index.ts`
   barrel with an explicit extensionless path (`../core/config/index`), never as
   a bare directory or with a `.ts` suffix.
