@@ -130,8 +130,8 @@ the template that matches the report and fill in the requested details.
 - Issues state acceptance criteria as plain `-` bullets: what must be true, not
   which file changes. Do not use "CI passes" as an acceptance criterion; the
   required checks are the gate. Do not add Markdown checkbox items (`- [ ]`) to
-  a body; they belong to a pull request Test Plan, where each box records a
-  check that was run.
+  an issue body; they belong to a pull request Test Plan, where each box records
+  a check that was run.
 
 ## Pull request process
 
