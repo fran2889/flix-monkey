@@ -103,7 +103,8 @@ The conventions ESLint cannot check are reviewed by hand:
   `tests/helpers/surface-tests.ts`; mock factories live in `tests/mocks/`.
 - `tests/integration/` hits live APIs. Run it with `npm run test:integration`;
   it needs `XMDB_API_KEY` and `OMDB_API_KEY` and fails fast when a key is
-  missing. Do not mock HTTP there.
+  missing. Copy `.env.example` to `.env` (ignored by Git) or export both
+  variables. Do not mock HTTP there.
 - Coverage thresholds and the jsdom environment are configured in
   `vitest.config.js`.
 
