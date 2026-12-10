@@ -111,7 +111,9 @@ The conventions ESLint cannot check are reviewed by hand:
 ## Issue and PR bodies
 
 Every issue and pull request template under [`.github/`](.github/) follows these
-rules.
+rules. Issue templates for [bugs](.github/ISSUE_TEMPLATE/bug-report.yml) and
+[enhancements](.github/ISSUE_TEMPLATE/enhancement.md) live in `.github/`; choose
+the template that matches the report and fill in the requested details.
 
 - Reference related issues and pull requests by number, for example `#123`.
   Write `Resolves #123` so the issue closes when the pull request merges. Do not
@@ -176,11 +178,6 @@ rules.
 5.  **Submit your PR:** Push your branch and open a Pull Request against the
     `main` branch. Follow the [body template](.github/PULL_REQUEST_TEMPLATE.md)
     and its inline guidance.
-
-    Issue templates for [bugs](.github/ISSUE_TEMPLATE/bug-report.yml) and
-    [enhancements](.github/ISSUE_TEMPLATE/enhancement.md) live in `.github/`.
-    Choose the template that matches your report and fill in the requested
-    details.
 
 ## Store publishing
 
