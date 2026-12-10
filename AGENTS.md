@@ -84,12 +84,12 @@ exists. Do not leave finished work unchecked or batch the updates at the end.
   because it is a comment-only template, but it still carries the header. Do not
   hand-add headers to generated bundles.
 - Exports are the boundary: ESLint requires a description plus `@param` and
-  `@returns` where applicable on exported functions and classes, exported arrow
-  and function constants, abstract methods in exported classes, and interface
-  method signatures. Destructured options are documented as one root object.
-  Class methods, constructors, fields, and object function properties are not
-  lint-enforced; document them when a caller cannot infer the contract. See
-  `eslint.config.js` for the exact rules.
+  `@returns` where applicable on exported functions, classes, and interfaces,
+  exported arrow and function constants, abstract methods in exported classes,
+  and interface method signatures. Destructured options are documented as one
+  root object. Class methods, constructors, fields, and object function
+  properties are not lint-enforced; document them when a caller cannot infer the
+  contract. See `eslint.config.js` for the exact rules.
 - Declare exports at their declaration site (`export function`, `export class`,
   `export const`). Local export lists without a `from` clause in `src/`,
   including `export type { ... }`, are rejected because the JSDoc rule cannot
