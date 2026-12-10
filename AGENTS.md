@@ -52,9 +52,11 @@ Vitest + jsdom.
   current.
 - `PlatformAdapter.configGet()` has no no-op default. Unlike
   `registerMenuCommand` and `setConfigData`, every adapter must implement it.
-- Manifest fields with `__...__` placeholders (for example `__NAME__`,
-  `__VERSION__`) are injected at build time from `package.json`. Do not hardcode
-  them in `manifest.json`.
+- `manifest.json` carries `__...__` placeholders for `name`, `version`,
+  `description`, and `homepage_url`. `rollup.config.js` overwrites those four
+  fields from `package.json` at build time; it does not substitute arbitrary
+  placeholders. Do not hardcode them in `manifest.json`, and add a matching
+  assignment to the manifest plugin for any new injected field.
 - Do not edit generated output under `dist/` or `coverage/`.
 - Preserve unrelated working-tree changes in any file you edit.
 
