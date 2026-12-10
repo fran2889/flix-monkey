@@ -27,6 +27,3 @@ jobs:
                       The subject "{subject}" in "{title}" must not start with
                       an uppercase letter and must not end with a period, except
                       for an ellipsis.
-                  # A one-commit pull request takes the squash title from the
-                  # commit, not the pull request title.
-                  validateSingleCommit: true

@@ -1,8 +1,7 @@
 # Contributing to FlixMonkey
 
-Thank you for your interest in contributing to FlixMonkey! This document
-provides guidelines for human contributors to ensure a smooth development
-process.
+Thank you for your interest in contributing to FlixMonkey! This is the primary
+contributor guide.
 
 ## Development Setup
 
@@ -45,9 +44,52 @@ process.
     npm run format
     ```
 
-    Code ordering for classes, interfaces, and module-level declarations follows
-    the [code ordering rules](./AGENTS.md#code-ordering); ESLint enforces the
-    group order, and step-down order is reviewed by hand.
+    Code conventions are enforced by ESLint where possible; run `npm run lint`
+    and read `eslint.config.js` for the full rule set. In particular: every
+    `{src,tests}/**/*.ts` and `scripts/**/*.{js,ts}` file starts with the SPDX
+    header matching `LICENSE_HEADER.template`; exported functions and classes
+    carry JSDoc; imports are sorted; use `src/core/logger.ts` instead of raw
+    `console`; and source stays ASCII with no em-dashes, unless a test case or
+    user-facing string needs otherwise. Member ordering is enforced by ESLint;
+    step-down order inside a group is reviewed by hand.
+
+5.  **Build:** `npm run build` writes the userscript and both extensions to
+    `dist/`. Use `npm run dev` for a watch build.
+
+## Testing
+
+- Add or update tests for every business-logic change.
+- Name a test for the behavior it proves: third-person present tense, no leading
+  `should`, and a title that reads as a statement
+  (`writes a prefixed warning to the console`).
+- Use one top-level `describe` per file, named after the unit or module under
+  test. Group with nested `describe` blocks by behavior or operation in
+  lower-case sentence case, and add a nested group only when it holds several
+  related tests or a parameterized group. Group by method or function only when
+  it is the public boundary; move a test to the group it belongs to instead of
+  renaming it to fit.
+- Collapse repeated cases into `it.each`, with titles that read correctly after
+  interpolation.
+- Pair a log assertion with the observable result or side effect it accompanies,
+  and assert the side effect before the log. A log call alone does not prove the
+  behavior.
+- Control time with fake timers and advance them explicitly. Do not use real
+  sleeps, elapsed-time assertions, fixed promise tick counts, or `vi.waitFor`
+  while fake timers are active; use `advanceTimersByTimeAsync`,
+  `runAllTimersAsync`, or the shared `flushAsyncWork()` helper
+  (`tests/helpers/async.ts`) for boundaries that only need queued work flushed.
+- A test belongs in `tests/ui/` if it loads a streaming-service surface fixture
+  from `tests/fixtures/`; otherwise `tests/unit/`. If it would pass against a
+  synthetic `<div>`, it is a unit test.
+- Fixtures are TypeScript modules exporting `{name, html, expected}` entries,
+  one surface per entry; `tests/fixtures/netflix-surfaces.ts` also exports a
+  More Like This section fixture. Shared assertions live in
+  `tests/helpers/surface-tests.ts`; mock factories live in `tests/mocks/`.
+- `tests/integration/` hits live APIs. Run it with `npm run test:integration`;
+  it needs `XMDB_API_KEY` and `OMDB_API_KEY` and fails fast when a key is
+  missing. Do not mock HTTP there.
+- Coverage thresholds and the jsdom environment are configured in
+  `vitest.config.js`.
 
 ## Issue and PR bodies
 
@@ -64,15 +106,20 @@ rules.
   count.
 - In a Markdown template, omit a section that does not apply instead of leaving
   it empty.
+- Issue titles: imperative, descriptive, no trailing period. The templates apply
+  `bug` and `enhancement`; add other labels deliberately.
 - Issues state acceptance criteria as plain `-` bullets: what must be true, not
-  which file changes. Do not add checkbox items (`- [ ]`) to a body; they belong
-  to a pull request Test Plan, where each box records a check that was run.
+  which file changes. Do not use "CI passes" as an acceptance criterion; the
+  required checks are the gate. Do not add Markdown checkbox items (`- [ ]`) to
+  a body; they belong to a pull request Test Plan, where each box records a
+  check that was run.
 
 ## Pull Request Process
 
-1.  **Create a feature branch:** Name branches `type/kebab-case-slug`, where
-    `type` is a Conventional Commits type (for example `feat`, `fix`, `docs`, or
-    `test`). Match the branch prefix to the type in your PR title.
+1.  **Create a feature branch:** Name branches `type/kebab-case-slug`, 2 to 4
+    words, where `type` is a Conventional Commits type (for example `feat`,
+    `fix`, `docs`, or `test`). Match the branch prefix to the type in your PR
+    title.
 
     ```bash
     git checkout -b feat/add-metacritic-fallback
@@ -81,17 +128,18 @@ rules.
 2.  **Conventional Commits:** We follow the
     [Conventional Commits](https://www.conventionalcommits.org/) specification.
     Husky hooks enforce commit messages, and the `Semantic Pull Request`
-    workflow validates PR titles, plus the commit title of a one-commit pull
-    request, because that title becomes the squash commit title. PR titles
-    follow the same format: they become the squash commit message when a pull
-    request has more than one commit. The workflow rejects a subject that starts
-    with an uppercase letter or ends with a period, except for an ellipsis.
-    Example commit message: `feat: add support for new streaming service`
+    workflow validates PR titles. Types: feat, fix, docs, style, refactor, perf,
+    test, build, ci, chore, revert. Match the scope to the changed directory's
+    final name (`src/core/cache/` becomes `cache`, `src/core/services/` becomes
+    `services`). Pull requests are squash-merged, so the PR title becomes the
+    squash commit title that release-please parses. Write the PR title as a
+    Conventional Commit. The workflow rejects a subject that starts with an
+    uppercase letter or ends with a period, except for an ellipsis. Example
+    commit message: `feat: add support for new streaming service`
 
-3.  **Write tests:** Add or update tests for behavior changes. New tests go in
-    [`tests/unit/`](tests/unit/) or [`tests/ui/`](tests/ui/); use the UI suite
-    when a test needs real streaming-service markup. Live-API integration tests
-    live in [`tests/integration/`](tests/integration/).
+3.  **Write tests and update docs:** See [Testing](#testing) for the test
+    location and conventions. Update [`README.md`](README.md) when the change is
+    user-facing.
 
 4.  **Run the checks:** Run the local equivalents of the
     [CI checks](.github/workflows/ci.yml) before you push:
@@ -106,7 +154,7 @@ rules.
     `PATH`, plus network for the audit, zizmor's online audits, and web-ext. The
     CI workflow pins the versions. zizmor runs online when `GH_TOKEN` or
     `GITHUB_TOKEN` is set, offline otherwise. For workflow or documentation
-    changes only, `npm run check:repo` runs those three.
+    changes only, `npm run check:repo` runs actionlint, zizmor, and lychee.
 
 5.  **Submit your PR:** Push your branch and open a Pull Request against the
     `main` branch. Follow the [body template](.github/PULL_REQUEST_TEMPLATE.md)
@@ -116,11 +164,6 @@ rules.
     [enhancements](.github/ISSUE_TEMPLATE/enhancement.md) live in `.github/`.
     Choose the template that matches your report and fill in the requested
     details.
-
-## AI Agents
-
-If you are an AI agent, please refer to [AGENTS.md](./AGENTS.md) for specialized
-instructions on codebase conventions, architectural patterns, and tool usage.
 
 ## Store publishing
 
