@@ -169,9 +169,9 @@ combine with `--body-file`, so write a filled copy to a file and pass
 ### CI and required checks
 
 - The `merge-gate` job in `.github/workflows/ci.yml` aggregates the required CI
-  jobs. The `Protect main` ruleset requires `merge-gate`, `dependency-review`,
-  `CodeQL`, and `semantic-pull-request`. `merge-gate` covers the jobs in
-  `ci.yml`; run `npm run check:full` locally to match them.
+  jobs. The `Protect main` ruleset also requires `dependency-review`,
+  `semantic-pull-request`, and CodeQL; CodeQL is GitHub-managed. `merge-gate`
+  covers the jobs in `ci.yml`; run `npm run check:full` locally to match them.
 - The `Semantic Pull Request` workflow is a required check and runs on `opened`,
   `reopened`, `edited`, and `synchronize`. It uses the action's default
   Conventional Commits types; the title rules are in
