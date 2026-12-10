@@ -3,7 +3,7 @@
 Thank you for your interest in contributing to FlixMonkey! This is the primary
 contributor guide.
 
-## Development Setup
+## Development setup
 
 1.  **Clone the repository:**
 
@@ -131,7 +131,7 @@ rules.
   a body; they belong to a pull request Test Plan, where each box records a
   check that was run.
 
-## Pull Request Process
+## Pull request process
 
 1.  **Create a feature branch:** Name branches `type/kebab-case-slug`, 2 to 4
     words, where `type` is a Conventional Commits type (for example `feat`,
