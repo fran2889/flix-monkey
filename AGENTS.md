@@ -18,8 +18,9 @@ Vitest + jsdom.
 
 ## Change discipline
 
-- Make the smallest change that satisfies the request. Do not add files, tests,
-  abstractions, or documentation that were not asked for.
+- Make the smallest change that satisfies the request. Do not add unrequested
+  files, abstractions, or scope. Tests and documentation that the repository
+  rules require are part of the request, not unrequested additions.
 - Cite paths and line ranges. Do not paste or restate code the reader can open.
 - Report the behavior change and the verification. Do not enumerate every edit
   or restate the plan.
