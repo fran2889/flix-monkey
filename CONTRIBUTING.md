@@ -44,17 +44,35 @@ contributor guide.
     npm run format
     ```
 
-    Code conventions are enforced by ESLint where possible; run `npm run lint`
-    and read `eslint.config.js` for the full rule set. In particular: every
-    `{src,tests}/**/*.ts` and `scripts/**/*.{js,ts}` file starts with the SPDX
-    header matching `LICENSE_HEADER.template`; exported functions and classes
-    carry JSDoc; imports are sorted; use `src/core/logger.ts` instead of raw
-    `console`; and source stays ASCII with no em-dashes, unless a test case or
-    user-facing string needs otherwise. Member ordering is enforced by ESLint;
-    step-down order inside a group is reviewed by hand.
-
 5.  **Build:** `npm run build` writes the userscript and both extensions to
     `dist/`. Use `npm run dev` for a watch build.
+
+## Code conventions
+
+Most code conventions are enforced by ESLint. Run `npm run lint` and read
+`eslint.config.js` for the full rule set; it covers the SPDX header, JSDoc on
+exports, import order, member group order, the four-parameter limit, and raw
+`console` outside the logger and bootstrap files. Use `src/core/logger.ts` for
+application logging.
+
+The conventions ESLint cannot check are reviewed by hand:
+
+- Step-down order inside a member group: primary entry point first, then its
+  helpers in first-use order, then secondary workflows, then teardown. Never
+  group by visibility; accessors stay last, paired getter and setter by first
+  use.
+- Module-level declarations: imports, types and interfaces, constants, the
+  primary export, then helpers. Do not alphabetize.
+- Interfaces and type literals: dependency-object fields are alphabetical, and
+  other members follow parameter or consumption order.
+- Positional parameters: infrastructure dependencies first, then the subject or
+  data, then configuration, then callbacks and optional arguments. More than
+  four injected dependencies take one dependency object.
+- Exported APIs document the contract a caller needs, including injected
+  dependencies; handle untrusted input as `unknown`.
+- Prose: no em-dashes; use a colon, a semicolon, or two sentences. Use the
+  Oxford comma. Source strings stay ASCII unless a test case or user-facing
+  string needs otherwise.
 
 ## Testing
 
