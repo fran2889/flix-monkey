@@ -5,8 +5,11 @@ body:
     - type: markdown
       attributes:
           value: |
-              Ratings that do not appear and provider failures are usually configuration. Check the
+              Before submitting, check the
               [troubleshooting section](https://github.com/fran2889/flix-monkey#troubleshooting) first.
+              Ratings that do not appear and provider failures are usually configuration.
+
+              Confirm you are on the latest version and that this is not a known issue.
     - type: textarea
       id: description
       attributes:
@@ -43,23 +46,10 @@ body:
       validations:
           required: true
     - type: dropdown
-      id: surface
-      attributes:
-          label: Where in the UI
-          options:
-              - Browse row
-              - Top 10 row
-              - Hover preview
-              - Search grid
-              - Settings panel
-              - Other
-      validations:
-          required: true
-    - type: dropdown
       id: target
       attributes:
-          label: Target
-          description: Select every target the bug reproduces on.
+          label: How do you use FlixMonkey?
+          description: Select all that apply.
           multiple: true
           options:
               - Userscript
@@ -97,12 +87,3 @@ body:
               into Console and Network Errors instead.
       validations:
           required: false
-    - type: checkboxes
-      id: preflight
-      attributes:
-          label: Before submitting
-          options:
-              - label: I checked the troubleshooting section and this is not a known issue
-                required: true
-              - label: I am on the latest version
-                required: true
