@@ -9,7 +9,10 @@ body:
               [troubleshooting section](https://github.com/fran2889/flix-monkey#troubleshooting) first.
               Ratings that do not appear and provider failures are usually configuration.
 
-              Confirm you are on the latest version and that this is not a known issue.
+              Confirm you are on the
+              [latest release](https://github.com/fran2889/flix-monkey/releases/latest)
+              and that this is not a
+              [known issue](https://github.com/fran2889/flix-monkey/issues?q=is%3Aissue).
     - type: textarea
       id: description
       attributes:
