@@ -82,13 +82,6 @@ body:
           placeholder: 'Firefox 134'
       validations:
           required: true
-    - type: input
-      id: os
-      attributes:
-          label: Operating System
-          placeholder: 'Windows 11'
-      validations:
-          required: true
     - type: textarea
       id: diagnostics
       attributes:
