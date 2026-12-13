@@ -110,7 +110,7 @@ The conventions ESLint cannot check are reviewed by hand:
 - Coverage thresholds and the jsdom environment are configured in
   `vitest.config.js`.
 
-## Issue and PR bodies
+## Issue and PR titles and bodies
 
 Every issue and pull request template under [`.github/`](.github/) follows these
 rules. Issue templates for [bugs](.github/ISSUE_TEMPLATE/bug-report.yml) and
