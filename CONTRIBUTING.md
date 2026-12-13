@@ -130,6 +130,8 @@ the template that matches the report and fill in the requested details.
 - Issue titles start with a capital letter, are imperative and descriptive, and
   carry no Conventional Commits type prefix or trailing period. Example:
   `Add dependency review as a required check`.
+- Pull request titles are Conventional Commits; see
+  [Pull request process](#pull-request-process).
 - Issue templates apply `bug` and `enhancement`; add other labels deliberately.
 - Issues state acceptance criteria as plain `-` bullets: what must be true, not
   which file changes. Do not use "CI passes" as an acceptance criterion; the
