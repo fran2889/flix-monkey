@@ -110,7 +110,7 @@ The conventions ESLint cannot check are reviewed by hand:
 - Coverage thresholds and the jsdom environment are configured in
   `vitest.config.js`.
 
-## Issue and PR bodies
+## Issue and PR titles and bodies
 
 Every issue and pull request template under [`.github/`](.github/) follows these
 rules. Issue templates for [bugs](.github/ISSUE_TEMPLATE/bug-report.yml) and
@@ -127,8 +127,10 @@ the template that matches the report and fill in the requested details.
   count.
 - In a Markdown template, omit a section that does not apply instead of leaving
   it empty.
-- Issue titles: imperative, descriptive, no trailing period. The templates apply
-  `bug` and `enhancement`; add other labels deliberately.
+- Issue titles start with a capital letter, are imperative and descriptive, and
+  carry no Conventional Commits type prefix or trailing period. Example:
+  `Add dependency review as a required check`.
+- Issue templates apply `bug` and `enhancement`; add other labels deliberately.
 - Issues state acceptance criteria as plain `-` bullets: what must be true, not
   which file changes. Do not use "CI passes" as an acceptance criterion; the
   required checks are the gate. Do not add Markdown checkbox items (`- [ ]`) to
