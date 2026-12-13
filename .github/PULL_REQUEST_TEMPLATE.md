@@ -1,5 +1,5 @@
 <!--
-Shared body rules: CONTRIBUTING.md, Issue and PR bodies.
+Shared title and body rules: CONTRIBUTING.md, Issue and PR titles and bodies.
 Summary: 1-3 bullets, one behavior change each and why the old one was wrong.
 More than three, split the pull request.
 CI owns formatting, lint, type-check, audit, doc links, workflow linting and
