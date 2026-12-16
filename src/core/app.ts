@@ -187,15 +187,10 @@ export class FlixMonkeyApp {
                     : Promise.resolve(undefined)
             )
         );
-        const data = await this.#resolveTargets(
-            displayTitle,
-            targets,
-            intent,
-            request ?? this.#api.getData(displayTitle)
-        );
+        const resolved = await this.#resolveTargets(displayTitle, intent, request ?? this.#api.getData(displayTitle));
         targets.forEach((target, index) => {
             try {
-                this.#renderTitle(target.container, data, {
+                this.#renderTitle(target.container, resolved.data, {
                     dedupKey,
                     fadeable: target.fadeable,
                     showFadeToggle: target.showFadeToggle,
@@ -205,29 +200,29 @@ export class FlixMonkeyApp {
                 this.#renderer.removeLoadingOverlay(target.container);
             }
         });
+        if (resolved.error !== undefined) throw resolved.error;
     }
 
     async #resolveTargets(
         displayTitle: string,
-        targets: DecorationTarget[],
         intent: DecorationIntent,
         request: Promise<Title>
-    ): Promise<Title> {
+    ): Promise<{ data: Title; error: unknown }> {
         try {
-            return await this.#raceWithTimeout(request);
+            return { data: await this.#raceWithTimeout(request), error: undefined };
         } catch (err) {
-            if (intent === 'refresh' && !(err instanceof LookupTimeoutError)) {
-                targets.forEach(target => this.#renderer.removeLoadingOverlay(target.container));
-                throw err;
-            }
             /*
              * A failed or timed-out lookup renders an uncached not-found title so the
              * card keeps a usable IMDb search badge instead of going blank. Nothing is
              * cached here, so a refresh or a redecorate retries the lookup; until then
-             * the fallback overlay marks the card as decorated.
+             * the fallback overlay marks the card as decorated. A failed explicit
+             * refresh still propagates to its caller for the refresh-specific log.
              */
+            if (intent === 'refresh' && !(err instanceof LookupTimeoutError)) {
+                return { data: Title.notFound(displayTitle), error: err };
+            }
             this.#logger.error(`Failed to decorate "${displayTitle}"`, err);
-            return Title.notFound(displayTitle);
+            return { data: Title.notFound(displayTitle), error: undefined };
         }
     }
 

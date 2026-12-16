@@ -1052,17 +1052,30 @@ describe('FlixMonkeyApp', () => {
             expect(logger.error).toHaveBeenCalledWith('Failed to edit IMDb ID for "Test Movie"', expect.any(Error));
         });
 
-        it('evicts the cache and logs when refreshing ratings fails', async () => {
+        it('renders the not-found fallback and logs when refreshing ratings fails', async () => {
             mockCache.delete.mockRejectedValue(new Error('storage failure'));
             const container = document.createElement('div');
             document.body.appendChild(container);
-            const { onRefreshClick, logger } = await decorateAndCaptureActions(container);
+            vi.spyOn(surfaces, 'discover').mockReturnValue([
+                { container, title: 'Test Movie', fadeable: false, showFadeToggle: false },
+            ]);
+            vi.spyOn(api, 'getData').mockResolvedValue(buildTitle.ratedMovie());
+            const loggerError = vi.spyOn(appLogger, 'error');
+            const injectOverlay = vi.spyOn(renderer, 'injectOverlay');
+            const app = new FlixMonkeyApp(appLogger, cache, fadeManager, overrideManager, renderer, surfaces, api);
+            app.init();
+            await flushAsyncWork();
+            const [firstCall] = injectOverlay.mock.calls;
+            if (firstCall === undefined) throw new Error('injectOverlay was not called');
+            const [, , interaction] = firstCall as [HTMLElement, Title, OverlayInteraction];
 
-            void onRefreshClick('Test Movie');
+            interaction.onRefreshClick?.('Test Movie');
 
             await flushAsyncWork();
+            expect(container.querySelector('.fm-search')).not.toBeNull();
+            expect(container.querySelector('.fm-loading')).toBeNull();
             expect(mockCache.delete).toHaveBeenCalledWith('Test Movie');
-            expect(logger.error).toHaveBeenCalledWith('Failed to refresh ratings for "Test Movie"', expect.any(Error));
+            expect(loggerError).toHaveBeenCalledWith('Failed to refresh ratings for "Test Movie"', expect.any(Error));
         });
     });
 });
