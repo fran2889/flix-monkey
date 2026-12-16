@@ -998,6 +998,21 @@ describe('FlixMonkeyApp', () => {
             return promptMock;
         };
 
+        const decorateWithRealRenderer = async (container: HTMLElement): Promise<OverlayInteraction> => {
+            vi.spyOn(surfaces, 'discover').mockReturnValue([
+                { container, title: 'Test Movie', fadeable: false, showFadeToggle: false },
+            ]);
+            vi.spyOn(api, 'getData').mockResolvedValue(buildTitle.ratedMovie());
+            const injectOverlay = vi.spyOn(renderer, 'injectOverlay');
+            const app = new FlixMonkeyApp(appLogger, cache, fadeManager, overrideManager, renderer, surfaces, api);
+            app.init();
+            await flushAsyncWork();
+            const [firstCall] = injectOverlay.mock.calls;
+            if (firstCall === undefined) throw new Error('injectOverlay was not called');
+            const [, , interaction] = firstCall as [HTMLElement, Title, OverlayInteraction];
+            return interaction;
+        };
+
         beforeEach(() => {
             ({
                 logger: appLogger,
@@ -1109,18 +1124,8 @@ describe('FlixMonkeyApp', () => {
             mockCache.delete.mockRejectedValue(new Error('storage failure'));
             const container = document.createElement('div');
             document.body.appendChild(container);
-            vi.spyOn(surfaces, 'discover').mockReturnValue([
-                { container, title: 'Test Movie', fadeable: false, showFadeToggle: false },
-            ]);
-            vi.spyOn(api, 'getData').mockResolvedValue(buildTitle.ratedMovie());
             const loggerError = vi.spyOn(appLogger, 'error');
-            const injectOverlay = vi.spyOn(renderer, 'injectOverlay');
-            const app = new FlixMonkeyApp(appLogger, cache, fadeManager, overrideManager, renderer, surfaces, api);
-            app.init();
-            await flushAsyncWork();
-            const [firstCall] = injectOverlay.mock.calls;
-            if (firstCall === undefined) throw new Error('injectOverlay was not called');
-            const [, , interaction] = firstCall as [HTMLElement, Title, OverlayInteraction];
+            const interaction = await decorateWithRealRenderer(container);
 
             interaction.onRefreshClick?.('Test Movie');
 
@@ -1129,6 +1134,22 @@ describe('FlixMonkeyApp', () => {
             expect(container.querySelector('.fm-loading')).toBeNull();
             expect(mockCache.delete).toHaveBeenCalledWith('Test Movie');
             expect(loggerError).toHaveBeenCalledWith('Failed to refresh ratings for "Test Movie"', expect.any(Error));
+        });
+
+        it('renders the not-found fallback when refreshing ratings times out', async () => {
+            const container = document.createElement('div');
+            document.body.appendChild(container);
+            const refreshData = vi.spyOn(api, 'refreshData').mockReturnValue(new Promise(() => {}));
+            const loggerError = vi.spyOn(appLogger, 'error');
+            const interaction = await decorateWithRealRenderer(container);
+
+            interaction.onRefreshClick?.('Test Movie');
+
+            await vi.advanceTimersByTimeAsync(LOOKUP_TIMEOUT_MS + 1);
+            expect(refreshData).toHaveBeenCalledWith('Test Movie');
+            expect(container.querySelector('.fm-search')).not.toBeNull();
+            expect(container.querySelector('.fm-loading')).toBeNull();
+            expect(loggerError).toHaveBeenCalledWith('Failed to decorate "Test Movie"', expect.any(Error));
         });
     });
 });
