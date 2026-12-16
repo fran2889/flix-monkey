@@ -26,6 +26,18 @@ import { applyFadeToggleState } from './ui/overlay-elements';
 import { debounce, runIdle, slugify } from './utils/index';
 
 type HistoryMethod = (data: unknown, unused: string, url?: string | URL | null) => void;
+type DecorationIntent = 'get' | 'refresh';
+
+interface DecorationTarget {
+    container: HTMLElement;
+    fadeable: boolean;
+    showFadeToggle: boolean;
+}
+
+interface ContainerMetadata {
+    fadeable: boolean;
+    showFadeToggle: boolean;
+}
 
 /** Main application class coordinating rating overlay functionality. */
 export class FlixMonkeyApp {
@@ -45,6 +57,7 @@ export class FlixMonkeyApp {
     #popstateHandler: (() => void) | undefined;
     readonly #fadeManager: FadeManagerType;
     readonly #overrideManager: IdOverrideManagerType;
+    readonly #containerMetadata = new WeakMap<HTMLElement, ContainerMetadata>();
 
     // eslint-disable-next-line @typescript-eslint/max-params -- single wiring point, and startApp() is its only caller
     constructor(
@@ -127,41 +140,86 @@ export class FlixMonkeyApp {
     }
 
     #decorateRoot(root: Element | Document): void {
-        this.#surfaces.discover(root).forEach(({ container, title, fadeable, showFadeToggle }) => {
-            this.#decorateContainer(container, title, fadeable, showFadeToggle).catch(err =>
-                this.#logger.error(`Failed to decorate "${title}"`, err)
+        const groups = new Map<string, DecorationTarget[]>();
+        for (const surface of this.#surfaces.discover(root)) {
+            const { container, title, fadeable, showFadeToggle } = surface;
+            if (this.#renderer.hasOverlay(container) || this.#renderer.isLoading(container)) continue;
+            const targets = groups.get(title) ?? [];
+            targets.push({ container, fadeable, showFadeToggle });
+            groups.set(title, targets);
+        }
+        groups.forEach((targets, displayTitle) => {
+            this.#decorateTargets(displayTitle, targets, 'get').catch(err =>
+                this.#logger.error(`Failed to decorate "${displayTitle}"`, err)
             );
         });
     }
 
-    async #decorateContainer(
-        container: HTMLElement,
-        displayTitle: string,
-        fadeable: boolean,
-        showFadeToggle: boolean
-    ): Promise<void> {
-        if (this.#renderer.hasOverlay(container) || this.#renderer.isLoading(container)) return;
-
+    async #decorateTargets(displayTitle: string, targets: DecorationTarget[], intent: DecorationIntent): Promise<void> {
         const dedupKey = slugify(displayTitle);
+        targets.forEach(target => {
+            this.#containerMetadata.set(target.container, {
+                fadeable: target.fadeable,
+                showFadeToggle: target.showFadeToggle,
+            });
+            this.#renderer.ensureRelative(target.container);
+            this.#renderer.injectLoadingOverlay(target.container, displayTitle);
+        });
 
-        this.#renderer.ensureRelative(container);
-        this.#renderer.injectLoadingOverlay(container, displayTitle);
+        const request = intent === 'refresh' ? this.#api.refreshData(displayTitle) : undefined;
+        // Attach a handler now so an early refresh rejection is not reported unhandled
+        // while the loading overlay paint yield is pending.
+        if (request) void request.catch(() => undefined);
 
         /*
          * Yield to the event loop so the browser can paint the loading overlay
          * before executing potentially synchronous microtasks. GM storage APIs
          * (like GM_getValue) can be synchronously blocking in some userscript managers,
-         * which is the reason for the explicit yield before cache reads.
+         * which is the reason for the explicit yield before ordinary cache reads.
+         * An explicit refresh starts before the yield so its eviction is immediate.
          */
         await new Promise(resolve => setTimeout(resolve, 0));
 
-        const fadeOverride = fadeable || showFadeToggle ? await this.#fadeManager.getOverride(dedupKey) : undefined;
-        const request = this.#raceWithTimeout(this.#api.getData(displayTitle));
+        const fadeOverrides = await Promise.all(
+            targets.map(async target =>
+                target.fadeable || target.showFadeToggle
+                    ? this.#fadeManager.getOverride(dedupKey)
+                    : Promise.resolve(undefined)
+            )
+        );
+        const data = await this.#resolveTargets(
+            displayTitle,
+            targets,
+            intent,
+            request ?? this.#api.getData(displayTitle)
+        );
+        targets.forEach((target, index) => {
+            try {
+                this.#renderTitle(target.container, data, {
+                    dedupKey,
+                    fadeable: target.fadeable,
+                    showFadeToggle: target.showFadeToggle,
+                    fadeOverride: fadeOverrides[index],
+                });
+            } finally {
+                this.#renderer.removeLoadingOverlay(target.container);
+            }
+        });
+    }
 
-        let data: Title;
+    async #resolveTargets(
+        displayTitle: string,
+        targets: DecorationTarget[],
+        intent: DecorationIntent,
+        request: Promise<Title>
+    ): Promise<Title> {
         try {
-            data = await request;
+            return await this.#raceWithTimeout(request);
         } catch (err) {
+            if (intent === 'refresh' && !(err instanceof LookupTimeoutError)) {
+                targets.forEach(target => this.#renderer.removeLoadingOverlay(target.container));
+                throw err;
+            }
             /*
              * A failed or timed-out lookup renders an uncached not-found title so the
              * card keeps a usable IMDb search badge instead of going blank. Nothing is
@@ -169,20 +227,14 @@ export class FlixMonkeyApp {
              * the fallback overlay marks the card as decorated.
              */
             this.#logger.error(`Failed to decorate "${displayTitle}"`, err);
-            data = Title.notFound(displayTitle);
-        }
-
-        try {
-            this.#renderTitle(container, data, { dedupKey, fadeable, showFadeToggle, fadeOverride });
-        } finally {
-            this.#renderer.removeLoadingOverlay(container);
+            return Title.notFound(displayTitle);
         }
     }
 
     async #raceWithTimeout(promise: Promise<Title>): Promise<Title> {
         let timeoutId: ReturnType<typeof setTimeout> | undefined;
         const timeout = new Promise<never>((_, reject) => {
-            timeoutId = setTimeout(() => reject(new Error('lookup timeout')), LOOKUP_TIMEOUT_MS);
+            timeoutId = setTimeout(() => reject(new LookupTimeoutError('lookup timeout')), LOOKUP_TIMEOUT_MS);
         });
         try {
             return await Promise.race([promise, timeout]);
@@ -252,8 +304,7 @@ export class FlixMonkeyApp {
 
         const dedupKey = slugify(displayTitle);
         await this.#overrideManager.setImdbId(displayTitle, extracted);
-        await this.#cache.delete(dedupKey);
-        this.#redecorateTitle(dedupKey, displayTitle);
+        await this.#redecorateTitle(dedupKey, displayTitle);
     }
 
     /**
@@ -280,16 +331,21 @@ export class FlixMonkeyApp {
      * @param dedupKey - The slugified title key
      * @param displayTitle - The original display title (used for consistent API calls)
      */
-    #redecorateTitle(dedupKey: string, displayTitle: string): void {
+    async #redecorateTitle(dedupKey: string, displayTitle: string): Promise<void> {
+        const targets: DecorationTarget[] = [];
         // querySelectorAll only yields nodes inside the document, so no containment check is needed.
         document.querySelectorAll(`[data-fm-key="${dedupKey}"]`).forEach(container => {
             if (!(container instanceof HTMLElement)) return;
+            const metadata = this.#containerMetadata.get(container);
+            targets.push({
+                container,
+                fadeable: metadata?.fadeable ?? false,
+                showFadeToggle: metadata?.showFadeToggle ?? false,
+            });
             delete container.dataset.fmInjected;
             this.#renderer.removeLoadingOverlay(container);
-            this.#decorateContainer(container, displayTitle, false, false).catch(err =>
-                this.#logger.error(`Failed to redecorate "${displayTitle}"`, err)
-            );
         });
+        await this.#decorateTargets(displayTitle, targets, 'refresh');
     }
 
     /**
@@ -298,8 +354,7 @@ export class FlixMonkeyApp {
      */
     async #handleRefreshClick(displayTitle: string): Promise<void> {
         const dedupKey = slugify(displayTitle);
-        await this.#cache.delete(dedupKey);
-        this.#redecorateTitle(dedupKey, displayTitle);
+        await this.#redecorateTitle(dedupKey, displayTitle);
     }
 
     async #handleFadeToggleClick(
@@ -357,6 +412,8 @@ export class FlixMonkeyApp {
         return this.#api.disabledManager;
     }
 }
+
+class LookupTimeoutError extends Error {}
 
 /**
  * Builds the API client for the provider selected in config.

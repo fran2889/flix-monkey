@@ -317,4 +317,246 @@ describe('ApiClientManager', () => {
             expect(result.source).toBe('agregarr');
         });
     });
+
+    describe('same-title operations', () => {
+        it('shares one cache read, fetch, and write across simultaneous getData calls', async () => {
+            let resolveRead: (_value: undefined) => void = () => {};
+            const readPromise = new Promise<undefined>(resolve => {
+                resolveRead = resolve;
+            });
+            const mockCache = {
+                read: vi.fn().mockReturnValue(readPromise),
+                write: vi.fn().mockResolvedValue(undefined),
+            };
+            const fetched = buildTitle()
+                .withDisplayTitle('Shared Movie')
+                .withApiTitle('Shared Movie')
+                .withImdbId('tt1')
+                .withImdbRating(8)
+                .withSource('agregarr')
+                .build();
+            const mockClient: ApiClient = {
+                source: 'agregarr',
+                getStatus: vi.fn().mockResolvedValue({ healthy: true }),
+                fetch: vi.fn().mockResolvedValue(fetched),
+                disable: vi.fn(),
+            };
+            const manager = new ApiClientManager(buildLogger().build(), mockCache, disabledManager, mockClient);
+
+            const first = manager.getData('Shared Movie');
+            const second = manager.getData('Shared Movie');
+            expect(mockCache.read).toHaveBeenCalledTimes(1);
+
+            resolveRead(undefined);
+            const [firstResult, secondResult] = await Promise.all([first, second]);
+
+            expect(mockClient.fetch).toHaveBeenCalledTimes(1);
+            expect(mockCache.write).toHaveBeenCalledTimes(1);
+            expect(firstResult).toBe(fetched);
+            expect(secondResult).toBe(fetched);
+        });
+
+        it('keeps simultaneous lookups for different titles independent', async () => {
+            const mockCache = {
+                read: vi.fn().mockResolvedValue(undefined),
+                write: vi.fn().mockResolvedValue(undefined),
+            };
+            const mockClient: ApiClient = {
+                source: 'agregarr',
+                getStatus: vi.fn().mockResolvedValue({ healthy: true }),
+                fetch: vi
+                    .fn()
+                    .mockImplementation(async (title: string) =>
+                        buildTitle().withDisplayTitle(title).withImdbId(`tt-${title}`).withSource('agregarr').build()
+                    ),
+                disable: vi.fn(),
+            };
+            const manager = new ApiClientManager(buildLogger().build(), mockCache, disabledManager, mockClient);
+
+            const [first, second] = await Promise.all([manager.getData('First'), manager.getData('Second')]);
+
+            expect(first.displayTitle).toBe('First');
+            expect(second.displayTitle).toBe('Second');
+            expect(mockCache.read).toHaveBeenCalledTimes(2);
+            expect(mockClient.fetch).toHaveBeenCalledTimes(2);
+        });
+    });
+
+    describe('refresh intent', () => {
+        it('evicts the cached entry and fetches fresh data without reading the cache', async () => {
+            const mockCache = {
+                read: vi.fn(),
+                delete: vi.fn().mockResolvedValue(undefined),
+                write: vi.fn().mockResolvedValue(undefined),
+            };
+            const fresh = buildTitle()
+                .withDisplayTitle('Fresh Movie')
+                .withImdbId('tt2')
+                .withImdbRating(9)
+                .withSource('agregarr')
+                .build();
+            const mockClient: ApiClient = {
+                source: 'agregarr',
+                getStatus: vi.fn().mockResolvedValue({ healthy: true }),
+                fetch: vi.fn().mockResolvedValue(fresh),
+                disable: vi.fn(),
+            };
+            const manager = new ApiClientManager(buildLogger().build(), mockCache, disabledManager, mockClient);
+
+            const result = await manager.refreshData('Fresh Movie');
+
+            expect(result).toBe(fresh);
+            expect(mockCache.read).not.toHaveBeenCalled();
+            expect(mockCache.delete).toHaveBeenCalledWith('Fresh Movie');
+            expect(mockClient.fetch).toHaveBeenCalledTimes(1);
+            expect(mockCache.write).toHaveBeenCalledWith('Fresh Movie', fresh);
+        });
+
+        it('waits for an in-flight getData before evicting and fetching again', async () => {
+            const order: string[] = [];
+            const oldTitle = buildTitle()
+                .withDisplayTitle('Race Movie')
+                .withImdbId('tt1')
+                .withImdbRating(3)
+                .withSource('agregarr')
+                .build();
+            const freshTitle = buildTitle()
+                .withDisplayTitle('Race Movie')
+                .withImdbId('tt2')
+                .withImdbRating(9)
+                .withSource('agregarr')
+                .build();
+            const mockCache = {
+                read: vi.fn().mockImplementation(async () => {
+                    order.push('read');
+                    return undefined;
+                }),
+                delete: vi.fn().mockImplementation(async (title: string) => {
+                    order.push(`delete:${title}`);
+                }),
+                write: vi.fn().mockImplementation(async (_title: string, titleObj: { imdbRating?: number }) => {
+                    order.push(`write:${titleObj.imdbRating}`);
+                }),
+            };
+            const mockClient: ApiClient = {
+                source: 'agregarr',
+                getStatus: vi.fn().mockResolvedValue({ healthy: true }),
+                fetch: vi
+                    .fn()
+                    .mockImplementationOnce(async () => {
+                        order.push('fetch:old');
+                        return oldTitle;
+                    })
+                    .mockImplementationOnce(async () => {
+                        order.push('fetch:new');
+                        return freshTitle;
+                    }),
+                disable: vi.fn(),
+            };
+            const manager = new ApiClientManager(buildLogger().build(), mockCache, disabledManager, mockClient);
+
+            const oldRequest = manager.getData('Race Movie');
+            const refreshRequest = manager.refreshData('Race Movie');
+            const [oldResult, refreshResult] = await Promise.all([oldRequest, refreshRequest]);
+
+            expect(order).toEqual(['read', 'fetch:old', 'write:3', 'delete:Race Movie', 'fetch:new', 'write:9']);
+            expect(oldResult).toBe(oldTitle);
+            expect(refreshResult).toBe(freshTitle);
+            expect(mockClient.fetch).toHaveBeenCalledTimes(2);
+        });
+
+        it('returns the queued refresh result to getData calls made while it waits', async () => {
+            const oldTitle = buildTitle().withDisplayTitle('Queued Movie').withImdbRating(3).build();
+            const freshTitle = buildTitle().withDisplayTitle('Queued Movie').withImdbRating(9).build();
+            const mockCache = {
+                read: vi.fn().mockResolvedValue(undefined),
+                delete: vi.fn().mockResolvedValue(undefined),
+                write: vi.fn().mockResolvedValue(undefined),
+            };
+            const mockClient: ApiClient = {
+                source: 'agregarr',
+                getStatus: vi.fn().mockResolvedValue({ healthy: true }),
+                fetch: vi.fn().mockResolvedValueOnce(oldTitle).mockResolvedValueOnce(freshTitle),
+                disable: vi.fn(),
+            };
+            const manager = new ApiClientManager(buildLogger().build(), mockCache, disabledManager, mockClient);
+
+            const oldRequest = manager.getData('Queued Movie');
+            const refreshRequest = manager.refreshData('Queued Movie');
+            const joinedRequest = manager.getData('Queued Movie');
+            const [oldResult, refreshResult, joinedResult] = await Promise.all([
+                oldRequest,
+                refreshRequest,
+                joinedRequest,
+            ]);
+
+            expect(oldResult).toBe(oldTitle);
+            expect(refreshResult).toBe(freshTitle);
+            expect(joinedResult).toBe(freshTitle);
+            expect(mockCache.read).toHaveBeenCalledTimes(1);
+            expect(mockClient.fetch).toHaveBeenCalledTimes(2);
+        });
+
+        it('queues a second refresh behind an in-flight refresh', async () => {
+            const order: string[] = [];
+            const firstTitle = buildTitle().withDisplayTitle('Double Refresh').withImdbRating(1).build();
+            const secondTitle = buildTitle().withDisplayTitle('Double Refresh').withImdbRating(2).build();
+            const mockCache = {
+                read: vi.fn(),
+                delete: vi.fn().mockImplementation(async () => {
+                    order.push('delete');
+                }),
+                write: vi.fn().mockImplementation(async (_title: string, titleObj: { imdbRating?: number }) => {
+                    order.push(`write:${titleObj.imdbRating}`);
+                }),
+            };
+            const mockClient: ApiClient = {
+                source: 'agregarr',
+                getStatus: vi.fn().mockResolvedValue({ healthy: true }),
+                fetch: vi
+                    .fn()
+                    .mockImplementationOnce(async () => {
+                        order.push('fetch:first');
+                        return firstTitle;
+                    })
+                    .mockImplementationOnce(async () => {
+                        order.push('fetch:second');
+                        return secondTitle;
+                    }),
+                disable: vi.fn(),
+            };
+            const manager = new ApiClientManager(buildLogger().build(), mockCache, disabledManager, mockClient);
+
+            const first = manager.refreshData('Double Refresh');
+            const second = manager.refreshData('Double Refresh');
+            const [firstResult, secondResult] = await Promise.all([first, second]);
+
+            expect(order).toEqual(['delete', 'fetch:first', 'write:1', 'delete', 'fetch:second', 'write:2']);
+            expect(firstResult).toBe(firstTitle);
+            expect(secondResult).toBe(secondTitle);
+            expect(mockClient.fetch).toHaveBeenCalledTimes(2);
+        });
+
+        it('runs a queued refresh after an earlier operation rejects', async () => {
+            const freshTitle = buildTitle().withDisplayTitle('Recovered Movie').withImdbRating(8).build();
+            const mockCache = {
+                read: vi.fn().mockRejectedValue(new Error('storage failure')),
+                delete: vi.fn().mockResolvedValue(undefined),
+                write: vi.fn().mockResolvedValue(undefined),
+            };
+            const mockClient: ApiClient = {
+                source: 'agregarr',
+                getStatus: vi.fn().mockResolvedValue({ healthy: true }),
+                fetch: vi.fn().mockResolvedValue(freshTitle),
+                disable: vi.fn(),
+            };
+            const manager = new ApiClientManager(buildLogger().build(), mockCache, disabledManager, mockClient);
+
+            const getRequest = manager.getData('Recovered Movie');
+            const refreshRequest = manager.refreshData('Recovered Movie');
+
+            await expect(getRequest).rejects.toThrow('storage failure');
+            await expect(refreshRequest).resolves.toBe(freshTitle);
+        });
+    });
 });
