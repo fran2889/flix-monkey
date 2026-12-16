@@ -784,9 +784,13 @@ describe('FlixMonkeyApp', () => {
             vi.spyOn(dependencies.renderer, 'hasOverlay').mockReturnValue(false);
             vi.spyOn(dependencies.renderer, 'isLoading').mockReturnValue(false);
             vi.spyOn(dependencies.renderer, 'ensureRelative').mockImplementation(() => undefined);
-            vi.spyOn(dependencies.renderer, 'injectLoadingOverlay').mockImplementation(() => undefined);
+            const injectLoadingOverlay = vi
+                .spyOn(dependencies.renderer, 'injectLoadingOverlay')
+                .mockImplementation(() => undefined);
             vi.spyOn(dependencies.renderer, 'injectStyles').mockImplementation(() => undefined);
-            vi.spyOn(dependencies.renderer, 'removeLoadingOverlay').mockImplementation(() => undefined);
+            const removeLoadingOverlay = vi
+                .spyOn(dependencies.renderer, 'removeLoadingOverlay')
+                .mockImplementation(() => undefined);
             vi.spyOn(dependencies.fadeManager, 'getOverride').mockResolvedValue('always');
             const getData = vi
                 .spyOn(dependencies.api, 'getData')
@@ -817,7 +821,18 @@ describe('FlixMonkeyApp', () => {
                 dependencies.surfaces,
                 dependencies.api
             );
-            return { app, card, modal, injectOverlay, applyFade, getData, refreshData };
+            return {
+                app,
+                card,
+                modal,
+                injectLoadingOverlay,
+                injectOverlay,
+                removeLoadingOverlay,
+                applyFade,
+                getData,
+                refreshData,
+                logger: dependencies.logger,
+            };
         };
 
         const interactionFor = (
@@ -869,6 +884,44 @@ describe('FlixMonkeyApp', () => {
             expect(interactionFor(injectOverlay, card).onFadeToggleClick).toBeUndefined();
             expect(interactionFor(injectOverlay, modal).fadeToggleState).toBe('always');
             expect(interactionFor(injectOverlay, modal).onFadeToggleClick).toEqual(expect.any(Function));
+        });
+
+        it('keeps same-title containers independent when rendering one fails', async () => {
+            const { app, card, modal, injectOverlay, removeLoadingOverlay, logger } = buildFixture();
+            injectOverlay.mockImplementation(container => {
+                if (container === card) throw new Error('render failure');
+            });
+            const loggerError = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+
+            app.init();
+            await flushAsyncWork();
+
+            expect(injectOverlay).toHaveBeenCalledWith(card, expect.anything(), expect.anything());
+            expect(injectOverlay).toHaveBeenCalledWith(modal, expect.anything(), expect.anything());
+            expect(removeLoadingOverlay).toHaveBeenCalledWith(card);
+            expect(removeLoadingOverlay).toHaveBeenCalledWith(modal);
+            expect(loggerError).toHaveBeenCalledWith('Failed to decorate "Shared Movie"', expect.any(Error));
+        });
+
+        it('still decorates remaining same-title containers when loading setup fails', async () => {
+            const { app, card, modal, injectLoadingOverlay, injectOverlay, removeLoadingOverlay, getData, logger } =
+                buildFixture();
+            injectLoadingOverlay.mockImplementation(container => {
+                if (container === card) throw new Error('setup failure');
+            });
+            const loggerError = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+
+            app.init();
+            await flushAsyncWork();
+
+            expect(getData).toHaveBeenCalledTimes(1);
+            expect(injectLoadingOverlay).toHaveBeenCalledWith(card, 'Shared Movie');
+            expect(injectLoadingOverlay).toHaveBeenCalledWith(modal, 'Shared Movie');
+            expect(injectOverlay).toHaveBeenCalledTimes(1);
+            expect(injectOverlay).toHaveBeenCalledWith(modal, expect.anything(), expect.anything());
+            expect(removeLoadingOverlay).toHaveBeenCalledWith(modal);
+            expect(removeLoadingOverlay).not.toHaveBeenCalledWith(card);
+            expect(loggerError).toHaveBeenCalledWith('Failed to decorate "Shared Movie"', expect.any(Error));
         });
     });
 

@@ -157,14 +157,9 @@ export class FlixMonkeyApp {
 
     async #decorateTargets(displayTitle: string, targets: DecorationTarget[], intent: DecorationIntent): Promise<void> {
         const dedupKey = slugify(displayTitle);
-        targets.forEach(target => {
-            this.#containerMetadata.set(target.container, {
-                fadeable: target.fadeable,
-                showFadeToggle: target.showFadeToggle,
-            });
-            this.#renderer.ensureRelative(target.container);
-            this.#renderer.injectLoadingOverlay(target.container, displayTitle);
-        });
+        const errors: unknown[] = [];
+        const preparedTargets = this.#prepareTargets(displayTitle, targets, errors);
+        if (preparedTargets.length === 0 && errors.length > 0) throw errors[0];
 
         const request = intent === 'refresh' ? this.#api.refreshData(displayTitle) : undefined;
         // Attach a handler now so an early refresh rejection is not reported unhandled
@@ -181,26 +176,40 @@ export class FlixMonkeyApp {
         await new Promise(resolve => setTimeout(resolve, 0));
 
         const fadeOverrides = await Promise.all(
-            targets.map(async target =>
+            preparedTargets.map(async target =>
                 target.fadeable || target.showFadeToggle
                     ? this.#fadeManager.getOverride(dedupKey)
                     : Promise.resolve(undefined)
             )
         );
         const resolved = await this.#resolveTargets(displayTitle, intent, request ?? this.#api.getData(displayTitle));
-        targets.forEach((target, index) => {
+        this.#renderTargets({
+            data: resolved.data,
+            dedupKey,
+            errors,
+            fadeOverrides,
+            targets: preparedTargets,
+        });
+        if (errors.length > 0) throw errors[0];
+        if (resolved.error !== undefined) throw resolved.error;
+    }
+
+    #prepareTargets(displayTitle: string, targets: DecorationTarget[], errors: unknown[]): DecorationTarget[] {
+        const preparedTargets: DecorationTarget[] = [];
+        for (const target of targets) {
             try {
-                this.#renderTitle(target.container, resolved.data, {
-                    dedupKey,
+                this.#containerMetadata.set(target.container, {
                     fadeable: target.fadeable,
                     showFadeToggle: target.showFadeToggle,
-                    fadeOverride: fadeOverrides[index],
                 });
-            } finally {
-                this.#renderer.removeLoadingOverlay(target.container);
+                this.#renderer.ensureRelative(target.container);
+                this.#renderer.injectLoadingOverlay(target.container, displayTitle);
+                preparedTargets.push(target);
+            } catch (err) {
+                errors.push(err);
             }
-        });
-        if (resolved.error !== undefined) throw resolved.error;
+        }
+        return preparedTargets;
     }
 
     async #resolveTargets(
@@ -223,6 +232,38 @@ export class FlixMonkeyApp {
             }
             this.#logger.error(`Failed to decorate "${displayTitle}"`, err);
             return { data: Title.notFound(displayTitle), error: undefined };
+        }
+    }
+
+    #renderTargets({
+        data,
+        dedupKey,
+        errors,
+        fadeOverrides,
+        targets,
+    }: {
+        data: Title;
+        dedupKey: string;
+        errors: unknown[];
+        fadeOverrides: FadeOverrideState[];
+        targets: DecorationTarget[];
+    }): void {
+        for (const [index, target] of targets.entries()) {
+            try {
+                this.#renderTitle(target.container, data, {
+                    dedupKey,
+                    fadeable: target.fadeable,
+                    showFadeToggle: target.showFadeToggle,
+                    fadeOverride: fadeOverrides[index],
+                });
+            } catch (err) {
+                errors.push(err);
+            }
+            try {
+                this.#renderer.removeLoadingOverlay(target.container);
+            } catch (err) {
+                errors.push(err);
+            }
         }
     }
 
