@@ -91,7 +91,7 @@ export class ApiClientManager {
     }
 
     async #refresh(displayTitle: string): Promise<Title> {
-        if (this.#cache.delete) await this.#cache.delete(displayTitle);
+        await this.#cache.delete(displayTitle);
         return this.#fetch(displayTitle);
     }
 

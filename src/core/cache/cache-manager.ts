@@ -37,12 +37,12 @@ export interface CacheStore {
     write(displayTitle: string, titleObj: Title): Promise<void>;
 
     /**
-     * Removes the cached entry for a title, if the store supports eviction.
+     * Removes the cached entry for a title.
      *
      * @param displayTitle - Title as shown by the streaming service.
      * @returns Promise that resolves when the entry has been removed.
      */
-    delete?(displayTitle: string): Promise<void>;
+    delete(displayTitle: string): Promise<void>;
 }
 
 /**

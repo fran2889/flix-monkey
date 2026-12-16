@@ -18,7 +18,7 @@ const disabledManager = new DisabledClientsManager(buildMockAdapter().build());
 describe('ApiClientManager', () => {
     describe('fetching', () => {
         it('fetches and returns the client result on a cache miss', async () => {
-            const mockCache = { read: vi.fn().mockResolvedValue(undefined), write: vi.fn() };
+            const mockCache = { read: vi.fn().mockResolvedValue(undefined), delete: vi.fn(), write: vi.fn() };
             const mockClient: ApiClient = {
                 source: 'agregarr',
                 getStatus: vi.fn().mockResolvedValue({ healthy: true }),
@@ -36,7 +36,7 @@ describe('ApiClientManager', () => {
             );
         });
         it('checks provider health once per lookup', async () => {
-            const mockCache = { read: vi.fn().mockResolvedValue(undefined), write: vi.fn() };
+            const mockCache = { read: vi.fn().mockResolvedValue(undefined), delete: vi.fn(), write: vi.fn() };
             const mockClient: ApiClient = {
                 source: 'agregarr',
                 getStatus: vi.fn().mockResolvedValue({ healthy: true }),
@@ -50,7 +50,7 @@ describe('ApiClientManager', () => {
             expect(mockClient.getStatus).toHaveBeenCalledOnce();
         });
         it('returns a not-found title with no rating when the client returns nothing', async () => {
-            const mockCache = { read: vi.fn().mockResolvedValue(undefined), write: vi.fn() };
+            const mockCache = { read: vi.fn().mockResolvedValue(undefined), delete: vi.fn(), write: vi.fn() };
             const client: ApiClient = {
                 source: 'agregarr',
                 getStatus: vi.fn().mockResolvedValue({ healthy: true }),
@@ -65,7 +65,7 @@ describe('ApiClientManager', () => {
             expect(client.fetch).toHaveBeenCalled();
         });
         it('caches a not-found result with its source', async () => {
-            const mockCache = { read: vi.fn().mockResolvedValue(undefined), write: vi.fn() };
+            const mockCache = { read: vi.fn().mockResolvedValue(undefined), delete: vi.fn(), write: vi.fn() };
             const client: ApiClient = {
                 source: 'omdb',
                 getStatus: vi.fn().mockResolvedValue({ healthy: true }),
@@ -85,7 +85,7 @@ describe('ApiClientManager', () => {
 
     describe('failure handling', () => {
         it('skips an unhealthy client and does not cache the result', async () => {
-            const mockCache = { read: vi.fn().mockResolvedValue(undefined), write: vi.fn() };
+            const mockCache = { read: vi.fn().mockResolvedValue(undefined), delete: vi.fn(), write: vi.fn() };
             const unhealthyClient: ApiClient = {
                 source: 'agregarr',
                 getStatus: vi.fn().mockResolvedValue({ healthy: false }),
@@ -100,7 +100,7 @@ describe('ApiClientManager', () => {
             expect(mockCache.write).not.toHaveBeenCalled();
         });
         it('does not cache the result and warns when the fetch throws', async () => {
-            const mockCache = { read: vi.fn().mockResolvedValue(undefined), write: vi.fn() };
+            const mockCache = { read: vi.fn().mockResolvedValue(undefined), delete: vi.fn(), write: vi.fn() };
             const mockClient: ApiClient = {
                 source: 'agregarr',
                 getStatus: vi.fn().mockResolvedValue({ healthy: true }),
@@ -122,7 +122,7 @@ describe('ApiClientManager', () => {
             expect(mockLogger.error).not.toHaveBeenCalled();
         });
         it('disables the client on a 4xx HTTP error', async () => {
-            const mockCache = { read: vi.fn().mockResolvedValue(undefined), write: vi.fn() };
+            const mockCache = { read: vi.fn().mockResolvedValue(undefined), delete: vi.fn(), write: vi.fn() };
             const error = new FlixMonkeyError('HTTP 401', 'https://api.example.com', 401, 'Unauthorized');
             const mockClient: ApiClient = {
                 source: 'xmdb',
@@ -142,7 +142,7 @@ describe('ApiClientManager', () => {
             });
         });
         it('does not disable the client on a 5xx HTTP error', async () => {
-            const mockCache = { read: vi.fn().mockResolvedValue(undefined), write: vi.fn() };
+            const mockCache = { read: vi.fn().mockResolvedValue(undefined), delete: vi.fn(), write: vi.fn() };
             const error = new FlixMonkeyError('HTTP 500', 'https://api.example.com', 500, 'Internal Server Error');
             const mockClient: ApiClient = {
                 source: 'xmdb',
@@ -156,7 +156,7 @@ describe('ApiClientManager', () => {
             expect(mockClient.disable).not.toHaveBeenCalled();
         });
         it('returns a not-found title and warns without metadata when the fetch rejects with a non-Error', async () => {
-            const mockCache = { read: vi.fn().mockResolvedValue(undefined), write: vi.fn() };
+            const mockCache = { read: vi.fn().mockResolvedValue(undefined), delete: vi.fn(), write: vi.fn() };
             const mockClient: ApiClient = {
                 source: 'xmdb',
                 getStatus: vi.fn().mockResolvedValue({ healthy: true }),
@@ -190,7 +190,7 @@ describe('ApiClientManager', () => {
                 .withData(titleObj.toCacheJSON())
                 .withExpiry(Date.now() + 100000)
                 .build();
-            const mockCache = { read: vi.fn().mockResolvedValue(entry), write: vi.fn() };
+            const mockCache = { read: vi.fn().mockResolvedValue(entry), delete: vi.fn(), write: vi.fn() };
             const mockClient: ApiClient = {
                 source: 'agregarr',
                 getStatus: vi.fn(),
@@ -220,7 +220,7 @@ describe('ApiClientManager', () => {
                 .withData(expiredEntry.data)
                 .withExpiry(expiredEntry.expires)
                 .build();
-            const mockCache = { read: vi.fn().mockResolvedValue(entry), write: vi.fn() };
+            const mockCache = { read: vi.fn().mockResolvedValue(entry), delete: vi.fn(), write: vi.fn() };
             const mockClient: ApiClient = {
                 source: 'agregarr',
                 getStatus: vi.fn().mockResolvedValue({ healthy: true }),
@@ -246,7 +246,7 @@ describe('ApiClientManager', () => {
                 .withData(expiredEntry.data)
                 .withExpiry(expiredEntry.expires)
                 .build();
-            const mockCache = { read: vi.fn().mockResolvedValue(entry), write: vi.fn() };
+            const mockCache = { read: vi.fn().mockResolvedValue(entry), delete: vi.fn(), write: vi.fn() };
             const mockClient: ApiClient = {
                 source: 'agregarr',
                 getStatus: vi.fn().mockResolvedValue({ healthy: true }),
@@ -270,7 +270,7 @@ describe('ApiClientManager', () => {
                 .withData(emptyEntry.data)
                 .withExpiry(emptyEntry.expires)
                 .build();
-            const mockCache = { read: vi.fn().mockResolvedValue(entry), write: vi.fn() };
+            const mockCache = { read: vi.fn().mockResolvedValue(entry), delete: vi.fn(), write: vi.fn() };
             const mockClient: ApiClient = {
                 source: 'agregarr',
                 getStatus: vi.fn().mockResolvedValue({ healthy: true }),
@@ -294,7 +294,7 @@ describe('ApiClientManager', () => {
                 .withData(cachedTitle.toCacheJSON())
                 .withExpiry(Date.now() + 100000)
                 .build();
-            const mockCache = { read: vi.fn().mockResolvedValue(entry), write: vi.fn() };
+            const mockCache = { read: vi.fn().mockResolvedValue(entry), delete: vi.fn(), write: vi.fn() };
             const mockClient: ApiClient = {
                 source: 'agregarr',
                 getStatus: vi.fn().mockResolvedValue({ healthy: true }),
@@ -326,6 +326,7 @@ describe('ApiClientManager', () => {
             });
             const mockCache = {
                 read: vi.fn().mockReturnValue(readPromise),
+                delete: vi.fn(),
                 write: vi.fn().mockResolvedValue(undefined),
             };
             const fetched = buildTitle()
@@ -359,6 +360,7 @@ describe('ApiClientManager', () => {
         it('keeps simultaneous lookups for different titles independent', async () => {
             const mockCache = {
                 read: vi.fn().mockResolvedValue(undefined),
+                delete: vi.fn(),
                 write: vi.fn().mockResolvedValue(undefined),
             };
             const mockClient: ApiClient = {
