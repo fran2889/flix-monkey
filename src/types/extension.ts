@@ -4,11 +4,6 @@
  */
 
 /**
- * Result of domain validation.
- */
-export type DomainValidationResult = { valid: true } | { valid: false; error: string };
-
-/**
  * Response from the extension background fetch proxy.
  *
  * Tagged union: `ok` identifies the branch, so a successful body that itself
