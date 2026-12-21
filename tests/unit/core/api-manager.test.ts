@@ -141,6 +141,35 @@ describe('ApiClientManager', () => {
                 body: 'Unauthorized',
             });
         });
+        it('redacts the request URL query string from the logged error metadata', async () => {
+            const mockCache = { read: vi.fn().mockResolvedValue(undefined), delete: vi.fn(), write: vi.fn() };
+            const error = new FlixMonkeyError(
+                'HTTP 401',
+                'https://xmdbapi.com/api/v1/search?apiKey=super-secret&q=Test',
+                401,
+                'Unauthorized'
+            );
+            const mockClient: ApiClient = {
+                source: 'xmdb',
+                getStatus: vi.fn().mockResolvedValue({ healthy: true }),
+                fetch: vi.fn().mockRejectedValue(error),
+                disable: vi.fn().mockResolvedValue(undefined),
+            };
+            const mockLogger = buildLogger().build();
+            const manager = new ApiClientManager(mockLogger, mockCache, disabledManager, mockClient);
+
+            const result = await manager.getData('Test Movie');
+
+            expect(mockClient.disable).toHaveBeenCalled();
+            expect(result.hasRating).toBe(false);
+            expect(mockLogger.error).toHaveBeenCalledWith(expect.stringContaining('HTTP 401'), {
+                url: 'https://xmdbapi.com/api/v1/search',
+                status: 401,
+                body: 'Unauthorized',
+            });
+            const logged = vi.mocked(mockLogger.error).mock.calls.flat();
+            expect(JSON.stringify(logged)).not.toContain('super-secret');
+        });
         it('does not disable the client on a 5xx HTTP error', async () => {
             const mockCache = { read: vi.fn().mockResolvedValue(undefined), delete: vi.fn(), write: vi.fn() };
             const error = new FlixMonkeyError('HTTP 500', 'https://api.example.com', 500, 'Internal Server Error');
