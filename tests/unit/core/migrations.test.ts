@@ -449,6 +449,26 @@ describe('migrations', () => {
             );
         });
 
+        it('skips a current-format entry without an imdbId', async () => {
+            const key = 'fmc:new-format';
+            const expires = 12345;
+            const newEntry = { displayTitle: 'New Movie', data: { imdbRating: 9.0 }, expires };
+            const entries = { [key]: JSON.stringify(newEntry) };
+            const result = { migrated: 0, skipped: 1, deleted: 0 };
+
+            const { adapter, run } = buildMigrationHarness(entries, logger);
+
+            await run(migration2!);
+
+            expect(adapter.storageDelete).not.toHaveBeenCalled();
+            expect(adapter.storageSetMany).not.toHaveBeenCalled();
+            expect(adapter.storageSet).toHaveBeenCalledWith(DATA_VERSION_KEY, '2');
+            expect(logger.info).toHaveBeenCalledWith(
+                `Migration ${migration2!.version} (${migration2!.description}) completed`,
+                result
+            );
+        });
+
         it.each([
             ['a missing displayTitle', { data: { imdbId: 'tt222', imdbRating: 7.5 }, expires: 12345 }],
             ['a null displayTitle', { data: { displayTitle: null, imdbId: 'tt999' }, expires: 12345 }],
