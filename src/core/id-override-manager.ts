@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 import type { PlatformAdapter } from '../platform/adapter';
-import { isRecord, optionalString } from './parse-utils';
+import { isRecord, isValidImdbId, optionalImdbId, ParseError } from './parse-utils';
 import { slugify } from './utils/index';
 
 /**
@@ -20,10 +20,10 @@ export class IdOverrideManager {
     }
 
     /**
-     * Retrieve stored ID override for a title.
+     * Retrieve stored ID override for a title. An invalid stored ID is ignored.
      *
      * @param displayTitle - The streaming service display title
-     * @returns The IMDb ID if override exists, undefined otherwise
+     * @returns The IMDb ID if a valid override exists, undefined otherwise
      */
     async getImdbId(displayTitle: string): Promise<string | undefined> {
         const key = this.#getKey(displayTitle);
@@ -32,7 +32,7 @@ export class IdOverrideManager {
         try {
             const data: unknown = JSON.parse(raw);
             if (!isRecord(data)) return undefined;
-            return optionalString(data, 'imdbId');
+            return optionalImdbId(data, 'imdbId');
         } catch {
             return undefined;
         }
@@ -47,8 +47,12 @@ export class IdOverrideManager {
      *
      * @param displayTitle - The streaming service display title
      * @param imdbId - The IMDb ID to store (e.g., "tt0133093")
+     * @throws ParseError when the IMDb ID is invalid; storage is not touched.
      */
     async setImdbId(displayTitle: string, imdbId: string): Promise<void> {
+        if (!isValidImdbId(imdbId)) {
+            throw new ParseError(`invalid IMDb ID "${imdbId}"`);
+        }
         const key = this.#getKey(displayTitle);
         await this.#adapter.storageSet(key, JSON.stringify({ imdbId }));
     }

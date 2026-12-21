@@ -6,8 +6,8 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
+import { ALLOWED_DOMAINS } from '../../../src/core/domains';
 import { ServiceRegistry } from '../../../src/core/services/index';
-import { ALLOWED_DOMAINS } from '../../../src/targets/extension/domains';
 
 interface TargetManifest {
     content_scripts: { matches: string[] }[];

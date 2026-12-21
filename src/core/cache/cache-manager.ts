@@ -100,8 +100,8 @@ export class CacheManager implements CacheStore {
                 return;
             }
 
-            const isBareMiss = !titleObj.hasRating && !titleObj.imdbId;
-            if (isBareMiss) {
+            const isUnrated = !titleObj.hasRating;
+            if (isUnrated) {
                 const existing = await this.read(displayTitle);
                 if (existing && !existing.isExpired && existing.getTitle().hasRating) {
                     this.#logger.debug(`Skipped cache downgrade for "${displayTitle}"`);

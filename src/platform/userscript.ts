@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 import { DEFAULT_FETCH_TIMEOUT } from '../core/constants';
+import { validateDomain } from '../core/domains';
 import { FlixMonkeyError } from '../core/utils/index';
 import type { HttpFetchOptions, StorageValue } from './adapter';
 import { PlatformAdapter } from './adapter';
@@ -92,6 +93,11 @@ export class UserscriptAdapter extends PlatformAdapter {
      * @returns Parsed response body (JSON object or string).
      */
     override async httpFetch(url: string, options: HttpFetchOptions = {}): Promise<unknown> {
+        const validation = validateDomain(url);
+        if (!validation.valid) {
+            throw new FlixMonkeyError(validation.error, url);
+        }
+
         const { responseType = 'json', timeout = DEFAULT_FETCH_TIMEOUT } = options;
 
         return new Promise((resolve, reject) => {

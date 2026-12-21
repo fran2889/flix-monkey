@@ -213,6 +213,21 @@ describe('CacheManager', () => {
             await expect(cacheManager.read('Corrupt Title')).resolves.toBeUndefined();
             expect(adapter.storageDelete).toHaveBeenCalledWith('fmc:corrupt_title');
         });
+        it.each([
+            ['an invalid top-level IMDb ID', { displayTitle: 'Corrupt', imdbId: 'm1', data: {} }],
+            ['an invalid title IMDb ID', { displayTitle: 'Corrupt', data: { imdbId: 'm1' } }],
+        ])('treats an entry with %s as a corrupt cache entry', async (_label, entry) => {
+            adapter.storageGet.mockResolvedValue(JSON.stringify(entry));
+
+            await expect(cacheManager.read('Corrupt Title')).resolves.toBeUndefined();
+
+            expect(mockLogger.warn).toHaveBeenCalledWith('Cache entry corrupt, treating as miss', {
+                key: 'fmc:corrupt_title',
+                displayTitle: 'Corrupt Title',
+                error: expect.objectContaining({ message: 'expected IMDb ID at "imdbId"' }),
+            });
+            expect(adapter.storageDelete).toHaveBeenCalledWith('fmc:corrupt_title');
+        });
         it('ignores unknown entry and title fields', async () => {
             adapter.storageGet.mockResolvedValue(
                 JSON.stringify({
@@ -591,6 +606,39 @@ describe('CacheManager', () => {
             await manager.write('Keep Movie', Title.notFound('Keep Movie'));
 
             const entry = await manager.read('Keep Movie');
+            expect(entry?.getTitle().imdbRating).toBe(8);
+        });
+
+        it('does not replace a rated entry with an unrated override fallback that has only an IMDb ID', async () => {
+            const { manager, overrides } = buildManager();
+            await overrides.setImdbId('Fallback Movie', 'tt4');
+            await manager.write(
+                'Fallback Movie',
+                buildTitle().withDisplayTitle('Fallback Movie').withImdbId('tt4').withImdbRating(8).build()
+            );
+
+            await manager.write(
+                'Fallback Movie',
+                new Title({ displayTitle: 'Fallback Movie', imdbId: 'tt4', source: 'omdb' })
+            );
+
+            const entry = await manager.read('Fallback Movie');
+            expect(entry?.getTitle().imdbRating).toBe(8);
+        });
+
+        it('does not replace a rated entry with unrated provider details that have an IMDb ID', async () => {
+            const { manager } = buildManager();
+            await manager.write(
+                'Details Movie',
+                buildTitle().withDisplayTitle('Details Movie').withImdbId('tt5').withImdbRating(8).build()
+            );
+
+            await manager.write(
+                'Details Movie',
+                new Title({ displayTitle: 'Details Movie', imdbId: 'tt5', source: 'omdb' })
+            );
+
+            const entry = await manager.read('Details Movie');
             expect(entry?.getTitle().imdbRating).toBe(8);
         });
 
