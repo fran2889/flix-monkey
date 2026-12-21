@@ -3,9 +3,9 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 import { DEFAULT_FETCH_TIMEOUT } from '../../core/constants';
+import { validateDomain } from '../../core/domains';
 import type { HttpFetchOptions } from '../../platform/adapter';
 import type { FetchProxyResponse } from '../../types/extension';
-import { validateDomain } from './domains';
 
 /**
  * Fetches an allowlisted external URL for content scripts. URL validation and

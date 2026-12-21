@@ -2,9 +2,13 @@
  * SPDX-FileCopyrightText: 2026 Fran
  * SPDX-License-Identifier: GPL-3.0-only
  */
-import type { DomainValidationResult } from '../../types/extension';
 
-/** External API hosts that extension background contexts may fetch. */
+/**
+ * Result of domain validation.
+ */
+export type DomainValidationResult = { valid: true } | { valid: false; error: string };
+
+/** External API hosts that targets may fetch. */
 export const ALLOWED_DOMAINS: ReadonlySet<string> = new Set([
     'www.omdbapi.com',
     'xmdbapi.com',
@@ -13,8 +17,8 @@ export const ALLOWED_DOMAINS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Validates an untrusted URL without throwing. Only an exact hostname in
- * ALLOWED_DOMAINS is accepted.
+ * Validates an untrusted URL without throwing. Only an https URL whose exact
+ * hostname is in ALLOWED_DOMAINS is accepted.
  *
  * @param url - Candidate external request URL.
  * @returns Domain validation result
@@ -22,6 +26,9 @@ export const ALLOWED_DOMAINS: ReadonlySet<string> = new Set([
 export function validateDomain(url: string): DomainValidationResult {
     try {
         const urlObj = new URL(url);
+        if (urlObj.protocol !== 'https:') {
+            return { valid: false, error: 'Invalid URL' };
+        }
         if (!ALLOWED_DOMAINS.has(urlObj.hostname)) {
             return { valid: false, error: 'Domain not allowed' };
         }
