@@ -93,7 +93,7 @@ describe('UserscriptAdapter', () => {
                 onload?.({ status: 200, response: { data: 'ok' } });
             });
 
-            const result = await adapter.httpFetch('http://example.com');
+            const result = await adapter.httpFetch('https://www.omdbapi.com/');
             expect(GM_xmlhttpRequest).toHaveBeenCalled();
             expect(result).toEqual({ data: 'ok' });
         });
@@ -102,32 +102,48 @@ describe('UserscriptAdapter', () => {
                 onload?.({ status: 404 });
             });
 
-            await expect(adapter.httpFetch('http://example.com')).rejects.toThrow(FlixMonkeyError);
-            await expect(adapter.httpFetch('http://example.com')).rejects.toThrow('HTTP 404');
+            await expect(adapter.httpFetch('https://www.omdbapi.com/')).rejects.toThrow(FlixMonkeyError);
+            await expect(adapter.httpFetch('https://www.omdbapi.com/')).rejects.toThrow('HTTP 404');
         });
         it('rejects on a network error', async () => {
             GM_xmlhttpRequest.mockImplementation(({ onerror }: XHRCallbacks) => {
                 onerror?.();
             });
 
-            await expect(adapter.httpFetch('http://example.com')).rejects.toThrow(FlixMonkeyError);
-            await expect(adapter.httpFetch('http://example.com')).rejects.toThrow('network error');
+            await expect(adapter.httpFetch('https://www.omdbapi.com/')).rejects.toThrow(FlixMonkeyError);
+            await expect(adapter.httpFetch('https://www.omdbapi.com/')).rejects.toThrow('network error');
         });
         it('rejects on a timeout', async () => {
             GM_xmlhttpRequest.mockImplementation(({ ontimeout }: XHRCallbacks) => {
                 ontimeout?.();
             });
 
-            await expect(adapter.httpFetch('http://example.com')).rejects.toThrow(FlixMonkeyError);
-            await expect(adapter.httpFetch('http://example.com')).rejects.toThrow('timeout');
+            await expect(adapter.httpFetch('https://www.omdbapi.com/')).rejects.toThrow(FlixMonkeyError);
+            await expect(adapter.httpFetch('https://www.omdbapi.com/')).rejects.toThrow('timeout');
         });
+        it.each([
+            ['an http URL for an allowlisted host', 'http://www.omdbapi.com/', 'Invalid URL'],
+            ['a non-allowlisted host', 'https://evil.example.com/', 'Domain not allowed'],
+        ])(
+            'rejects %s with a FlixMonkeyError without calling GM_xmlhttpRequest',
+            async (_label: string, url: string, expectedError: string) => {
+                expect.assertions(3);
+                try {
+                    await adapter.httpFetch(url);
+                } catch (err: unknown) {
+                    expect(err).toBeInstanceOf(FlixMonkeyError);
+                    expect(err).toMatchObject({ message: expectedError, url });
+                }
+                expect(GM_xmlhttpRequest).not.toHaveBeenCalled();
+            }
+        );
         it('passes the configured timeout to GM_xmlhttpRequest', async () => {
             const customTimeout = 5432;
             GM_xmlhttpRequest.mockImplementation(({ onload }: XHRCallbacks) => {
                 onload?.({ status: 200, response: {} });
             });
 
-            await adapter.httpFetch('http://example.com', { timeout: customTimeout });
+            await adapter.httpFetch('https://www.omdbapi.com/', { timeout: customTimeout });
             expect(GM_xmlhttpRequest).toHaveBeenCalledWith(expect.objectContaining({ timeout: customTimeout }));
         });
         it('resolves with text when responseType is text', async () => {
@@ -135,7 +151,7 @@ describe('UserscriptAdapter', () => {
                 onload?.({ status: 200, responseText: 'plain text' });
             });
 
-            const result = await adapter.httpFetch('http://example.com', { responseType: 'text' });
+            const result = await adapter.httpFetch('https://www.omdbapi.com/', { responseType: 'text' });
             expect(result).toBe('plain text');
         });
         it('parses responseText as JSON when response is missing', async () => {
@@ -143,7 +159,7 @@ describe('UserscriptAdapter', () => {
                 onload?.({ status: 200, response: null, responseText: '{"data":"parsed"}' });
             });
 
-            const result = await adapter.httpFetch('http://example.com');
+            const result = await adapter.httpFetch('https://www.omdbapi.com/');
             expect(result).toEqual({ data: 'parsed' });
         });
         it('rejects when a JSON response has neither response nor responseText', async () => {
@@ -152,7 +168,7 @@ describe('UserscriptAdapter', () => {
             });
 
             // response and responseText are both absent, so the fallback parses an empty string.
-            await expect(adapter.httpFetch('http://example.com')).rejects.toThrow(SyntaxError);
+            await expect(adapter.httpFetch('https://www.omdbapi.com/')).rejects.toThrow(SyntaxError);
         });
         it('includes the URL on an HTTP error', async () => {
             expect.assertions(1);
@@ -161,10 +177,10 @@ describe('UserscriptAdapter', () => {
             });
 
             try {
-                await adapter.httpFetch('http://example.com/api');
+                await adapter.httpFetch('https://www.omdbapi.com/api');
             } catch (e: unknown) {
                 const err = e as Error & { url?: string };
-                expect(err.url).toBe('http://example.com/api');
+                expect(err.url).toBe('https://www.omdbapi.com/api');
             }
         });
         it('includes the error body on an HTTP error', async () => {
@@ -174,7 +190,7 @@ describe('UserscriptAdapter', () => {
             });
 
             try {
-                await adapter.httpFetch('http://example.com/api');
+                await adapter.httpFetch('https://www.omdbapi.com/api');
             } catch (e: unknown) {
                 const err = e as Error & { body?: string };
                 expect(err.body).toBe('Invalid API key');
@@ -188,7 +204,7 @@ describe('UserscriptAdapter', () => {
             });
 
             try {
-                await adapter.httpFetch('http://example.com/api');
+                await adapter.httpFetch('https://www.omdbapi.com/api');
             } catch (e: unknown) {
                 const err = e as Error & { body?: string };
                 expect(err.body).toHaveLength(200);
@@ -201,10 +217,10 @@ describe('UserscriptAdapter', () => {
             });
 
             try {
-                await adapter.httpFetch('http://example.com/api');
+                await adapter.httpFetch('https://www.omdbapi.com/api');
             } catch (e: unknown) {
                 const err = e as Error & { url?: string };
-                expect(err.url).toBe('http://example.com/api');
+                expect(err.url).toBe('https://www.omdbapi.com/api');
             }
         });
         it('includes the URL on a timeout error', async () => {
@@ -214,10 +230,10 @@ describe('UserscriptAdapter', () => {
             });
 
             try {
-                await adapter.httpFetch('http://example.com/api');
+                await adapter.httpFetch('https://www.omdbapi.com/api');
             } catch (e: unknown) {
                 const err = e as Error & { url?: string };
-                expect(err.url).toBe('http://example.com/api');
+                expect(err.url).toBe('https://www.omdbapi.com/api');
             }
         });
     });
