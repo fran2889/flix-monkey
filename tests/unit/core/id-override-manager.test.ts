@@ -5,6 +5,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { IdOverrideManager } from '../../../src/core/id-override-manager';
+import { ParseError } from '../../../src/core/parse-utils';
 import { buildMockAdapter, type MockPlatformAdapter } from '../../mocks/adapter';
 
 describe('IdOverrideManager', () => {
@@ -62,6 +63,14 @@ describe('IdOverrideManager', () => {
             expect(result).toBeUndefined();
         });
 
+        it.each(['m1', 'nm123', 'tt', 'tt123abc'])(
+            'returns undefined for the invalid stored IMDb ID %s',
+            async imdbId => {
+                mockAdapter.storageGet.mockResolvedValue(JSON.stringify({ imdbId }));
+                await expect(manager.getImdbId('Invalid ID Movie')).resolves.toBeUndefined();
+            }
+        );
+
         it.each(['[]', 'true', '"tt123"'])('returns undefined for the non-object payload %s', async payload => {
             mockAdapter.storageGet.mockResolvedValue(payload);
             await expect(manager.getImdbId('Non Object Movie')).resolves.toBeUndefined();
@@ -90,5 +99,14 @@ describe('IdOverrideManager', () => {
                 '{"imdbId":"tt0242653"}'
             );
         });
+
+        it.each(['m1', 'nm123', 'tt', 'tt123abc', ''])(
+            'rejects the invalid IMDb ID %s without writing storage',
+            async imdbId => {
+                await expect(manager.setImdbId('The Matrix', imdbId)).rejects.toThrow(ParseError);
+                await expect(manager.setImdbId('The Matrix', imdbId)).rejects.toThrow('invalid IMDb ID');
+                expect(mockAdapter.storageSet).not.toHaveBeenCalled();
+            }
+        );
     });
 });

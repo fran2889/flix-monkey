@@ -2,7 +2,14 @@
  * SPDX-FileCopyrightText: 2026 Fran
  * SPDX-License-Identifier: GPL-3.0-only
  */
-import { assertRecord, optionalNumber, optionalString, ParseError, requiredString } from '../parse-utils';
+import {
+    assertRecord,
+    optionalImdbId,
+    optionalNumber,
+    optionalString,
+    ParseError,
+    requiredString,
+} from '../parse-utils';
 import { Title, type TitleData } from '../title';
 
 /**
@@ -109,7 +116,7 @@ function parseCacheEntry(value: unknown): CacheEntry {
     assertRecord(value);
     return new CacheEntry(
         requiredString(value, 'displayTitle'),
-        optionalString(value, 'imdbId'),
+        optionalImdbId(value, 'imdbId'),
         parseTitleData(value['data']),
         optionalNumber(value, 'expires')
     );
@@ -119,7 +126,7 @@ function parseTitleData(raw: unknown): TitleData {
     assertRecord(raw, 'data');
     return {
         apiTitle: optionalString(raw, 'apiTitle'),
-        imdbId: optionalString(raw, 'imdbId'),
+        imdbId: optionalImdbId(raw, 'imdbId'),
         year: optionalNumber(raw, 'year'),
         imdbRating: optionalNumber(raw, 'imdbRating'),
         imdbVotes: optionalNumber(raw, 'imdbVotes'),

@@ -43,12 +43,12 @@ describe('XmdbApiClient', () => {
         it('returns the matching title from a search response', async () => {
             const mockAdapterForTest = buildMockAdapter()
                 .withHttpFetchResolvingTo({
-                    results: [{ type: 'title', id: 'm1', name: 'Movie 1', year: 2020 }],
+                    results: [{ type: 'title', id: 'tt1000001', name: 'Movie 1', year: 2020 }],
                 })
                 .build();
             const client = new XmdbApiClient({ ...deps, adapter: mockAdapterForTest });
             const result = await client.search('Movie 1');
-            expect(result!.imdbId).toBe('m1');
+            expect(result!.imdbId).toBe('tt1000001');
             expect(result!.apiTitle).toBe('Movie 1');
             expect(result!.year).toBe(2020);
             expect(result!.imdbRating).toBeUndefined();
@@ -82,9 +82,9 @@ describe('XmdbApiClient', () => {
     describe('details', () => {
         it('reads metascore from a details response', async () => {
             const mockAdapterForTest = buildMockAdapter()
-                .withHttpFetchResolvingToOnce({ results: [{ type: 'title', id: 'm1', name: 'Movie 1' }] })
+                .withHttpFetchResolvingToOnce({ results: [{ type: 'title', id: 'tt1000001', name: 'Movie 1' }] })
                 .withHttpFetchResolvingToOnce({
-                    id: 'm1',
+                    id: 'tt1000001',
                     title: 'Movie 1',
                     release_year: 2020,
                     metascore: 88,
@@ -242,6 +242,7 @@ describe('XmdbApiClient', () => {
             ['a missing title', { id: 'tt1', rating: 8.8 }],
             ['a wrong-typed title', { id: 'tt1', title: 42 }],
             ['an empty title', { id: 'tt1', title: '' }],
+            ['an invalid id', { id: 'm1', title: 'Movie 1' }],
             ['a non-string error field', { error: 42 }],
             ['a null response', null],
             ['an undefined response', undefined],
@@ -299,15 +300,18 @@ describe('XmdbApiClient', () => {
 
         it.each([
             ['a string results field', { results: 'nope' }],
-            ['a result without a type', { results: [{ id: 'm1', name: 'Movie 1' }] }],
+            ['a result without a type', { results: [{ id: 'tt1000001', name: 'Movie 1' }] }],
             ['a result without an id', { results: [{ type: 'title', name: 'Movie 1' }] }],
-            ['a result without a name', { results: [{ type: 'title', id: 'm1' }] }],
-            ['a result with an empty type', { results: [{ type: '', id: 'm1', name: 'Movie 1' }] }],
+            ['a result without a name', { results: [{ type: 'title', id: 'tt1000001' }] }],
+            ['a result with an empty type', { results: [{ type: '', id: 'tt1000001', name: 'Movie 1' }] }],
             ['a result with an empty id', { results: [{ type: 'title', id: '', name: 'Movie 1' }] }],
-            ['a result with an empty name', { results: [{ type: 'title', id: 'm1', name: '' }] }],
+            ['a result with an empty name', { results: [{ type: 'title', id: 'tt1000001', name: '' }] }],
             ['a result with a numeric id', { results: [{ type: 'title', id: 42, name: 'Movie 1' }] }],
-            ['a result with a numeric name', { results: [{ type: 'title', id: 'm1', name: 42 }] }],
-            ['a result with a string year', { results: [{ type: 'title', id: 'm1', name: 'Movie 1', year: '2020' }] }],
+            ['a result with a numeric name', { results: [{ type: 'title', id: 'tt1000001', name: 42 }] }],
+            [
+                'a result with a string year',
+                { results: [{ type: 'title', id: 'tt1000001', name: 'Movie 1', year: '2020' }] },
+            ],
         ])('returns undefined when the search response has %s', async (_label, response) => {
             const mockAdapterForTest = buildMockAdapter().withHttpFetchResolvingTo(response).build();
             const client = new XmdbApiClient({ ...deps, adapter: mockAdapterForTest });
@@ -320,7 +324,8 @@ describe('XmdbApiClient', () => {
                 .withHttpFetchResolvingTo({
                     results: [
                         { type: 'title', id: '', name: 'Empty ID' },
-                        { type: 'title', id: 'm2', name: 'Movie 2', year: 2021 },
+                        { type: 'title', id: 'm1', name: 'Invalid ID' },
+                        { type: 'title', id: 'tt1000002', name: 'Movie 2', year: 2021 },
                     ],
                 })
                 .build();
@@ -328,14 +333,14 @@ describe('XmdbApiClient', () => {
 
             const result = await client.search('Movie 2');
 
-            expect(result!.imdbId).toBe('m2');
+            expect(result!.imdbId).toBe('tt1000002');
             expect(result!.apiTitle).toBe('Movie 2');
             expect(result!.year).toBe(2021);
         });
 
         it('keeps a valid search result that has no year', async () => {
             const mockAdapterForTest = buildMockAdapter()
-                .withHttpFetchResolvingTo({ results: [{ type: 'title', id: 'm1', name: 'Movie 1' }] })
+                .withHttpFetchResolvingTo({ results: [{ type: 'title', id: 'tt1000001', name: 'Movie 1' }] })
                 .build();
             const client = new XmdbApiClient({ ...deps, adapter: mockAdapterForTest });
 
@@ -345,8 +350,8 @@ describe('XmdbApiClient', () => {
             expect(result!.year).toBeUndefined();
         });
 
-        it('warns once and returns undefined when every search result is invalid', async () => {
-            const response = { results: [{ type: 'title', id: '', name: '' }] };
+        it('warns once and returns undefined when every title search result has an invalid IMDb ID', async () => {
+            const response = { results: [{ type: 'title', id: 'm1', name: 'Movie 1' }] };
             const adapter = buildMockAdapter().withHttpFetchResolvingTo(response).build();
             const logger = buildLogger().build();
             const client = new XmdbApiClient({ ...deps, adapter, logger });

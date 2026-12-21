@@ -507,6 +507,7 @@ describe('AgregarrApiClient', () => {
             ['a result without l', { d: [{ qid: 'movie', id: 'tt1' }] }],
             ['a result with an empty qid', { d: [{ qid: '', id: 'tt1', l: 'Movie 1' }] }],
             ['a result with an empty id', { d: [{ qid: 'movie', id: '', l: 'Movie 1' }] }],
+            ['a result with an invalid id', { d: [{ qid: 'movie', id: 'm1', l: 'Movie 1' }] }],
             ['a result with an empty l', { d: [{ qid: 'movie', id: 'tt1', l: '' }] }],
             ['a result with a numeric id', { d: [{ qid: 'movie', id: 42, l: 'Movie 1' }] }],
             ['a result with a numeric l', { d: [{ qid: 'movie', id: 'tt1', l: 42 }] }],
@@ -523,6 +524,7 @@ describe('AgregarrApiClient', () => {
                 .withHttpFetchResolvingTo({
                     d: [
                         { qid: 'movie', id: '', l: 'Empty ID' },
+                        { qid: 'movie', id: 'm1', l: 'Invalid ID' },
                         { qid: 'movie', id: 'tt2', l: 'Movie 2', y: 2021 },
                     ],
                 })
@@ -548,8 +550,8 @@ describe('AgregarrApiClient', () => {
             expect(result!.year).toBeUndefined();
         });
 
-        it('warns once and returns undefined when every search result is invalid', async () => {
-            const response = { d: [{ qid: 'movie', id: '', l: 'Bad' }] };
+        it('warns once and returns undefined when every supported search result has an invalid IMDb ID', async () => {
+            const response = { d: [{ qid: 'movie', id: 'm1', l: 'Movie 1' }] };
             const adapter = buildMockAdapter().withHttpFetchResolvingTo(response).build();
             const logger = buildLogger().build();
             const client = new AgregarrApiClient({ ...deps, adapter, logger });
@@ -567,6 +569,7 @@ describe('AgregarrApiClient', () => {
             ['an object body', {}],
             ['an entry without imdbId', [{ rating: 8.8 }]],
             ['an entry with an empty imdbId', [{ imdbId: '', rating: 8.8 }]],
+            ['an entry with an invalid imdbId', [{ imdbId: 'm1', rating: 8.8 }]],
             ['an entry with a numeric imdbId', [{ imdbId: 42, rating: 8.8 }]],
             ['an entry with a string rating', [{ imdbId: 'tt1', rating: '8.8' }]],
             ['an entry with a string votes field', [{ imdbId: 'tt1', votes: 'many' }]],
@@ -607,8 +610,8 @@ describe('AgregarrApiClient', () => {
             expect(result!.imdbRating).toBeUndefined();
         });
 
-        it('warns once and returns undefined when every rating entry is invalid', async () => {
-            const response = [{ imdbId: '', rating: 8.8 }];
+        it('warns once and returns undefined when every rating entry has an invalid IMDb ID', async () => {
+            const response = [{ imdbId: 'm1', rating: 8.8 }];
             const adapter = buildMockAdapter().withHttpFetchResolvingTo(response).build();
             const logger = buildLogger().build();
             const client = new AgregarrApiClient({ ...deps, adapter, logger });
