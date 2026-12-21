@@ -141,14 +141,12 @@ describe('ApiClientManager', () => {
                 body: 'Unauthorized',
             });
         });
-        it('redacts the request URL query string from the logged error metadata', async () => {
+        it.each([
+            ['query string', 'https://xmdbapi.com/api/v1/search?apiKey=super-secret&q=Test'],
+            ['fragment', 'https://xmdbapi.com/api/v1/search#apiKey=super-secret&q=Test'],
+        ])('redacts the request URL %s from the logged error metadata', async (_label, requestUrl) => {
             const mockCache = { read: vi.fn().mockResolvedValue(undefined), delete: vi.fn(), write: vi.fn() };
-            const error = new FlixMonkeyError(
-                'HTTP 401',
-                'https://xmdbapi.com/api/v1/search?apiKey=super-secret&q=Test',
-                401,
-                'Unauthorized'
-            );
+            const error = new FlixMonkeyError('HTTP 401', requestUrl, 401, 'Unauthorized');
             const mockClient: ApiClient = {
                 source: 'xmdb',
                 getStatus: vi.fn().mockResolvedValue({ healthy: true }),
