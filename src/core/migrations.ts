@@ -85,7 +85,7 @@ function migrateRatingToImdbRating(entry: Record<string, unknown>, data: Record<
 }
 
 function migrateIdentityToEntryLevel(entry: Record<string, unknown>, data: Record<string, unknown>): CacheEntryOutcome {
-    if (Object.hasOwn(entry, 'displayTitle') && Object.hasOwn(entry, 'imdbId')) return { action: 'skip' };
+    if (Object.hasOwn(entry, 'displayTitle')) return { action: 'skip' };
 
     // Old format: identity fields are nested inside `data`.
     const displayTitle = data.displayTitle;

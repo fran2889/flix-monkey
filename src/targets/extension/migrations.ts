@@ -7,7 +7,8 @@ import { runMigrations } from '../../core/migrations';
 import { WebExtensionAdapter } from '../../platform/webextension';
 
 /**
- * Create an executor that shares one migration run among all callers.
+ * Create an executor that shares one in-flight migration run among callers.
+ * A rejected run is discarded so a later caller can retry.
  *
  * @returns A function that returns a Promise that resolves when migrations are complete
  */
@@ -18,7 +19,10 @@ export function createExtensionMigrationExecutor(): () => Promise<void> {
     return () => {
         if (!migrationPromise) {
             const adapter = new WebExtensionAdapter();
-            migrationPromise = runMigrations(adapter, new Logger(adapter));
+            migrationPromise = runMigrations(adapter, new Logger(adapter)).catch(error => {
+                migrationPromise = undefined;
+                throw error;
+            });
         }
         return migrationPromise;
     };
