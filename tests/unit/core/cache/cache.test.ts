@@ -213,6 +213,21 @@ describe('CacheManager', () => {
             await expect(cacheManager.read('Corrupt Title')).resolves.toBeUndefined();
             expect(adapter.storageDelete).toHaveBeenCalledWith('fmc:corrupt_title');
         });
+        it.each([
+            ['an invalid top-level IMDb ID', { displayTitle: 'Corrupt', imdbId: 'm1', data: {} }],
+            ['an invalid title IMDb ID', { displayTitle: 'Corrupt', data: { imdbId: 'm1' } }],
+        ])('treats an entry with %s as a corrupt cache entry', async (_label, entry) => {
+            adapter.storageGet.mockResolvedValue(JSON.stringify(entry));
+
+            await expect(cacheManager.read('Corrupt Title')).resolves.toBeUndefined();
+
+            expect(mockLogger.warn).toHaveBeenCalledWith('Cache entry corrupt, treating as miss', {
+                key: 'fmc:corrupt_title',
+                displayTitle: 'Corrupt Title',
+                error: expect.objectContaining({ message: 'expected IMDb ID at "imdbId"' }),
+            });
+            expect(adapter.storageDelete).toHaveBeenCalledWith('fmc:corrupt_title');
+        });
         it('ignores unknown entry and title fields', async () => {
             adapter.storageGet.mockResolvedValue(
                 JSON.stringify({

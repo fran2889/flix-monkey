@@ -7,12 +7,15 @@ import { describe, expect, it } from 'vitest';
 import {
     assertRecord,
     isRecord,
+    isValidImdbId,
     optionalArray,
+    optionalImdbId,
     optionalNumber,
     optionalString,
     ParseError,
     parseRequiredItems,
     parseValidItems,
+    requiredImdbId,
     requiredString,
 } from '../../../src/core/parse-utils';
 
@@ -53,6 +56,16 @@ describe('parse utilities', () => {
         it('rejects a primitive', () => expect(isRecord('text')).toBe(false));
     });
 
+    describe('isValidImdbId', () => {
+        it.each(['tt1', 'tt0133093', 'tt1234567890'])('accepts %s', imdbId => {
+            expect(isValidImdbId(imdbId)).toBe(true);
+        });
+
+        it.each(['', 'tt', 'ttabc', 'm1', 'nm123', 'tt123abc', 'tt-123', 'TT123'])('rejects %s', imdbId => {
+            expect(isValidImdbId(imdbId)).toBe(false);
+        });
+    });
+
     describe('requiredString', () => {
         it('returns a non-empty string', () => {
             expect(requiredString({ id: 'tt1' }, 'id')).toBe('tt1');
@@ -69,12 +82,45 @@ describe('parse utilities', () => {
         });
     });
 
+    describe('requiredImdbId', () => {
+        it('returns a valid IMDb ID', () => {
+            expect(requiredImdbId({ id: 'tt0133093' }, 'id')).toBe('tt0133093');
+        });
+
+        it.each([
+            ['a missing field', {}],
+            ['an empty string', { id: '' }],
+            ['an invalid ID', { id: 'm1' }],
+            ['a person ID', { id: 'nm123' }],
+            ['a trailing suffix', { id: 'tt123abc' }],
+            ['a number', { id: 1 }],
+            ['null', { id: null }],
+        ])('throws for %s', (_label, record) => {
+            expect(() => requiredImdbId(record, 'id')).toThrow(ParseError);
+            expect(() => requiredImdbId(record, 'id')).toThrow('expected IMDb ID at "id"');
+        });
+    });
+
     describe('optionalString', () => {
         it('returns the string', () => expect(optionalString({ id: 'tt1' }, 'id')).toBe('tt1'));
         it('returns undefined for a missing field', () => expect(optionalString({}, 'id')).toBeUndefined());
         it('returns undefined for null', () => expect(optionalString({ id: null }, 'id')).toBeUndefined());
         it('throws for a number', () =>
             expect(() => optionalString({ id: 1 }, 'id')).toThrow('expected string at "id"'));
+    });
+
+    describe('optionalImdbId', () => {
+        it('returns a valid IMDb ID', () => expect(optionalImdbId({ id: 'tt0133093' }, 'id')).toBe('tt0133093'));
+        it('returns undefined for a missing field', () => expect(optionalImdbId({}, 'id')).toBeUndefined());
+        it('returns undefined for null', () => expect(optionalImdbId({ id: null }, 'id')).toBeUndefined());
+        it.each([
+            ['an invalid ID', { id: 'm1' }],
+            ['an empty string', { id: '' }],
+            ['a number', { id: 1 }],
+        ])('throws for %s', (_label, record) => {
+            expect(() => optionalImdbId(record, 'id')).toThrow(ParseError);
+            expect(() => optionalImdbId(record, 'id')).toThrow('expected IMDb ID at "id"');
+        });
     });
 
     describe('optionalNumber', () => {
