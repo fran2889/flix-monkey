@@ -17,6 +17,7 @@ export class ApiClientManager {
     readonly #client: ApiClient;
     readonly #disabledManager: DisabledClientsManager;
     readonly #logger: Logger;
+    readonly #operations = new Map<string, Promise<Title>>();
 
     constructor(logger: Logger, cache: CacheStore, disabledManager: DisabledClientsManager, client: ApiClient) {
         this.#cache = cache;
@@ -27,12 +28,49 @@ export class ApiClientManager {
 
     /**
      * Resolves rating data from cache or the configured client. Failed lookups return a
-     * not-found Title; client errors with a 4xx status disable that client.
+     * not-found Title; client errors with a 4xx status disable that client. Concurrent
+     * calls for the same display title share one cache-read, fetch, and cache-write
+     * operation, including any refresh queued for that title.
      *
      * @param displayTitle - Title to look up
      * @returns Promise resolving to the Title object
      */
     async getData(displayTitle: string): Promise<Title> {
+        const operation = this.#operations.get(displayTitle);
+        if (operation) return operation;
+        return this.#track(displayTitle, this.#resolve(displayTitle));
+    }
+
+    /**
+     * Fetches fresh rating data for a title, replacing cached data. When an operation is
+     * already in flight for the title, the refresh waits for it to settle, evicts the
+     * cached entry, then fetches once.
+     *
+     * @param displayTitle - Title to refresh
+     * @returns Promise resolving to the fresh Title object
+     */
+    async refreshData(displayTitle: string): Promise<Title> {
+        const operation = this.#operations.get(displayTitle);
+        if (!operation) return this.#track(displayTitle, this.#refresh(displayTitle));
+        const settled = operation.then(
+            () => undefined,
+            () => undefined
+        );
+        return this.#track(
+            displayTitle,
+            settled.then(async () => this.#refresh(displayTitle))
+        );
+    }
+
+    async #track(displayTitle: string, promise: Promise<Title>): Promise<Title> {
+        const tracked = promise.finally(() => {
+            if (this.#operations.get(displayTitle) === tracked) this.#operations.delete(displayTitle);
+        });
+        this.#operations.set(displayTitle, tracked);
+        return tracked;
+    }
+
+    async #resolve(displayTitle: string): Promise<Title> {
         const source: string = this.#client.source;
         const entry: CacheEntry | undefined = await this.#cache.read(displayTitle);
 
@@ -49,6 +87,11 @@ export class ApiClientManager {
             return this.#fetch(displayTitle, entry.imdbId);
         }
 
+        return this.#fetch(displayTitle);
+    }
+
+    async #refresh(displayTitle: string): Promise<Title> {
+        await this.#cache.delete(displayTitle);
         return this.#fetch(displayTitle);
     }
 
