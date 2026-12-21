@@ -594,6 +594,39 @@ describe('CacheManager', () => {
             expect(entry?.getTitle().imdbRating).toBe(8);
         });
 
+        it('does not replace a rated entry with an unrated override fallback that has only an IMDb ID', async () => {
+            const { manager, overrides } = buildManager();
+            await overrides.setImdbId('Fallback Movie', 'tt4');
+            await manager.write(
+                'Fallback Movie',
+                buildTitle().withDisplayTitle('Fallback Movie').withImdbId('tt4').withImdbRating(8).build()
+            );
+
+            await manager.write(
+                'Fallback Movie',
+                new Title({ displayTitle: 'Fallback Movie', imdbId: 'tt4', source: 'omdb' })
+            );
+
+            const entry = await manager.read('Fallback Movie');
+            expect(entry?.getTitle().imdbRating).toBe(8);
+        });
+
+        it('does not replace a rated entry with unrated provider details that have an IMDb ID', async () => {
+            const { manager } = buildManager();
+            await manager.write(
+                'Details Movie',
+                buildTitle().withDisplayTitle('Details Movie').withImdbId('tt5').withImdbRating(8).build()
+            );
+
+            await manager.write(
+                'Details Movie',
+                new Title({ displayTitle: 'Details Movie', imdbId: 'tt5', source: 'omdb' })
+            );
+
+            const entry = await manager.read('Details Movie');
+            expect(entry?.getTitle().imdbRating).toBe(8);
+        });
+
         it('replaces an ID-only entry with a bare miss', async () => {
             const { manager } = buildManager();
             await manager.write('Hint Movie', new Title({ displayTitle: 'Hint Movie', imdbId: 'tt2' }));
