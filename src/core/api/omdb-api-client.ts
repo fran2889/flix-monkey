@@ -10,6 +10,7 @@ import {
     optionalString,
     ParseError,
     parseValidItems,
+    requiredImdbId,
     requiredString,
 } from '../parse-utils';
 import { Title } from '../title';
@@ -145,7 +146,7 @@ function parseOmdbSuccessResponse(raw: Record<string, unknown>): OmdbSuccessResp
         Response: OMDB_SUCCESS,
         imdbRating: optionalString(raw, 'imdbRating'),
         Ratings: parseOmdbRatings(optionalArray(raw, 'Ratings')),
-        imdbID: requiredString(raw, 'imdbID'),
+        imdbID: requiredImdbId(raw, 'imdbID'),
         Year: optionalString(raw, 'Year'),
         Title: requiredString(raw, 'Title'),
         Type: optionalString(raw, 'Type'),

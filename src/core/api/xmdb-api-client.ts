@@ -10,6 +10,7 @@ import {
     optionalNumber,
     optionalString,
     parseRequiredItems,
+    requiredImdbId,
     requiredString,
 } from '../parse-utils';
 import { Title } from '../title';
@@ -50,6 +51,9 @@ interface XmdbDetailsNotFound {
 
 /** Normalized XMDb details response. */
 type XmdbDetailsResponse = XmdbDetailsFound | XmdbDetailsNotFound;
+
+/** XMDb search result type for titles this provider can map. */
+const XMDB_TITLE_TYPE = 'title';
 
 /**
  * API client for XMDb service that provides comprehensive movie and series data with ratings.
@@ -92,7 +96,7 @@ export class XmdbApiClient extends BaseApiClient {
             this.logger.info(`No search results found in XMDb for "${displayTitle}"`);
             return undefined;
         }
-        const titleResults = results.filter(r => r.type === 'title');
+        const titleResults = results.filter(r => r.type === XMDB_TITLE_TYPE);
         if (!titleResults.length) {
             this.logger.info(`No supported title-type results found in XMDb for "${displayTitle}"`);
             return undefined;
@@ -151,9 +155,10 @@ function parseXmdbSearchResponse(raw: unknown): XmdbSearchResponse {
 
 function parseXmdbSearchResult(raw: unknown): XmdbSearchResult {
     assertRecord(raw);
+    const type = requiredString(raw, 'type');
     return {
-        type: requiredString(raw, 'type'),
-        id: requiredString(raw, 'id'),
+        type,
+        id: type === XMDB_TITLE_TYPE ? requiredImdbId(raw, 'id') : requiredString(raw, 'id'),
         name: requiredString(raw, 'name'),
         year: optionalNumber(raw, 'year'),
     };
@@ -176,7 +181,7 @@ function parseXmdbDetailsResponse(raw: unknown): XmdbDetailsResponse {
     if (raw['title'] === null) return { status: 'not-found' };
     return {
         status: 'found',
-        id: requiredString(raw, 'id'),
+        id: requiredImdbId(raw, 'id'),
         title: requiredString(raw, 'title'),
         rating: optionalNumber(raw, 'rating'),
         release_year: optionalNumber(raw, 'release_year'),

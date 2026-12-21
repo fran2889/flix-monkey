@@ -19,6 +19,7 @@ import {
 import { IdOverrideManager, type IdOverrideManager as IdOverrideManagerType } from './id-override-manager';
 import { Logger } from './logger';
 import { OverlayRenderer, type OverlayRenderer as OverlayRendererType } from './overlay';
+import { isValidImdbId } from './parse-utils';
 import { ServiceRegistry } from './services/index';
 import { SurfaceManager } from './surfaces/index';
 import { Title } from './title';
@@ -351,7 +352,7 @@ export class FlixMonkeyApp {
     #extractImdbId(input: string): string | undefined {
         if (!input) return undefined;
         const trimmed = input.trim();
-        if (/^tt\d+$/.test(trimmed)) {
+        if (isValidImdbId(trimmed)) {
             return trimmed;
         }
         const imdbUrlRegex = /(?:www\.)?imdb\.com\/title\/tt(\d+)/;

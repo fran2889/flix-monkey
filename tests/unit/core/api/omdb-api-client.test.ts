@@ -267,6 +267,19 @@ describe('OmdbApiClient', () => {
                 error: 'expected an object',
             });
         });
+        it('warns once and returns undefined when the OMDb response has an invalid IMDb ID', async () => {
+            const response = { Response: 'True', Title: 'Movie 1', imdbID: 'm1' };
+            const adapter = buildMockAdapter().withHttpFetchResolvingTo(response).build();
+            const logger = buildLogger().build();
+            const client = new OmdbApiClient({ ...deps, adapter, logger });
+
+            expect(await client.search('Movie 1')).toBeUndefined();
+            expect(logger.warn).toHaveBeenCalledTimes(1);
+            expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('Malformed OMDb search for "Movie 1"'), {
+                response,
+                error: 'expected IMDb ID at "imdbID"',
+            });
+        });
         it('returns undefined and logs info without warning for a False response', async () => {
             const adapter = buildMockAdapter().withHttpFetchResolvingTo({ Response: 'False' }).build();
             const logger = buildLogger().build();
@@ -432,6 +445,7 @@ describe('OmdbApiClient', () => {
             ['a null body', null],
             ['an empty body', ''],
             ['a numeric imdbID field', { Response: 'True', Title: 'Movie 1', imdbID: 42 }],
+            ['an invalid imdbID field', { Response: 'True', Title: 'Movie 1', imdbID: 'm1' }],
             ['an object imdbRating field', { Response: 'True', Title: 'Movie 1', imdbID: 'tt1', imdbRating: {} }],
             ['a missing Title field', { Response: 'True', imdbID: 'tt1' }],
             ['a missing imdbID field', { Response: 'True', Title: 'Movie 1' }],

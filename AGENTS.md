@@ -43,11 +43,10 @@ Vitest + jsdom.
 - Streaming-service pages block direct `fetch()` to external APIs. Extensions
   proxy through the background page or service worker via
   `browser.runtime.sendMessage`; userscripts use `GM_xmlhttpRequest`.
-- `src/targets/extension/domains.ts` (`ALLOWED_DOMAINS`, `validateDomain()`)
-  gates every proxied extension request. Adding an API endpoint requires adding
-  its host to `ALLOWED_DOMAINS`, to `host_permissions` in both extension
-  manifests, and to `@connect` in the userscript metadata. Keep the three lists
-  in sync.
+- `src/core/domains.ts` (`ALLOWED_DOMAINS`, `validateDomain()`) gates every
+  external request in all targets. Adding an API endpoint requires adding its
+  host to `ALLOWED_DOMAINS`, to `host_permissions` in both extension manifests,
+  and to `@connect` in the userscript metadata. Keep the three lists in sync.
 - In extensions, config changes arrive asynchronously via
   `browser.storage.onChanged`. Do not assume a config value read at init stays
   current.
@@ -225,7 +224,7 @@ for the recovery procedure.
   values.
 - `src/core/config/config-fields.ts`: the settings source of truth.
 - `src/core/migrations.ts`: persisted-data migrations.
-- `src/targets/extension/domains.ts`: allowed external hosts.
+- `src/core/domains.ts`: allowed external hosts.
 - `.github/`: templates and workflows.
 - [`CONTRIBUTING.md`](CONTRIBUTING.md),
   [`docs/STORE_PUBLISHING.md`](docs/STORE_PUBLISHING.md): contributor and

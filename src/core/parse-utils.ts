@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
+const IMDB_ID_PATTERN = /^tt\d+$/;
+
 /**
  * Error thrown when untrusted input fails to parse.
  *
@@ -25,6 +27,16 @@ export class ParseError extends Error {
  */
 export function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Checks that a value is an IMDb title ID of "tt" followed by one or more digits.
+ *
+ * @param value - Candidate IMDb ID.
+ * @returns True when the value matches the expected IMDb title ID format.
+ */
+export function isValidImdbId(value: string): boolean {
+    return IMDB_ID_PATTERN.test(value);
 }
 
 /**
@@ -58,6 +70,22 @@ export function requiredString(record: Record<string, unknown>, key: string): st
 }
 
 /**
+ * Reads a required IMDb ID field.
+ *
+ * @param record - Parsed object.
+ * @param key - Field name.
+ * @returns The field value.
+ * @throws ParseError when the field is absent or is not a valid IMDb ID.
+ */
+export function requiredImdbId(record: Record<string, unknown>, key: string): string {
+    const value = record[key];
+    if (typeof value !== 'string' || !isValidImdbId(value)) {
+        throw new ParseError(`expected IMDb ID at "${key}"`);
+    }
+    return value;
+}
+
+/**
  * Reads an optional string field. An absent or null field is treated as
  * undefined and does not throw; only a value of the wrong type does.
  *
@@ -70,6 +98,24 @@ export function optionalString(record: Record<string, unknown>, key: string): st
     const value = record[key];
     if (value === undefined || value === null) return undefined;
     if (typeof value !== 'string') throw new ParseError(`expected string at "${key}"`);
+    return value;
+}
+
+/**
+ * Reads an optional IMDb ID field. An absent or null field is treated as
+ * undefined; a wrong type or an invalid ID throws.
+ *
+ * @param record - Parsed object.
+ * @param key - Field name.
+ * @returns The field value or undefined.
+ * @throws ParseError when the field is present but is not a valid IMDb ID.
+ */
+export function optionalImdbId(record: Record<string, unknown>, key: string): string | undefined {
+    const value = record[key];
+    if (value === undefined || value === null) return undefined;
+    if (typeof value !== 'string' || !isValidImdbId(value)) {
+        throw new ParseError(`expected IMDb ID at "${key}"`);
+    }
     return value;
 }
 

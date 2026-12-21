@@ -35,6 +35,15 @@ describe('handleFetchMessage', () => {
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
+    it('returns a validation error for an http URL with an allowlisted host', async () => {
+        const fetchMock = stubFetch({ ok: true, json: () => Promise.resolve({}) });
+
+        const result = await handleFetchMessage('http://www.omdbapi.com/?apikey=k', { responseType: 'json' });
+
+        expect(result).toEqual({ ok: false, error: 'Invalid URL' });
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
     it('returns a validation error for an unparseable URL', async () => {
         const fetchMock = stubFetch({ ok: true, json: () => Promise.resolve({}) });
 

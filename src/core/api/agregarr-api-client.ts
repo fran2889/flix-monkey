@@ -9,6 +9,7 @@ import {
     optionalNumber,
     ParseError,
     parseRequiredItems,
+    requiredImdbId,
     requiredString,
 } from '../parse-utils';
 import { Title } from '../title';
@@ -111,9 +112,10 @@ function parseImdbSuggestionsResponse(raw: unknown): ImdbSuggestionsResponse {
 
 function parseImdbSuggestionsResult(raw: unknown): ImdbSuggestionsResult {
     assertRecord(raw);
+    const qid = requiredString(raw, 'qid');
     return {
-        qid: requiredString(raw, 'qid'),
-        id: requiredString(raw, 'id'),
+        qid,
+        id: AGREGARR_TITLE_TYPES.has(qid) ? requiredImdbId(raw, 'id') : requiredString(raw, 'id'),
         l: requiredString(raw, 'l'),
         // People and other results have no release year.
         y: optionalNumber(raw, 'y'),
@@ -138,7 +140,7 @@ function parseAgregarrRatings(raw: unknown): AgregarrRatingEntry[] {
 function parseAgregarrRatingEntry(raw: unknown): AgregarrRatingEntry {
     assertRecord(raw);
     return {
-        imdbId: requiredString(raw, 'imdbId'),
+        imdbId: requiredImdbId(raw, 'imdbId'),
         // rating and votes are null when the title is unknown.
         rating: optionalNumber(raw, 'rating'),
         votes: optionalNumber(raw, 'votes'),

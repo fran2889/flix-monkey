@@ -140,8 +140,14 @@ function getErrorDetails(error: unknown): {
     const flixError = error instanceof FlixMonkeyError ? error : undefined;
     return {
         message: error instanceof Error ? error.message : '',
-        url: flixError?.url,
+        url: redactUrl(flixError?.url),
         status: flixError?.status,
         body: flixError?.body,
     };
+}
+
+function redactUrl(url: string | undefined): string | undefined {
+    if (url === undefined) return undefined;
+    const queryIndex = url.search(/[?#]/);
+    return queryIndex === -1 ? url : url.slice(0, queryIndex);
 }
