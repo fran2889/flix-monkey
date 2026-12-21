@@ -769,6 +769,162 @@ describe('FlixMonkeyApp', () => {
         });
     });
 
+    describe('same-title fan-out', () => {
+        const buildFixture = () => {
+            const dependencies = buildAppDependencies();
+            const card = document.createElement('div');
+            const modal = document.createElement('div');
+            document.body.append(card, modal);
+            vi.spyOn(dependencies.surfaces, 'discover').mockReturnValue([
+                { container: card, title: 'Shared Movie', fadeable: true, showFadeToggle: false },
+                { container: modal, title: 'Shared Movie', fadeable: false, showFadeToggle: true },
+            ]);
+            const injectOverlay = vi.spyOn(dependencies.renderer, 'injectOverlay').mockImplementation(() => undefined);
+            const applyFade = vi.spyOn(dependencies.renderer, 'applyFade').mockImplementation(() => undefined);
+            vi.spyOn(dependencies.renderer, 'hasOverlay').mockReturnValue(false);
+            vi.spyOn(dependencies.renderer, 'isLoading').mockReturnValue(false);
+            vi.spyOn(dependencies.renderer, 'ensureRelative').mockImplementation(() => undefined);
+            const injectLoadingOverlay = vi
+                .spyOn(dependencies.renderer, 'injectLoadingOverlay')
+                .mockImplementation(() => undefined);
+            vi.spyOn(dependencies.renderer, 'injectStyles').mockImplementation(() => undefined);
+            const removeLoadingOverlay = vi
+                .spyOn(dependencies.renderer, 'removeLoadingOverlay')
+                .mockImplementation(() => undefined);
+            vi.spyOn(dependencies.fadeManager, 'getOverride').mockResolvedValue('always');
+            const getData = vi
+                .spyOn(dependencies.api, 'getData')
+                .mockResolvedValue(
+                    buildTitle()
+                        .withDisplayTitle('Shared Movie')
+                        .withImdbId('tt1')
+                        .withImdbRating(5)
+                        .withSource('agregarr')
+                        .build()
+                );
+            const refreshData = vi
+                .spyOn(dependencies.api, 'refreshData')
+                .mockResolvedValue(
+                    buildTitle()
+                        .withDisplayTitle('Shared Movie')
+                        .withImdbId('tt1')
+                        .withImdbRating(7)
+                        .withSource('agregarr')
+                        .build()
+                );
+            const app = new FlixMonkeyApp(
+                dependencies.logger,
+                dependencies.cache,
+                dependencies.fadeManager,
+                dependencies.overrideManager,
+                dependencies.renderer,
+                dependencies.surfaces,
+                dependencies.api
+            );
+            return {
+                app,
+                card,
+                modal,
+                injectLoadingOverlay,
+                injectOverlay,
+                removeLoadingOverlay,
+                applyFade,
+                getData,
+                refreshData,
+                logger: dependencies.logger,
+            };
+        };
+
+        const interactionFor = (
+            injectOverlay: { mock: { calls: [HTMLElement, Title, OverlayInteraction][] } },
+            container: HTMLElement
+        ): OverlayInteraction => {
+            const call = injectOverlay.mock.calls.find(([candidate]) => candidate === container);
+            if (!call) throw new Error('overlay was not injected for container');
+            return call[2];
+        };
+
+        it('shares one lookup across same-title containers and preserves their fade metadata', async () => {
+            const { app, card, modal, injectOverlay, applyFade, getData } = buildFixture();
+
+            app.init();
+            await flushAsyncWork();
+
+            expect(getData).toHaveBeenCalledTimes(1);
+            expect(getData).toHaveBeenCalledWith('Shared Movie');
+            expect(applyFade).toHaveBeenCalledWith(card, true);
+            expect(applyFade).toHaveBeenCalledWith(modal, false);
+            expect(interactionFor(injectOverlay, card).fadeToggleState).toBeUndefined();
+            expect(interactionFor(injectOverlay, card).onFadeToggleClick).toBeUndefined();
+            expect(interactionFor(injectOverlay, modal).fadeToggleState).toBe('always');
+            expect(interactionFor(injectOverlay, modal).onFadeToggleClick).toEqual(expect.any(Function));
+        });
+
+        it('refreshes same-title containers once and keeps their fade metadata', async () => {
+            const { app, card, modal, injectOverlay, applyFade, getData, refreshData } = buildFixture();
+            app.init();
+            await flushAsyncWork();
+            const onRefreshClick = interactionFor(injectOverlay, modal).onRefreshClick;
+            injectOverlay.mockClear();
+            applyFade.mockClear();
+
+            if (!onRefreshClick) throw new Error('refresh callback missing');
+            onRefreshClick('Shared Movie');
+            expect(refreshData).toHaveBeenCalledTimes(1);
+
+            await flushAsyncWork();
+
+            expect(refreshData).toHaveBeenCalledTimes(1);
+            expect(refreshData).toHaveBeenCalledWith('Shared Movie');
+            expect(getData).toHaveBeenCalledTimes(1);
+            expect(injectOverlay).toHaveBeenCalledTimes(2);
+            expect(applyFade).toHaveBeenCalledWith(card, true);
+            expect(applyFade).toHaveBeenCalledWith(modal, false);
+            expect(interactionFor(injectOverlay, card).fadeToggleState).toBeUndefined();
+            expect(interactionFor(injectOverlay, card).onFadeToggleClick).toBeUndefined();
+            expect(interactionFor(injectOverlay, modal).fadeToggleState).toBe('always');
+            expect(interactionFor(injectOverlay, modal).onFadeToggleClick).toEqual(expect.any(Function));
+        });
+
+        it('keeps same-title containers independent when rendering one fails', async () => {
+            const { app, card, modal, injectOverlay, removeLoadingOverlay, logger } = buildFixture();
+            injectOverlay.mockImplementation(container => {
+                if (container === card) throw new Error('render failure');
+            });
+            const loggerError = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+
+            app.init();
+            await flushAsyncWork();
+
+            expect(injectOverlay).toHaveBeenCalledWith(card, expect.anything(), expect.anything());
+            expect(injectOverlay).toHaveBeenCalledWith(modal, expect.anything(), expect.anything());
+            expect(removeLoadingOverlay).toHaveBeenCalledWith(card);
+            expect(removeLoadingOverlay).toHaveBeenCalledWith(modal);
+            expect(loggerError).toHaveBeenCalledWith('Failed to decorate "Shared Movie"', expect.any(Error));
+        });
+
+        it('still decorates remaining same-title containers when loading setup fails', async () => {
+            const { app, card, modal, injectLoadingOverlay, injectOverlay, removeLoadingOverlay, getData, logger } =
+                buildFixture();
+            injectLoadingOverlay.mockImplementation(container => {
+                if (container === card) throw new Error('setup failure');
+            });
+            const loggerError = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+
+            app.init();
+            await flushAsyncWork();
+
+            expect(getData).toHaveBeenCalledTimes(1);
+            expect(injectLoadingOverlay).toHaveBeenCalledWith(card, 'Shared Movie');
+            expect(injectLoadingOverlay).toHaveBeenCalledWith(modal, 'Shared Movie');
+            expect(injectOverlay).toHaveBeenCalledTimes(1);
+            expect(injectOverlay).toHaveBeenCalledWith(modal, expect.anything(), expect.anything());
+            expect(removeLoadingOverlay).toHaveBeenCalledWith(modal);
+            expect(removeLoadingOverlay).not.toHaveBeenCalledWith(card);
+            expect(loggerError).toHaveBeenCalledWith('Failed to decorate "Shared Movie"', expect.any(Error));
+        });
+    });
+
     describe('IMDb ID override and refresh handlers', () => {
         let mockOverrideManager: { getImdbId: Mock; setImdbId: Mock };
         let mockCache: { delete: Mock };
@@ -842,6 +998,21 @@ describe('FlixMonkeyApp', () => {
             return promptMock;
         };
 
+        const decorateWithRealRenderer = async (container: HTMLElement): Promise<OverlayInteraction> => {
+            vi.spyOn(surfaces, 'discover').mockReturnValue([
+                { container, title: 'Test Movie', fadeable: false, showFadeToggle: false },
+            ]);
+            vi.spyOn(api, 'getData').mockResolvedValue(buildTitle.ratedMovie());
+            const injectOverlay = vi.spyOn(renderer, 'injectOverlay');
+            const app = new FlixMonkeyApp(appLogger, cache, fadeManager, overrideManager, renderer, surfaces, api);
+            app.init();
+            await flushAsyncWork();
+            const [firstCall] = injectOverlay.mock.calls;
+            if (firstCall === undefined) throw new Error('injectOverlay was not called');
+            const [, , interaction] = firstCall as [HTMLElement, Title, OverlayInteraction];
+            return interaction;
+        };
+
         beforeEach(() => {
             ({
                 logger: appLogger,
@@ -898,7 +1069,7 @@ describe('FlixMonkeyApp', () => {
             await withPromptResult('tt0133093', () => onEditClick('Test Movie'));
 
             expect(mockOverrideManager.setImdbId).toHaveBeenCalledWith('Test Movie', 'tt0133093');
-            expect(mockCache.delete).toHaveBeenCalledWith('test_movie');
+            expect(mockCache.delete).toHaveBeenCalledWith('Test Movie');
         });
 
         it('extracts the IMDb ID from an IMDb URL', async () => {
@@ -909,7 +1080,7 @@ describe('FlixMonkeyApp', () => {
             await withPromptResult('https://www.imdb.com/title/tt0133093/', () => onEditClick('Test Movie'));
 
             expect(mockOverrideManager.setImdbId).toHaveBeenCalledWith('Test Movie', 'tt0133093');
-            expect(mockCache.delete).toHaveBeenCalledWith('test_movie');
+            expect(mockCache.delete).toHaveBeenCalledWith('Test Movie');
         });
 
         it('prefills the prompt with the current override before the API IMDb ID', async () => {
@@ -931,7 +1102,7 @@ describe('FlixMonkeyApp', () => {
 
             await onRefreshClick('Test Movie');
 
-            expect(mockCache.delete).toHaveBeenCalledWith('test_movie');
+            expect(mockCache.delete).toHaveBeenCalledWith('Test Movie');
             expect(mockRenderer.removeLoadingOverlay).toHaveBeenCalled();
         });
 
@@ -949,17 +1120,36 @@ describe('FlixMonkeyApp', () => {
             expect(logger.error).toHaveBeenCalledWith('Failed to edit IMDb ID for "Test Movie"', expect.any(Error));
         });
 
-        it('evicts the cache and logs when refreshing ratings fails', async () => {
+        it('renders the not-found fallback and logs when refreshing ratings fails', async () => {
             mockCache.delete.mockRejectedValue(new Error('storage failure'));
             const container = document.createElement('div');
             document.body.appendChild(container);
-            const { onRefreshClick, logger } = await decorateAndCaptureActions(container);
+            const loggerError = vi.spyOn(appLogger, 'error');
+            const interaction = await decorateWithRealRenderer(container);
 
-            void onRefreshClick('Test Movie');
+            interaction.onRefreshClick?.('Test Movie');
 
             await flushAsyncWork();
-            expect(mockCache.delete).toHaveBeenCalledWith('test_movie');
-            expect(logger.error).toHaveBeenCalledWith('Failed to refresh ratings for "Test Movie"', expect.any(Error));
+            expect(container.querySelector('.fm-search')).not.toBeNull();
+            expect(container.querySelector('.fm-loading')).toBeNull();
+            expect(mockCache.delete).toHaveBeenCalledWith('Test Movie');
+            expect(loggerError).toHaveBeenCalledWith('Failed to refresh ratings for "Test Movie"', expect.any(Error));
+        });
+
+        it('renders the not-found fallback when refreshing ratings times out', async () => {
+            const container = document.createElement('div');
+            document.body.appendChild(container);
+            const refreshData = vi.spyOn(api, 'refreshData').mockReturnValue(new Promise(() => {}));
+            const loggerError = vi.spyOn(appLogger, 'error');
+            const interaction = await decorateWithRealRenderer(container);
+
+            interaction.onRefreshClick?.('Test Movie');
+
+            await vi.advanceTimersByTimeAsync(LOOKUP_TIMEOUT_MS + 1);
+            expect(refreshData).toHaveBeenCalledWith('Test Movie');
+            expect(container.querySelector('.fm-search')).not.toBeNull();
+            expect(container.querySelector('.fm-loading')).toBeNull();
+            expect(loggerError).toHaveBeenCalledWith('Failed to decorate "Test Movie"', expect.any(Error));
         });
     });
 });
