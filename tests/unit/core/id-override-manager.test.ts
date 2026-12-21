@@ -103,8 +103,9 @@ describe('IdOverrideManager', () => {
         it.each(['m1', 'nm123', 'tt', 'tt123abc', ''])(
             'rejects the invalid IMDb ID %s without writing storage',
             async imdbId => {
-                await expect(manager.setImdbId('The Matrix', imdbId)).rejects.toThrow(ParseError);
-                await expect(manager.setImdbId('The Matrix', imdbId)).rejects.toThrow('invalid IMDb ID');
+                const rejection = manager.setImdbId('The Matrix', imdbId);
+                await expect(rejection).rejects.toThrow(ParseError);
+                await expect(rejection).rejects.toThrow(`invalid IMDb ID "${imdbId}"`);
                 expect(mockAdapter.storageSet).not.toHaveBeenCalled();
             }
         );
