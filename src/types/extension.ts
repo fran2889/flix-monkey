@@ -11,7 +11,14 @@
  * bodies are capped at 200 characters when an HTTP response is available.
  */
 export type FetchProxyResponse =
-    { ok: true; data: unknown } | { ok: false; error: string; status?: number; body?: string | undefined };
+    | { ok: true; data: unknown }
+    | {
+          ok: false;
+          error: string;
+          status?: number;
+          body?: string | undefined;
+          retryAfter?: string | undefined;
+      };
 
 /**
  * Actions available in the settings UI.

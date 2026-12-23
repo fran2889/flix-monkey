@@ -161,26 +161,29 @@ describe('WebExtensionAdapter', () => {
             ['a failure with a non-string error', { ok: false, error: 42 }],
             ['a failure with a non-number status', { ok: false, error: 'Not Found', status: '404' }],
             ['a failure with a non-string body', { ok: false, error: 'Not Found', body: {} }],
+            ['a failure with a non-string retryAfter', { ok: false, error: 'HTTP 429', retryAfter: 30 }],
         ])('rejects %s as an empty background response', async (_label, payload) => {
             mockedBrowser.runtime.sendMessage.mockResolvedValue(payload);
             await expect(adapter.httpFetch('https://api.example.com')).rejects.toThrow('empty background response');
         });
-        it('includes the URL, status, and body on an HTTP error from the background', async () => {
-            expect.assertions(3);
+        it('includes the URL, status, body, and Retry-After on an HTTP error from the background', async () => {
+            expect.assertions(4);
             mockedBrowser.runtime.sendMessage.mockResolvedValue({
                 ok: false,
                 error: 'HTTP 403',
                 status: 403,
                 body: 'Forbidden',
+                retryAfter: '60',
             });
 
             try {
                 await adapter.httpFetch('https://api.example.com/test');
             } catch (e: unknown) {
-                const err = e as Error & { url?: string; status?: number; body?: string };
+                const err = e as Error & { url?: string; status?: number; body?: string; retryAfter?: string };
                 expect(err.url).toBe('https://api.example.com/test');
                 expect(err.status).toBe(403);
                 expect(err.body).toBe('Forbidden');
+                expect(err.retryAfter).toBe('60');
             }
         });
         it('includes the URL on an empty background response', async () => {

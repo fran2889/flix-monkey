@@ -42,9 +42,11 @@ export class DisabledClientsManager {
 
     /**
      * Disables an API client for the specified duration to prevent redundant requests after failures.
+     * Callers use `CLIENT_DISABLE_DURATION` for authentication failures and a shorter backoff for
+     * rate limits.
      *
      * @param source - The API provider identifier to disable.
-     * @param durationMs - Lockout duration in milliseconds (typically CLIENT_DISABLE_DURATION).
+     * @param durationMs - Lockout duration in milliseconds.
      */
     async disable(source: ApiSourceType, durationMs: number): Promise<void> {
         const until = Date.now() + durationMs;

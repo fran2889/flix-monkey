@@ -196,6 +196,23 @@ describe('UserscriptAdapter', () => {
                 expect(err.body).toBe('Invalid API key');
             }
         });
+        it('includes the Retry-After header on an HTTP error', async () => {
+            expect.assertions(1);
+            GM_xmlhttpRequest.mockImplementation(({ onload }: XHRCallbacks) => {
+                onload?.({
+                    status: 429,
+                    responseText: 'slow down',
+                    responseHeaders: 'Content-Type: text/plain\r\nretry-after: 45\r\n',
+                });
+            });
+
+            try {
+                await adapter.httpFetch('https://www.omdbapi.com/api');
+            } catch (e: unknown) {
+                const err = e as Error & { retryAfter?: string };
+                expect(err.retryAfter).toBe('45');
+            }
+        });
         it('truncates the error body to 200 characters', async () => {
             expect.assertions(1);
             const longBody = 'x'.repeat(500);

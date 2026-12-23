@@ -4,6 +4,7 @@
  */
 import type { ApiClient } from './api/base-api-client';
 import type { CacheEntry, CacheStore } from './cache/index';
+import { CLIENT_BACKOFF_DURATION } from './constants';
 import type { DisabledClientsManager } from './disabled-clients';
 import type { Logger } from './logger';
 import { Title } from './title';
@@ -28,8 +29,9 @@ export class ApiClientManager {
 
     /**
      * Resolves rating data from cache or the configured client. Failed lookups return a
-     * not-found Title; client errors with a 4xx status disable that client. Concurrent
-     * calls for the same display title share one cache-read, fetch, and cache-write
+     * not-found Title. HTTP 401 and 403 responses disable that client; HTTP 429 applies a
+     * short backoff without clearing the queue; other 4xx responses keep the client healthy.
+     * Concurrent calls for the same display title share one cache-read, fetch, and cache-write
      * operation, including any refresh queued for that title.
      *
      * @param displayTitle - Title to look up
@@ -112,18 +114,31 @@ export class ApiClientManager {
             this.#logger.debug(`Successfully retrieved ratings for "${displayTitle}" from ${data.source}`);
             return data;
         } catch (err: unknown) {
-            const { message, url, status: httpStatus, body } = getErrorDetails(err);
-            const isHttpError = httpStatus !== undefined && Number.isInteger(httpStatus) && httpStatus >= 400;
-            if (isHttpError && httpStatus < 500) {
-                await this.#client.disable();
-            }
-            this.#logger[isHttpError ? 'error' : 'warn'](`Failed to fetch ratings for "${displayTitle}": ${message}`, {
-                url,
-                status: httpStatus,
-                body,
-            });
+            await this.#handleError(displayTitle, err);
             return Title.notFound(displayTitle, this.#client.source);
         }
+    }
+
+    async #handleError(displayTitle: string, error: unknown): Promise<void> {
+        const { message, url, status, body, retryAfter } = getErrorDetails(error);
+        const isHttpError = isHttpErrorStatus(status);
+        if (isHttpError) {
+            if (status === 401 || status === 403) {
+                await this.#client.disable();
+            } else if (status === 429) {
+                await this.#backoff(retryAfter);
+            }
+        }
+        this.#logger[isHttpError ? 'error' : 'warn'](`Failed to fetch ratings for "${displayTitle}": ${message}`, {
+            url,
+            status,
+            body,
+        });
+    }
+
+    async #backoff(retryAfter: string | undefined): Promise<void> {
+        const durationMs = parseRetryAfter(retryAfter) ?? CLIENT_BACKOFF_DURATION;
+        await this.#disabledManager.disable(this.#client.source, durationMs);
     }
 
     get disabledManager(): DisabledClientsManager {
@@ -136,6 +151,7 @@ function getErrorDetails(error: unknown): {
     url: string | undefined;
     status: number | undefined;
     body: string | undefined;
+    retryAfter: string | undefined;
 } {
     const flixError = error instanceof FlixMonkeyError ? error : undefined;
     return {
@@ -143,6 +159,7 @@ function getErrorDetails(error: unknown): {
         url: redactUrl(flixError?.url),
         status: flixError?.status,
         body: flixError?.body,
+        retryAfter: flixError?.retryAfter,
     };
 }
 
@@ -150,4 +167,22 @@ function redactUrl(url: string | undefined): string | undefined {
     if (url === undefined) return undefined;
     const queryIndex = url.search(/[?#]/);
     return queryIndex === -1 ? url : url.slice(0, queryIndex);
+}
+
+function isHttpErrorStatus(status: number | undefined): boolean {
+    return status !== undefined && Number.isInteger(status) && status >= 400;
+}
+
+function parseRetryAfter(value: string | undefined): number | undefined {
+    if (value === undefined) return undefined;
+    const trimmed = value.trim();
+    if (trimmed === '') return undefined;
+    if (/^\d+$/.test(trimmed)) {
+        const seconds = Number(trimmed);
+        return Number.isFinite(seconds) ? seconds * 1000 : undefined;
+    }
+    if (!/[a-z]/i.test(trimmed)) return undefined;
+    const timestamp = Date.parse(trimmed);
+    if (Number.isNaN(timestamp)) return undefined;
+    return Math.max(0, timestamp - Date.now());
 }

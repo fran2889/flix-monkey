@@ -138,7 +138,9 @@ export class WebExtensionAdapter extends PlatformAdapter {
                 throw new FlixMonkeyError('empty background response', url);
             }
             if (!response.ok) {
-                throw new FlixMonkeyError(response.error, url, response.status, response.body);
+                const error = new FlixMonkeyError(response.error, url, response.status, response.body);
+                error.retryAfter = response.retryAfter;
+                throw error;
             }
             return response.data;
         } finally {
@@ -169,11 +171,13 @@ function parseFetchResponse(value: unknown): FetchProxyResponse | undefined {
     try {
         const status = optionalNumber(value, 'status');
         const body = optionalString(value, 'body');
+        const retryAfter = optionalString(value, 'retryAfter');
         return {
             ok: false,
             error: requiredString(value, 'error'),
             ...(status === undefined ? {} : { status }),
             ...(body === undefined ? {} : { body }),
+            ...(retryAfter === undefined ? {} : { retryAfter }),
         };
     } catch (error: unknown) {
         if (error instanceof ParseError) return undefined;
