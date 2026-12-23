@@ -121,6 +121,35 @@ describe('ApiClientManager', () => {
             });
             expect(mockLogger.error).not.toHaveBeenCalled();
         });
+        it('returns the fetched title and logs when the cache write rejects', async () => {
+            const fetched = buildTitle()
+                .withDisplayTitle('Quota Movie')
+                .withApiTitle('Quota Movie')
+                .withImdbRating(8)
+                .withSource('xmdb')
+                .build();
+            const mockCache = {
+                read: vi.fn().mockResolvedValue(undefined),
+                delete: vi.fn(),
+                write: vi.fn().mockRejectedValue(new Error('QuotaExceededError')),
+            };
+            const mockClient: ApiClient = {
+                source: 'xmdb',
+                getStatus: vi.fn().mockResolvedValue({ healthy: true }),
+                fetch: vi.fn().mockResolvedValue(fetched),
+                disable: vi.fn(),
+            };
+            const mockLogger = buildLogger().build();
+            const manager = new ApiClientManager(mockLogger, mockCache, disabledManager, mockClient);
+
+            const result = await manager.getData('Quota Movie');
+
+            expect(result).toBe(fetched);
+            expect(mockClient.disable).not.toHaveBeenCalled();
+            expect(mockLogger.warn).toHaveBeenCalledWith('Failed to persist cache entry for "Quota Movie"', {
+                error: expect.any(Error),
+            });
+        });
         it('disables the client on a 4xx HTTP error', async () => {
             const mockCache = { read: vi.fn().mockResolvedValue(undefined), delete: vi.fn(), write: vi.fn() };
             const error = new FlixMonkeyError('HTTP 401', 'https://api.example.com', 401, 'Unauthorized');
