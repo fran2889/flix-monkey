@@ -10,6 +10,7 @@ import {
     CONFIG_FIELDS,
     isActionField,
     isCompleteSettingsMap,
+    isSecretField,
     isSettingField,
 } from '../../../../src/core/config/index';
 
@@ -46,6 +47,10 @@ describe('CONFIG_FIELDS', () => {
             let field: SettingConfigField;
             beforeEach(() => {
                 field = findSettingField(key);
+            });
+
+            it('is marked as a secret field', () => {
+                expect(isSecretField(field)).toBe(true);
             });
 
             it('accepts a valid key when the provider is selected', () => {
