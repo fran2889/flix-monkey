@@ -73,7 +73,6 @@ export class CacheManager implements CacheStore {
         } catch (error: unknown) {
             if (!(error instanceof ParseError) && !(error instanceof SyntaxError)) throw error;
             this.#logger.warn('Cache entry corrupt, treating as miss', { key, displayTitle, error });
-            await this.#deleteInvalid(key);
             return undefined;
         }
     }
@@ -196,10 +195,7 @@ export class CacheManager implements CacheStore {
      */
     async #clearRatings(key: string, updates: Record<string, string>): Promise<boolean> {
         const raw = await this.#adapter.storageGet(key);
-        if (raw === undefined) {
-            await this.#adapter.storageDelete(key);
-            return true;
-        }
+        if (raw === undefined) return true;
 
         try {
             const retained = CacheEntry.fromJSON(raw).withoutRatings();
