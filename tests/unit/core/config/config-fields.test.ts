@@ -11,6 +11,7 @@ import {
     isActionField,
     isCompleteSettingsMap,
     isSettingField,
+    validateSettingValue,
 } from '../../../../src/core/config/index';
 
 function findSettingField(key: string): SettingConfigField {
@@ -95,6 +96,20 @@ describe('CONFIG_FIELDS', () => {
                 expect(typeof field.validate?.(val)).toBe('string');
                 expect(field.validate?.(val)).toBe('Cache duration must be -1 or a positive integer');
             });
+        });
+    });
+
+    describe('validateSettingValue', () => {
+        it.each([true, false])('rejects the non-string text value %s', value => {
+            const field = findSettingField('xmdbApiKey');
+
+            expect(validateSettingValue(field, value, { apiClient: 'xmdb' })).toBe('Value must be a string');
+        });
+
+        it('defers a missing text value to the field validator', () => {
+            const field = findSettingField('xmdbApiKey');
+
+            expect(validateSettingValue(field, undefined, { apiClient: 'xmdb' })).toBe('XMDb API Key is required');
         });
     });
 

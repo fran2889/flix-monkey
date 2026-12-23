@@ -103,6 +103,34 @@ describe('ConfigManager', () => {
             );
         });
 
+        it.each([
+            ['fadeRatingThreshold', 'not-a-number'],
+            ['cacheTtlNoRating', '5.5'],
+            ['showRtRating', 'yes'],
+        ] as const)('falls back to the default when stored %s fails validation', (key, stored) => {
+            const config = new ConfigManager(
+                buildMockAdapter()
+                    .withConfigGetReturning((configKey: ConfigKey) => (configKey === key ? stored : undefined))
+                    .build(),
+                buildLogger().build()
+            );
+            expect(config.get(key)).toBe(String(CONFIG_DEFAULTS[key]));
+        });
+
+        it.each([
+            ['fadeRatingThreshold', '5.0'],
+            ['xmdbApiKey', 'secret-key'],
+        ] as const)('reads only %s from the adapter', (key, stored) => {
+            const adapter = buildMockAdapter()
+                .withConfigGetReturning((configKey: ConfigKey) => (configKey === key ? stored : undefined))
+                .build();
+            const config = new ConfigManager(adapter, buildLogger().build());
+
+            expect(config.get(key)).toBe(stored);
+            expect(adapter.configGet).toHaveBeenCalledOnce();
+            expect(adapter.configGet).toHaveBeenCalledWith(key);
+        });
+
         it('throws for an unknown key', () => {
             const config = new ConfigManager(buildMockAdapter().build(), buildLogger().build());
             expect(() => config.get('nonExistentKey' as ConfigKey)).toThrow(
