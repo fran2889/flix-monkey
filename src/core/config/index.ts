@@ -22,6 +22,7 @@ export {
     GROUPS,
     isActionField,
     isCompleteSettingsMap,
+    isSecretField,
     isSettingField,
     ROW_LABELS,
 } from './config-fields';

@@ -12,7 +12,7 @@ import type {
     SelectOption,
     SettingConfigField,
 } from '../config/index';
-import { GROUPS, isActionField, isSettingField, ROW_LABELS } from '../config/index';
+import { GROUPS, isActionField, isSecretField, isSettingField, ROW_LABELS } from '../config/index';
 import { AUTOSAVE_DEBOUNCE_MS } from '../constants';
 import { SETTINGS_STYLES } from './styles';
 
@@ -303,6 +303,10 @@ export class SettingsView {
         if (field.type === 'checkbox') {
             textInput.type = 'checkbox';
             textInput.checked = Boolean(this.#settingValue(field.key, settings, field.default));
+        } else if (isSecretField(field)) {
+            textInput.type = 'password';
+            textInput.value = String(this.#settingValue(field.key, settings, field.default));
+            textInput.autocomplete = 'off';
         } else {
             textInput.type = 'text';
             textInput.value = String(this.#settingValue(field.key, settings, field.default));

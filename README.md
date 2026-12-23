@@ -112,6 +112,8 @@ userscript, reload the page after changing settings.
 | OMDb API Key    | _empty_  | [Get a free API key](https://www.omdbapi.com/apikey.aspx). Required when OMDb is selected |
 | XMDb API Key    | _empty_  | [Get a free API key](https://xmdbapi.com/api-key). Required when XMDb is selected         |
 
+API key fields are rendered as masked password inputs.
+
 ### Fade Settings
 
 | Option            | Default | Description                                                                                                |
