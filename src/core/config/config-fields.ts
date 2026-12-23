@@ -357,7 +357,7 @@ function normalizeSettingValue(field: SettingConfigField, rawValue: unknown): Co
         if (normalized === 'false') return false;
         return undefined;
     }
-    if (typeof rawValue === 'string' || typeof rawValue === 'boolean' || typeof rawValue === 'number') {
+    if (typeof rawValue === 'string' || typeof rawValue === 'number') {
         return String(rawValue);
     }
     return undefined;

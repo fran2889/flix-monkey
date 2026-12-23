@@ -141,6 +141,18 @@ describe('SettingsUI', () => {
             );
             expect((container.querySelector('#fm-status') as HTMLElement)?.className).toBe('status status--error');
         });
+        it('does not persist when a select value is not an allowed option', async () => {
+            await settingsUI.render(container);
+            const apiClientInput = container.querySelector('[id="fm-apiClient"]') as HTMLSelectElement;
+            apiClientInput.value = 'unknown-provider';
+
+            await settingsUI.save();
+
+            expect(mockAdapter.storageSetMany).not.toHaveBeenCalled();
+            expect(container.querySelector('#fm-status')?.textContent).toBe(
+                'Value must be one of the available options'
+            );
+        });
         it('does not persist when the selected provider key is missing', async () => {
             await settingsUI.render(container);
             const apiClientInput = container.querySelector('[id="fm-apiClient"]') as HTMLSelectElement;

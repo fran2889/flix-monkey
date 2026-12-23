@@ -107,6 +107,7 @@ describe('ConfigManager', () => {
             ['fadeRatingThreshold', 'not-a-number'],
             ['cacheTtlNoRating', '5.5'],
             ['showRtRating', 'yes'],
+            ['xmdbApiKey', true],
         ] as const)('falls back to the default when stored %s fails validation', (key, stored) => {
             const config = new ConfigManager(
                 buildMockAdapter()

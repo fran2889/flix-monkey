@@ -255,6 +255,7 @@ describe('SettingsView', () => {
                 showRtRating: 'yes',
                 apiClient: 'unknown-provider',
                 xmdbApiKey: 'stored-key',
+                omdbApiKey: true,
             });
 
             expect((container.querySelector('#fm-fadeRatingThreshold') as HTMLInputElement).value).toBe('6.0');
@@ -263,6 +264,7 @@ describe('SettingsView', () => {
             expect((container.querySelector('#fm-showRtRating') as HTMLInputElement).checked).toBe(false);
             expect((container.querySelector('#fm-apiClient') as HTMLSelectElement).value).toBe('agregarr');
             expect((container.querySelector('#fm-xmdbApiKey') as HTMLInputElement).value).toBe('stored-key');
+            expect((container.querySelector('#fm-omdbApiKey') as HTMLInputElement).value).toBe('');
         });
 
         it('uses configured defaults for optional rating fields', () => {
