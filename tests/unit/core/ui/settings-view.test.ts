@@ -247,7 +247,7 @@ describe('SettingsView', () => {
             const input = container.querySelector('#fm-xmdbApiKey') as HTMLInputElement;
             expect(input.type).toBe('password');
             expect(input.value).toBe('stored-key');
-            expect(input.autocomplete).toBe('off');
+            expect(input.autocomplete).toBe('new-password');
         });
 
         it('uses configured defaults for optional rating fields', () => {

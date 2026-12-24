@@ -49,10 +49,6 @@ describe('CONFIG_FIELDS', () => {
                 field = findSettingField(key);
             });
 
-            it('is marked as a secret field', () => {
-                expect(isSecretField(field)).toBe(true);
-            });
-
             it('accepts a valid key when the provider is selected', () => {
                 expect(field.validate!('valid-key', { apiClient: provider })).toBeUndefined();
             });
@@ -68,6 +64,10 @@ describe('CONFIG_FIELDS', () => {
             it('accepts an empty key when the provider is not selected', () => {
                 expect(field.validate!('', { apiClient: 'agregarr' })).toBeUndefined();
             });
+        });
+
+        it.each(['xmdbApiKey', 'omdbApiKey'])('%s is marked as a secret field', key => {
+            expect(isSecretField(findSettingField(key))).toBe(true);
         });
 
         describe('fadeRatingThreshold validation', () => {
