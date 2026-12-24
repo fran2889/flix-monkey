@@ -306,7 +306,7 @@ export class SettingsView {
         } else if (isSecretField(field)) {
             textInput.type = 'password';
             textInput.value = String(this.#settingValue(field.key, settings, field.default));
-            textInput.autocomplete = 'off';
+            textInput.autocomplete = 'new-password';
         } else {
             textInput.type = 'text';
             textInput.value = String(this.#settingValue(field.key, settings, field.default));

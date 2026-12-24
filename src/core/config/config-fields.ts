@@ -339,7 +339,7 @@ export type SettingKey = Exclude<ConfigFieldKey, ActionKey>;
  * @param field - Setting field to inspect.
  * @returns True when the field stores a secret such as an API key.
  */
-export function isSecretField(field: SettingConfigField): boolean {
+export function isSecretField(field: SettingConfigField): field is TextConfigField & { secret: true } {
     return field.type === 'text' && field.secret === true;
 }
 
