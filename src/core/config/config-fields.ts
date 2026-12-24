@@ -333,6 +333,104 @@ export type ActionKey = Extract<(typeof CONFIG_FIELDS)[number], { type: 'action'
 /** Key of a field that stores a user-configurable value. */
 export type SettingKey = Exclude<ConfigFieldKey, ActionKey>;
 
+const settingFieldsByKey = new Map<string, SettingConfigField>();
+for (const field of CONFIG_FIELDS) {
+    if (isSettingField(field)) settingFieldsByKey.set(field.key, field);
+}
+
+/**
+ * Looks up the field definition for a setting key.
+ *
+ * @param key - Setting key to look up.
+ * @returns The matching setting field, or undefined for unknown or action keys.
+ */
+export function getSettingField(key: string): SettingConfigField | undefined {
+    return settingFieldsByKey.get(key);
+}
+
+/**
+ * Normalizes a stored or form value to the field's string or boolean shape.
+ *
+ * @param field - Field definition for the value.
+ * @param rawValue - Raw value read from storage or a form control.
+ * @returns Normalized value, or undefined when the value cannot represent the field type.
+ */
+function normalizeSettingValue(field: SettingConfigField, rawValue: unknown): ConfigValueType | undefined {
+    if (rawValue === undefined || rawValue === null) return undefined;
+    if (field.type === 'checkbox') {
+        if (typeof rawValue === 'boolean') return rawValue;
+        if (rawValue === 'true') return true;
+        if (rawValue === 'false') return false;
+        return undefined;
+    }
+    if (typeof rawValue === 'string' || typeof rawValue === 'number') {
+        return String(rawValue);
+    }
+    return undefined;
+}
+
+/**
+ * Validates a candidate value using the field's type rules and custom validator.
+ *
+ * @param field - Field definition to validate against.
+ * @param value - Candidate value to validate.
+ * @param allValues - All candidate values, used by cross-field validators.
+ * @returns Error message when invalid, or undefined when valid.
+ */
+export function validateSettingValue(
+    field: SettingConfigField,
+    value: ConfigValueType | undefined,
+    allValues?: Record<string, unknown>
+): string | undefined {
+    const typeError = validateSettingType(field, value);
+    return typeError ?? field.validate?.(value, allValues);
+}
+
+function validateSettingType(field: SettingConfigField, value: ConfigValueType | undefined): string | undefined {
+    if (field.type === 'checkbox') {
+        const validBoolean = typeof value === 'boolean' || value === 'true' || value === 'false';
+        return validBoolean ? undefined : 'Value must be a boolean';
+    }
+    if (field.type === 'select') {
+        const allowed = field.options.map(option => (typeof option === 'string' ? option : option[0]));
+        return typeof value === 'string' && allowed.includes(value)
+            ? undefined
+            : 'Value must be one of the available options';
+    }
+    return value === undefined || typeof value === 'string' ? undefined : 'Value must be a string';
+}
+
+/**
+ * Validates a stored or form value and falls back to the field default when invalid.
+ *
+ * @param field - Field definition to resolve against.
+ * @param rawValue - Raw value read from storage or a form control.
+ * @returns The normalized valid value, or the field default.
+ */
+export function resolveSettingValue(field: SettingConfigField, rawValue: unknown): ConfigValueType {
+    const normalized = normalizeSettingValue(field, rawValue);
+    if (normalized === undefined) return field.default;
+    return validateSettingValue(field, normalized) === undefined ? normalized : field.default;
+}
+
+/**
+ * Revalidates raw stored values for a list of setting fields.
+ *
+ * @param fields - Setting fields to resolve.
+ * @param values - Raw values keyed by field key.
+ * @returns Validated values keyed by field key, with invalid values replaced by defaults.
+ */
+export function resolveSettingValues(
+    fields: readonly SettingConfigField[],
+    values: Record<string, unknown>
+): Record<string, ConfigValueType> {
+    const resolved: Record<string, ConfigValueType> = {};
+    for (const field of fields) {
+        resolved[field.key] = resolveSettingValue(field, values[field.key]);
+    }
+    return resolved;
+}
+
 /**
  * Narrows a setting field to a masked secret field.
  *
@@ -370,12 +468,3 @@ if (!isCompleteSettingsMap(configDefaults)) {
 
 /** Default values for all settings-bearing config fields. */
 export const CONFIG_DEFAULTS: Record<SettingKey, ConfigValueType> = configDefaults;
-
-const configSelectAllowed: Partial<Record<ConfigFieldKey, readonly string[]>> = {};
-for (const field of CONFIG_FIELDS) {
-    if (field.type !== 'select') continue;
-    configSelectAllowed[field.key] = field.options.map(o => (typeof o === 'string' ? o : o[0]));
-}
-
-/** Allowed values for select-type config fields. */
-export const CONFIG_SELECT_ALLOWED: Partial<Record<SettingKey, readonly string[]>> = configSelectAllowed;
