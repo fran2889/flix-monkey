@@ -98,7 +98,8 @@ describe('CacheManager', () => {
                 displayTitle: 'Missing Data',
                 error: expect.any(ParseError),
             });
-            expect(adapter.storageDelete).toHaveBeenCalledWith('fmc:missing_data');
+            expect(adapter.storageDelete).not.toHaveBeenCalled();
+            expect(adapter.storageSet).not.toHaveBeenCalled();
         });
         it.each([
             ['a missing expiry', { displayTitle: 'Indefinite Title', data: {} }],
@@ -121,7 +122,7 @@ describe('CacheManager', () => {
             expect(result!.imdbId).toBeUndefined();
             expect(result!.getTitle().displayTitle).toBe(entry.displayTitle);
         });
-        it('returns undefined, logs the syntax error, and deletes the entry when JSON parsing fails', async () => {
+        it('returns undefined and logs the syntax error without deleting when JSON parsing fails', async () => {
             adapter.storageGet.mockResolvedValue('invalid-json{');
             const result = await cacheManager.read('Some Title');
             expect(result).toBeUndefined();
@@ -130,7 +131,7 @@ describe('CacheManager', () => {
                 displayTitle: 'Some Title',
                 error: expect.any(SyntaxError),
             });
-            expect(adapter.storageDelete).toHaveBeenCalledWith('fmc:some_title');
+            expect(adapter.storageDelete).not.toHaveBeenCalled();
         });
         it('treats a non-string storage value as a corrupt entry', async () => {
             adapter.storageGet.mockResolvedValue(true);
@@ -142,7 +143,7 @@ describe('CacheManager', () => {
                 displayTitle: 'Some Title',
                 error: expect.objectContaining({ message: 'expected serialized JSON string' }),
             });
-            expect(adapter.storageDelete).toHaveBeenCalledWith('fmc:some_title');
+            expect(adapter.storageDelete).not.toHaveBeenCalled();
         });
         it('propagates errors that are not parse failures', async () => {
             adapter.storageGet.mockResolvedValue('{}');
@@ -165,21 +166,18 @@ describe('CacheManager', () => {
                 { displayTitle: 'Corrupt Title', data: null },
                 'expected an object at "data"',
             ],
-        ])(
-            'returns undefined, deletes the entry, and logs the parser detail for %s',
-            async (_label, entry, message) => {
-                adapter.storageGet.mockResolvedValue(JSON.stringify(entry));
+        ])('returns undefined, keeps the entry, and logs the parser detail for %s', async (_label, entry, message) => {
+            adapter.storageGet.mockResolvedValue(JSON.stringify(entry));
 
-                await expect(cacheManager.read('Corrupt Title')).resolves.toBeUndefined();
+            await expect(cacheManager.read('Corrupt Title')).resolves.toBeUndefined();
 
-                expect(mockLogger.warn).toHaveBeenCalledWith('Cache entry corrupt, treating as miss', {
-                    key: 'fmc:corrupt_title',
-                    displayTitle: 'Corrupt Title',
-                    error: expect.objectContaining({ message }),
-                });
-                expect(adapter.storageDelete).toHaveBeenCalledWith('fmc:corrupt_title');
-            }
-        );
+            expect(mockLogger.warn).toHaveBeenCalledWith('Cache entry corrupt, treating as miss', {
+                key: 'fmc:corrupt_title',
+                displayTitle: 'Corrupt Title',
+                error: expect.objectContaining({ message }),
+            });
+            expect(adapter.storageDelete).not.toHaveBeenCalled();
+        });
         it.each([
             ['null', 'null'],
             ['an array', '[]'],
@@ -194,7 +192,7 @@ describe('CacheManager', () => {
                 displayTitle: 'Corrupt Title',
                 error: expect.any(ParseError),
             });
-            expect(adapter.storageDelete).toHaveBeenCalledWith('fmc:corrupt_title');
+            expect(adapter.storageDelete).not.toHaveBeenCalled();
         });
         it.each([
             ['a missing display title', { data: {} }],
@@ -211,7 +209,7 @@ describe('CacheManager', () => {
             adapter.storageGet.mockResolvedValue(JSON.stringify(entry));
 
             await expect(cacheManager.read('Corrupt Title')).resolves.toBeUndefined();
-            expect(adapter.storageDelete).toHaveBeenCalledWith('fmc:corrupt_title');
+            expect(adapter.storageDelete).not.toHaveBeenCalled();
         });
         it.each([
             ['an invalid top-level IMDb ID', { displayTitle: 'Corrupt', imdbId: 'm1', data: {} }],
@@ -226,7 +224,7 @@ describe('CacheManager', () => {
                 displayTitle: 'Corrupt Title',
                 error: expect.objectContaining({ message: 'expected IMDb ID at "imdbId"' }),
             });
-            expect(adapter.storageDelete).toHaveBeenCalledWith('fmc:corrupt_title');
+            expect(adapter.storageDelete).not.toHaveBeenCalled();
         });
         it('ignores unknown entry and title fields', async () => {
             adapter.storageGet.mockResolvedValue(
@@ -299,17 +297,20 @@ describe('CacheManager', () => {
             );
 
             await expect(cacheManager.read('Legacy Movie')).resolves.toBeUndefined();
-            expect(adapter.storageDelete).toHaveBeenCalledWith('fmc:legacy_movie');
+            expect(adapter.storageDelete).not.toHaveBeenCalled();
         });
-        it('resolves a miss when deleting a corrupt entry fails', async () => {
+        it('does not write or delete storage when reading a corrupt entry', async () => {
             adapter.storageGet.mockResolvedValue('invalid-json{');
             adapter.storageDelete.mockRejectedValue(new Error('delete failed'));
 
             await expect(cacheManager.read('Some Title')).resolves.toBeUndefined();
 
-            expect(mockLogger.debug).toHaveBeenCalledWith('Failed to delete corrupt cache entry', {
+            expect(adapter.storageDelete).not.toHaveBeenCalled();
+            expect(adapter.storageSet).not.toHaveBeenCalled();
+            expect(mockLogger.warn).toHaveBeenCalledWith('Cache entry corrupt, treating as miss', {
                 key: 'fmc:some_title',
-                error: expect.any(Error),
+                displayTitle: 'Some Title',
+                error: expect.any(SyntaxError),
             });
         });
         it('returns a cache entry with its title and metadata', async () => {
@@ -733,13 +734,13 @@ describe('CacheManager', () => {
     });
 
     describe('clear', () => {
-        it('deletes a listed key that disappeared before it could be read', async () => {
+        it('counts a listed key that disappeared before it could be read as removed', async () => {
             adapter.storageGetKeys.mockResolvedValue(['fmc:key1']);
             adapter.storageGet.mockResolvedValue(undefined);
 
             await cacheManager.clear();
 
-            expect(adapter.storageDelete).toHaveBeenCalledWith('fmc:key1');
+            expect(adapter.storageDelete).not.toHaveBeenCalled();
             expect(adapter.storageSetMany).not.toHaveBeenCalled();
         });
 
