@@ -34,11 +34,13 @@ export async function handleFetchMessage(url: string, options: HttpFetchOptions)
         clearTimeout(timeoutId);
         if (!res.ok) {
             const body = await res.text().catch(() => undefined);
+            const retryAfter = readHeader(res.headers, 'retry-after');
             return {
                 ok: false,
                 error: `HTTP ${res.status}`,
                 status: res.status,
                 body: body ? body.slice(0, 200) : undefined,
+                ...(retryAfter === undefined ? {} : { retryAfter }),
             };
         }
         const data = responseType === 'json' ? await res.json() : await res.text();
@@ -48,4 +50,9 @@ export async function handleFetchMessage(url: string, options: HttpFetchOptions)
         const errorMessage = err instanceof Error ? err.message : String(err);
         return { ok: false, error: errorMessage };
     }
+}
+
+function readHeader(headers: Headers | undefined, name: string): string | undefined {
+    const value = headers?.get(name);
+    return value === null || value === undefined || value === '' ? undefined : value;
 }

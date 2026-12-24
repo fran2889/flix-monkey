@@ -2,11 +2,13 @@
  * SPDX-FileCopyrightText: 2026 Fran
  * SPDX-License-Identifier: GPL-3.0-only
  */
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { ApiClient } from '../../../src/core/api/base-api-client';
 import { ApiClientManager } from '../../../src/core/api-manager';
+import { CLIENT_BACKOFF_DURATION } from '../../../src/core/constants';
 import { DisabledClientsManager } from '../../../src/core/disabled-clients';
+import type { Logger } from '../../../src/core/logger';
 import { FlixMonkeyError } from '../../../src/core/utils/index';
 import { buildMockAdapter } from '../../mocks/adapter';
 import { buildCacheEntry } from '../../mocks/cache';
@@ -16,6 +18,10 @@ import { buildTitle, emptyTitleData } from '../../mocks/title';
 const disabledManager = new DisabledClientsManager(buildMockAdapter().build());
 
 describe('ApiClientManager', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
     describe('fetching', () => {
         it('fetches and returns the client result on a cache miss', async () => {
             const mockCache = { read: vi.fn().mockResolvedValue(undefined), delete: vi.fn(), write: vi.fn() };
@@ -121,9 +127,12 @@ describe('ApiClientManager', () => {
             });
             expect(mockLogger.error).not.toHaveBeenCalled();
         });
-        it('disables the client on a 4xx HTTP error', async () => {
+        it.each([
+            [401, 'Unauthorized'],
+            [403, 'Forbidden'],
+        ])('disables the client on HTTP %i', async (status, body) => {
             const mockCache = { read: vi.fn().mockResolvedValue(undefined), delete: vi.fn(), write: vi.fn() };
-            const error = new FlixMonkeyError('HTTP 401', 'https://api.example.com', 401, 'Unauthorized');
+            const error = new FlixMonkeyError(`HTTP ${status}`, 'https://api.example.com', status, body);
             const mockClient: ApiClient = {
                 source: 'xmdb',
                 getStatus: vi.fn().mockResolvedValue({ healthy: true }),
@@ -135,10 +144,44 @@ describe('ApiClientManager', () => {
             const result = await manager.getData('Test Movie');
             expect(mockClient.disable).toHaveBeenCalled();
             expect(result.hasRating).toBe(false);
+            expect(mockCache.write).not.toHaveBeenCalled();
             expect(mockLogger.error).toHaveBeenCalledWith(expect.stringContaining('Test Movie'), {
                 url: 'https://api.example.com',
-                status: 401,
-                body: 'Unauthorized',
+                status,
+                body,
+            });
+        });
+        it.each([
+            [400, 'Bad Request'],
+            [402, 'Payment Required'],
+            [404, 'Not Found'],
+            [405, 'Method Not Allowed'],
+            [410, 'Gone'],
+            [422, 'Unprocessable Entity'],
+        ])('keeps the client healthy and returns a per-title miss on HTTP %i', async (status, body) => {
+            const mockCache = { read: vi.fn().mockResolvedValue(undefined), delete: vi.fn(), write: vi.fn() };
+            const error = new FlixMonkeyError(`HTTP ${status}`, 'https://api.example.com', status, body);
+            const mockClient: ApiClient = {
+                source: 'xmdb',
+                getStatus: vi.fn().mockResolvedValue({ healthy: true }),
+                fetch: vi.fn().mockRejectedValue(error),
+                disable: vi.fn().mockResolvedValue(undefined),
+            };
+            const disableProvider = vi.fn().mockResolvedValue(undefined);
+            const mockDisabledManager = { disable: disableProvider } as unknown as DisabledClientsManager;
+            const mockLogger = buildLogger().build();
+            const manager = new ApiClientManager(mockLogger, mockCache, mockDisabledManager, mockClient);
+            const result = await manager.getData('Test Movie');
+            expect(result.hasRating).toBe(false);
+            expect(result.displayTitle).toBe('Test Movie');
+            expect(result.source).toBe('xmdb');
+            expect(mockCache.write).not.toHaveBeenCalled();
+            expect(mockClient.disable).not.toHaveBeenCalled();
+            expect(disableProvider).not.toHaveBeenCalled();
+            expect(mockLogger.error).toHaveBeenCalledWith(expect.stringContaining(`HTTP ${status}`), {
+                url: 'https://api.example.com',
+                status,
+                body,
             });
         });
         it.each([
@@ -179,8 +222,14 @@ describe('ApiClientManager', () => {
             };
             const mockLogger = buildLogger().build();
             const manager = new ApiClientManager(mockLogger, mockCache, disabledManager, mockClient);
-            await manager.getData('Test Movie');
+            const result = await manager.getData('Test Movie');
+            expect(result.hasRating).toBe(false);
             expect(mockClient.disable).not.toHaveBeenCalled();
+            expect(mockLogger.error).toHaveBeenCalledWith(expect.stringContaining('HTTP 500'), {
+                url: 'https://api.example.com',
+                status: 500,
+                body: 'Internal Server Error',
+            });
         });
         it('returns a not-found title and warns without metadata when the fetch rejects with a non-Error', async () => {
             const mockCache = { read: vi.fn().mockResolvedValue(undefined), delete: vi.fn(), write: vi.fn() };
@@ -201,6 +250,87 @@ describe('ApiClientManager', () => {
                 status: undefined,
                 body: undefined,
             });
+        });
+    });
+
+    describe('rate limiting', () => {
+        function buildRateLimitedLookup(retryAfter?: string): {
+            manager: ApiClientManager;
+            mockCache: {
+                read: ReturnType<typeof vi.fn>;
+                delete: ReturnType<typeof vi.fn>;
+                write: ReturnType<typeof vi.fn>;
+            };
+            disableClient: ReturnType<typeof vi.fn>;
+            disableProvider: ReturnType<typeof vi.fn>;
+            mockLogger: Logger;
+        } {
+            const mockCache = { read: vi.fn().mockResolvedValue(undefined), delete: vi.fn(), write: vi.fn() };
+            const error = new FlixMonkeyError('HTTP 429', 'https://api.example.com', 429, 'Too Many Requests');
+            error.retryAfter = retryAfter;
+            const disableClient = vi.fn().mockResolvedValue(undefined);
+            const mockClient: ApiClient = {
+                source: 'xmdb',
+                getStatus: vi.fn().mockResolvedValue({ healthy: true }),
+                fetch: vi.fn().mockRejectedValue(error),
+                disable: disableClient,
+            };
+            const disableProvider = vi.fn().mockResolvedValue(undefined);
+            const mockDisabledManager = { disable: disableProvider } as unknown as DisabledClientsManager;
+            const mockLogger = buildLogger().build();
+            const manager = new ApiClientManager(mockLogger, mockCache, mockDisabledManager, mockClient);
+            return { manager, mockCache, disableClient, disableProvider, mockLogger };
+        }
+
+        it('applies a short backoff on HTTP 429 without disabling the client or clearing the queue', async () => {
+            const { manager, mockCache, disableClient, disableProvider, mockLogger } = buildRateLimitedLookup();
+
+            const result = await manager.getData('Rate Limited Movie');
+
+            expect(result.hasRating).toBe(false);
+            expect(result.displayTitle).toBe('Rate Limited Movie');
+            expect(result.source).toBe('xmdb');
+            expect(mockCache.write).not.toHaveBeenCalled();
+            expect(disableClient).not.toHaveBeenCalled();
+            expect(disableProvider).toHaveBeenCalledWith('xmdb', CLIENT_BACKOFF_DURATION);
+            expect(mockLogger.error).toHaveBeenCalledWith(expect.stringContaining('HTTP 429'), {
+                url: 'https://api.example.com',
+                status: 429,
+                body: 'Too Many Requests',
+            });
+        });
+
+        it('honors a Retry-After delay in seconds on HTTP 429', async () => {
+            const { manager, disableProvider } = buildRateLimitedLookup('12');
+
+            await manager.getData('Rate Limited Movie');
+
+            expect(disableProvider).toHaveBeenCalledWith('xmdb', 12_000);
+        });
+
+        it('honors an HTTP-date Retry-After value on HTTP 429', async () => {
+            vi.useFakeTimers();
+            const now = new Date('2026-12-23T00:00:00Z');
+            vi.setSystemTime(now);
+            const retryAfter = new Date(now.getTime() + 90_000).toUTCString();
+            const { manager, disableProvider } = buildRateLimitedLookup(retryAfter);
+
+            await manager.getData('Rate Limited Movie');
+
+            expect(disableProvider).toHaveBeenCalledWith('xmdb', 90_000);
+        });
+
+        it.each([
+            ['an empty Retry-After value', ''],
+            ['a non-date Retry-After value', 'soon'],
+            ['a negative Retry-After value', '-5'],
+            ['a decimal Retry-After value', '1.5'],
+        ])('falls back to the short backoff for %s on HTTP 429', async (_label, retryAfter) => {
+            const { manager, disableProvider } = buildRateLimitedLookup(retryAfter);
+
+            await manager.getData('Rate Limited Movie');
+
+            expect(disableProvider).toHaveBeenCalledWith('xmdb', CLIENT_BACKOFF_DURATION);
         });
     });
 
