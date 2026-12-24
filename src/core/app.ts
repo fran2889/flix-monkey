@@ -40,6 +40,19 @@ interface ContainerMetadata {
     showFadeToggle: boolean;
 }
 
+/**
+ * Dependencies required by FlixMonkeyApp.
+ */
+export interface AppDeps {
+    api: ApiClientManagerType;
+    cache: CacheManagerType;
+    fadeManager: FadeManagerType;
+    logger: Logger;
+    overrideManager: IdOverrideManagerType;
+    renderer: OverlayRendererType;
+    surfaces: SurfaceManager;
+}
+
 /** Main application class coordinating rating overlay functionality. */
 export class FlixMonkeyApp {
     readonly #api: ApiClientManagerType;
@@ -60,23 +73,14 @@ export class FlixMonkeyApp {
     readonly #overrideManager: IdOverrideManagerType;
     readonly #containerMetadata = new WeakMap<HTMLElement, ContainerMetadata>();
 
-    // eslint-disable-next-line @typescript-eslint/max-params -- single wiring point, and startApp() is its only caller
-    constructor(
-        logger: Logger,
-        cache: CacheManagerType,
-        fadeManager: FadeManagerType,
-        overrideManager: IdOverrideManagerType,
-        renderer: OverlayRendererType,
-        surfaces: SurfaceManager,
-        api: ApiClientManagerType
-    ) {
-        this.#cache = cache;
-        this.#api = api;
-        this.#renderer = renderer;
-        this.#surfaces = surfaces;
-        this.#fadeManager = fadeManager;
-        this.#logger = logger;
-        this.#overrideManager = overrideManager;
+    constructor(deps: AppDeps) {
+        this.#api = deps.api;
+        this.#cache = deps.cache;
+        this.#fadeManager = deps.fadeManager;
+        this.#logger = deps.logger;
+        this.#overrideManager = deps.overrideManager;
+        this.#renderer = deps.renderer;
+        this.#surfaces = deps.surfaces;
         this.#debouncedDecorate = debounce(() => {
             const roots = this.#pendingRoots.size > 0 ? [...this.#pendingRoots] : [document];
             this.#pendingRoots.clear();
@@ -505,7 +509,8 @@ export function startApp(adapter: PlatformAdapter): FlixMonkeyApp | undefined {
     const surfaces = new SurfaceManager(logger, currentService.surfaceDefinitions);
     const renderer = new OverlayRenderer(configManager, currentService.constants);
     const fadeManager = new FadeManager(adapter, configManager);
-    const app = new FlixMonkeyApp(logger, cache, fadeManager, overrideManager, renderer, surfaces, api);
+    const appDeps: AppDeps = { api, cache, fadeManager, logger, overrideManager, renderer, surfaces };
+    const app = new FlixMonkeyApp(appDeps);
     app.init();
     return app;
 }

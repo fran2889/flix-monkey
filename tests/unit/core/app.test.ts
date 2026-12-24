@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vite
 
 import { AgregarrApiClient, type ApiClientDeps } from '../../../src/core/api/index';
 import { ApiClientManager } from '../../../src/core/api-manager';
-import { FlixMonkeyApp, startApp } from '../../../src/core/app';
+import { type AppDeps, FlixMonkeyApp, startApp } from '../../../src/core/app';
 import { CacheManager } from '../../../src/core/cache/index';
 import { ConfigManager } from '../../../src/core/config/index';
 import { LOOKUP_TIMEOUT_MS } from '../../../src/core/constants';
@@ -25,15 +25,7 @@ import { buildTitle } from '../../mocks/title';
 
 type MockMutationCallback = (_mutations: MutationRecord[], _observer: MutationObserver) => void;
 
-function buildAppDependencies(): {
-    logger: Logger;
-    cache: CacheManager;
-    fadeManager: FadeManager;
-    overrideManager: IdOverrideManager;
-    renderer: OverlayRenderer;
-    surfaces: SurfaceManager;
-    api: ApiClientManager;
-} {
+function buildAppDependencies(): AppDeps {
     const adapter = buildMockAdapter().build();
     const logger = buildLogger().build();
     const config = new ConfigManager(adapter, logger);
@@ -43,13 +35,13 @@ function buildAppDependencies(): {
     const deps: ApiClientDeps = { adapter, config, disabledManager, logger, overrideManager };
     const client = new AgregarrApiClient(deps);
     return {
-        logger,
+        api: new ApiClientManager(logger, cache, disabledManager, client),
         cache,
         fadeManager: new FadeManager(adapter, config),
+        logger,
         overrideManager,
         renderer: new OverlayRenderer(config),
         surfaces: new SurfaceManager(logger, NETFLIX_SURFACES),
-        api: new ApiClientManager(logger, cache, disabledManager, client),
     };
 }
 
@@ -59,16 +51,7 @@ function buildAppDependencies(): {
  * @returns An unstarted FlixMonkeyApp.
  */
 function buildApp(): FlixMonkeyApp {
-    const dependencies = buildAppDependencies();
-    return new FlixMonkeyApp(
-        dependencies.logger,
-        dependencies.cache,
-        dependencies.fadeManager,
-        dependencies.overrideManager,
-        dependencies.renderer,
-        dependencies.surfaces,
-        dependencies.api
-    );
+    return new FlixMonkeyApp(buildAppDependencies());
 }
 
 describe('FlixMonkeyApp', () => {
@@ -812,15 +795,7 @@ describe('FlixMonkeyApp', () => {
                         .withSource('agregarr')
                         .build()
                 );
-            const app = new FlixMonkeyApp(
-                dependencies.logger,
-                dependencies.cache,
-                dependencies.fadeManager,
-                dependencies.overrideManager,
-                dependencies.renderer,
-                dependencies.surfaces,
-                dependencies.api
-            );
+            const app = new FlixMonkeyApp(dependencies);
             return {
                 app,
                 card,
@@ -966,7 +941,15 @@ describe('FlixMonkeyApp', () => {
             ]);
             vi.spyOn(api, 'getData').mockResolvedValue(buildTitle.ratedMovie());
 
-            const app = new FlixMonkeyApp(appLogger, cache, fadeManager, overrideManager, renderer, surfaces, api);
+            const app = new FlixMonkeyApp({
+                api,
+                cache,
+                fadeManager,
+                logger: appLogger,
+                overrideManager,
+                renderer,
+                surfaces,
+            });
             app.init();
 
             const { injectOverlay } = mockRenderer;
@@ -1004,7 +987,15 @@ describe('FlixMonkeyApp', () => {
             ]);
             vi.spyOn(api, 'getData').mockResolvedValue(buildTitle.ratedMovie());
             const injectOverlay = vi.spyOn(renderer, 'injectOverlay');
-            const app = new FlixMonkeyApp(appLogger, cache, fadeManager, overrideManager, renderer, surfaces, api);
+            const app = new FlixMonkeyApp({
+                api,
+                cache,
+                fadeManager,
+                logger: appLogger,
+                overrideManager,
+                renderer,
+                surfaces,
+            });
             app.init();
             await flushAsyncWork();
             const [firstCall] = injectOverlay.mock.calls;
