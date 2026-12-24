@@ -116,6 +116,12 @@ describe('CONFIG_FIELDS', () => {
 
             expect(validateSettingValue(field, undefined, { apiClient: 'xmdb' })).toBe('XMDb API Key is required');
         });
+
+        it('rejects an invalid checkbox value', () => {
+            const field = findSettingField('showRtRating');
+
+            expect(validateSettingValue(field, 'yes')).toBe('Value must be a boolean');
+        });
     });
 
     it('isCompleteSettingsMap accepts the built defaults and rejects a missing setting', () => {
