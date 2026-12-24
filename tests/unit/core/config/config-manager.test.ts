@@ -118,6 +118,16 @@ describe('ConfigManager', () => {
             expect(config.get(key)).toBe(String(CONFIG_DEFAULTS[key]));
         });
 
+        it('falls back to the default when a stored checkbox only stringifies to true', () => {
+            const config = new ConfigManager(
+                buildMockAdapter()
+                    .withConfigGetReturning(() => ['true'] as unknown as string)
+                    .build(),
+                buildLogger().build()
+            );
+            expect(config.get('showRtRating')).toBe(String(CONFIG_DEFAULTS.showRtRating));
+        });
+
         it.each([
             ['fadeRatingThreshold', '5.0'],
             ['xmdbApiKey', 'secret-key'],

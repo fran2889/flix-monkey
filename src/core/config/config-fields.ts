@@ -359,9 +359,8 @@ function normalizeSettingValue(field: SettingConfigField, rawValue: unknown): Co
     if (rawValue === undefined || rawValue === null) return undefined;
     if (field.type === 'checkbox') {
         if (typeof rawValue === 'boolean') return rawValue;
-        const normalized = String(rawValue);
-        if (normalized === 'true') return true;
-        if (normalized === 'false') return false;
+        if (rawValue === 'true') return true;
+        if (rawValue === 'false') return false;
         return undefined;
     }
     if (typeof rawValue === 'string' || typeof rawValue === 'number') {
