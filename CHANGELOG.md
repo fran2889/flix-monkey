@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.10.0](https://github.com/fran2889/flix-monkey/compare/v1.9.0...v1.10.0) (2026-12-24)
+
+
+### Features
+
+* **core:** centralize same-title lookups and refreshes ([#404](https://github.com/fran2889/flix-monkey/issues/404)) ([69ec870](https://github.com/fran2889/flix-monkey/commit/69ec870a4246d02e885f7b1b4707906394b9b068))
+* harden external domain allowlist ([#412](https://github.com/fran2889/flix-monkey/issues/412)) ([45a77f8](https://github.com/fran2889/flix-monkey/commit/45a77f85d60a919a492740c244cc504f1661868a))
+* validate IMDb IDs at every boundary ([#414](https://github.com/fran2889/flix-monkey/issues/414)) ([1f7a891](https://github.com/fran2889/flix-monkey/commit/1f7a8916c8ac23421c09a74a5ad27f96441e9e42))
+
+
+### Bug Fixes
+
+* **cache:** reject unrated cache downgrades ([#410](https://github.com/fran2889/flix-monkey/issues/410)) ([34038d3](https://github.com/fran2889/flix-monkey/commit/34038d3ae258b8920cdddb081b2ac689907062be))
+* **core:** redact API keys from logged request URLs ([#411](https://github.com/fran2889/flix-monkey/issues/411)) ([81797e1](https://github.com/fran2889/flix-monkey/commit/81797e12e55d58fbd08739ef72bfbb8c62588c44))
+* **migrations:** make extension migrations retry-safe and idempotent ([#413](https://github.com/fran2889/flix-monkey/issues/413)) ([ab009b3](https://github.com/fran2889/flix-monkey/commit/ab009b399e22becd248077718b4d7c8d057c06ae))
+* **ui:** mask API key fields in settings ([#415](https://github.com/fran2889/flix-monkey/issues/415)) ([4813ebc](https://github.com/fran2889/flix-monkey/commit/4813ebc0a4fbdc9b2d1c94b077b2cb93fcd7e9f9))
+* **ui:** strengthen secret field masking ([#424](https://github.com/fran2889/flix-monkey/issues/424)) ([a4220f6](https://github.com/fran2889/flix-monkey/commit/a4220f64f609f45faa8b0c8ee31b2cc4a41ff1b5))
+
 ## [1.9.0](https://github.com/fran2889/flix-monkey/compare/v1.8.1...v1.9.0) (2026-12-03)
 
 
