@@ -21,7 +21,7 @@ export class RequestQueue {
      * Creates a queue with the given pacing and cross-tab sync key.
      *
      * @param adapter - Storage adapter used for cross-tab coordination.
-     * @param logger - Logger for storage failures that abort a processing pass.
+     * @param logger - Logger for storage failures that degrade pacing to local-only.
      * @param minInterval - Minimum delay between dispatched requests.
      * @param globalSyncKey - Storage key used to coordinate the delay across tabs.
      */
@@ -65,11 +65,22 @@ export class RequestQueue {
     async #process(): Promise<void> {
         if (this.#isProcessing) return;
         this.#isProcessing = true;
+        let storageFailureLogged = false;
+
+        const logStorageFailure = (err: unknown): void => {
+            if (storageFailureLogged) return;
+            storageFailureLogged = true;
+            this.#logger.warn('RequestQueue continuing with local-only pacing after a storage failure', {
+                key: this.#globalSyncKey,
+                pending: this.#queue.length,
+                err,
+            });
+        };
 
         try {
             while (this.#queue.length > 0) {
                 const now = Date.now();
-                const lastGlobal = await this.#getLastGlobalRequestTime();
+                const lastGlobal = (await this.#readLastGlobalRequestTime(logStorageFailure)) ?? 0;
 
                 const wait = Math.max(0, this.#minInterval - (now - Math.max(this.#lastLocalReqTime, lastGlobal)));
                 if (wait > 0) {
@@ -80,33 +91,36 @@ export class RequestQueue {
                 }
 
                 // Re-read storage before claiming the timeslot to reduce cross-tab races
-                const freshGlobal = await this.#getLastGlobalRequestTime();
-                if (Date.now() - freshGlobal < this.#minInterval) continue;
+                const freshGlobal = await this.#readLastGlobalRequestTime(logStorageFailure);
+                if (freshGlobal !== undefined && Date.now() - freshGlobal < this.#minInterval) continue;
 
                 this.#lastLocalReqTime = Date.now();
-                await this.#syncClaimedRequestSlot();
+                await this.#claimRequestSlot(logStorageFailure);
                 await this.#dispatchNextRequest();
             }
-        } catch (err) {
-            this.#logger.warn('RequestQueue pass aborted after a storage failure', {
-                key: this.#globalSyncKey,
-                pending: this.#queue.length,
-                err,
-            });
         } finally {
             this.#isProcessing = false;
         }
     }
 
-    async #getLastGlobalRequestTime(): Promise<number> {
-        const storedTime = await this.#adapter.storageGet(this.#globalSyncKey);
-        const parsedTime = Number.parseInt(String(storedTime), 10);
+    async #readLastGlobalRequestTime(onFailure: (_err: unknown) => void): Promise<number | undefined> {
+        try {
+            const storedTime = await this.#adapter.storageGet(this.#globalSyncKey);
+            const parsedTime = Number.parseInt(String(storedTime), 10);
 
-        return Number.isNaN(parsedTime) ? 0 : parsedTime;
+            return Number.isNaN(parsedTime) ? 0 : parsedTime;
+        } catch (err) {
+            onFailure(err);
+            return undefined;
+        }
     }
 
-    async #syncClaimedRequestSlot(): Promise<void> {
-        await this.#adapter.storageSet(this.#globalSyncKey, this.#lastLocalReqTime.toString());
+    async #claimRequestSlot(onFailure: (_err: unknown) => void): Promise<void> {
+        try {
+            await this.#adapter.storageSet(this.#globalSyncKey, this.#lastLocalReqTime.toString());
+        } catch (err) {
+            onFailure(err);
+        }
     }
 
     async #dispatchNextRequest(): Promise<void> {
