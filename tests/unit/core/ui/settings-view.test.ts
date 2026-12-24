@@ -8,6 +8,7 @@ import {
     CONFIG_FIELDS,
     type ConfigField,
     GROUPS,
+    isSecretField,
     isSettingField,
     ROW_LABELS,
     type SettingConfigField,
@@ -80,7 +81,7 @@ describe('SettingsView', () => {
                     [...(input as HTMLSelectElement).options].map(option => [option.value, option.textContent])
                 ).toEqual(field.options.map(option => (Array.isArray(option) ? option : [option, option])));
             } else {
-                expect((input as HTMLInputElement).type).toBe(field.type);
+                expect((input as HTMLInputElement).type).toBe(isSecretField(field) ? 'password' : field.type);
             }
 
             if (field.labelUrl) {
@@ -265,6 +266,15 @@ describe('SettingsView', () => {
             expect((container.querySelector('#fm-apiClient') as HTMLSelectElement).value).toBe('agregarr');
             expect((container.querySelector('#fm-xmdbApiKey') as HTMLInputElement).value).toBe('stored-key');
             expect((container.querySelector('#fm-omdbApiKey') as HTMLInputElement).value).toBe('');
+        });
+
+        it('renders secret fields as password inputs with autocomplete disabled', () => {
+            view.render(container, { apiClient: 'xmdb', xmdbApiKey: 'stored-key' });
+
+            const input = container.querySelector('#fm-xmdbApiKey') as HTMLInputElement;
+            expect(input.type).toBe('password');
+            expect(input.value).toBe('stored-key');
+            expect(input.autocomplete).toBe('new-password');
         });
 
         it('uses configured defaults for optional rating fields', () => {

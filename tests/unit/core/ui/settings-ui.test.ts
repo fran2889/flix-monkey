@@ -81,6 +81,29 @@ describe('SettingsUI', () => {
                 expect.objectContaining({ xmdbApiKey: 'new-api-key' })
             );
         });
+        it('keeps a stored key when saving unrelated settings', async () => {
+            mockAdapter.storageGetAll.mockResolvedValue({ apiClient: 'xmdb', xmdbApiKey: 'stored-key' });
+            await settingsUI.render(container);
+            const fadeInput = container.querySelector('#fm-fadeRatingThreshold') as HTMLInputElement;
+            fadeInput.value = '5.0';
+
+            await settingsUI.save();
+
+            const saved = mockAdapter.storageSetMany.mock.calls[0]?.[0];
+            expect(saved).toEqual(expect.objectContaining({ fadeRatingThreshold: '5.0', xmdbApiKey: 'stored-key' }));
+            expect(mockAdapter.storageDelete).not.toHaveBeenCalled();
+        });
+        it('replaces a stored key with a typed value', async () => {
+            mockAdapter.storageGetAll.mockResolvedValue({ apiClient: 'xmdb', xmdbApiKey: 'old-key' });
+            await settingsUI.render(container);
+            const input = container.querySelector('#fm-xmdbApiKey') as HTMLInputElement;
+            input.value = 'new-key';
+
+            await settingsUI.save();
+
+            expect(mockAdapter.storageSetMany).toHaveBeenCalledWith(expect.objectContaining({ xmdbApiKey: 'new-key' }));
+            expect(input.value).toBe('new-key');
+        });
         it('persists the same value snapshot that was validated', async () => {
             const field = {
                 key: 'snapshot',

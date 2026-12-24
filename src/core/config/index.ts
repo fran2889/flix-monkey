@@ -21,6 +21,7 @@ export {
     GROUPS,
     isActionField,
     isCompleteSettingsMap,
+    isSecretField,
     isSettingField,
     resolveSettingValues,
     ROW_LABELS,

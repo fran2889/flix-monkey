@@ -69,6 +69,11 @@ interface CheckboxConfigField extends SettingFieldBase {
 interface TextConfigField extends SettingFieldBase {
     type: 'text';
     default: string;
+    /**
+     * Marks a secret field such as an API key. Secret inputs render as masked
+     * password fields.
+     */
+    secret?: boolean;
 }
 
 /** Select field storing one of its required options. */
@@ -182,6 +187,7 @@ export const CONFIG_FIELDS = [
         labelUrl: 'https://www.omdbapi.com/apikey.aspx',
         type: 'text',
         default: '',
+        secret: true,
         title: 'Required for OMDb ratings',
         validate: (val: ConfigValueType | undefined, allValues?: Record<string, unknown>): string | undefined => {
             if (allValues?.apiClient !== 'omdb') return undefined;
@@ -195,6 +201,7 @@ export const CONFIG_FIELDS = [
         labelUrl: 'https://xmdbapi.com/api-key',
         type: 'text',
         default: '',
+        secret: true,
         title: 'Required for XMDb ratings',
         validate: (val: ConfigValueType | undefined, allValues?: Record<string, unknown>): string | undefined => {
             if (allValues?.apiClient !== 'xmdb') return undefined;
@@ -423,6 +430,16 @@ export function resolveSettingValues(
         resolved[field.key] = resolveSettingValue(field, values[field.key]);
     }
     return resolved;
+}
+
+/**
+ * Narrows a setting field to a masked secret field.
+ *
+ * @param field - Setting field to inspect.
+ * @returns True when the field stores a secret such as an API key.
+ */
+export function isSecretField(field: SettingConfigField): field is TextConfigField & { secret: true } {
+    return field.type === 'text' && field.secret === true;
 }
 
 const configDefaults: Partial<Record<ConfigFieldKey, ConfigValueType>> = {};

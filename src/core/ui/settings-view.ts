@@ -15,6 +15,7 @@ import type {
 import {
     GROUPS,
     isActionField,
+    isSecretField,
     isSettingField,
     resolveSettingValues,
     ROW_LABELS,
@@ -312,6 +313,10 @@ export class SettingsView {
         if (field.type === 'checkbox') {
             textInput.type = 'checkbox';
             textInput.checked = Boolean(this.#settingValue(field.key, settings, field.default));
+        } else if (isSecretField(field)) {
+            textInput.type = 'password';
+            textInput.value = String(this.#settingValue(field.key, settings, field.default));
+            textInput.autocomplete = 'new-password';
         } else {
             textInput.type = 'text';
             textInput.value = String(this.#settingValue(field.key, settings, field.default));

@@ -10,6 +10,7 @@ import {
     CONFIG_FIELDS,
     isActionField,
     isCompleteSettingsMap,
+    isSecretField,
     isSettingField,
     validateSettingValue,
 } from '../../../../src/core/config/index';
@@ -64,6 +65,10 @@ describe('CONFIG_FIELDS', () => {
             it('accepts an empty key when the provider is not selected', () => {
                 expect(field.validate!('', { apiClient: 'agregarr' })).toBeUndefined();
             });
+        });
+
+        it.each(['xmdbApiKey', 'omdbApiKey'])('%s is marked as a secret field', key => {
+            expect(isSecretField(findSettingField(key))).toBe(true);
         });
 
         describe('fadeRatingThreshold validation', () => {
