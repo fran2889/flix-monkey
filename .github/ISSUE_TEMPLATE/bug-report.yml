@@ -6,8 +6,8 @@ body:
       attributes:
           value: |
               Before submitting, check the
-              [troubleshooting section](https://github.com/fran2889/flix-monkey#troubleshooting) first.
-              Ratings that do not appear and provider failures are usually configuration.
+              [troubleshooting section](https://github.com/fran2889/flix-monkey#troubleshooting)
+              first.
 
               Confirm you are on the
               [latest release](https://github.com/fran2889/flix-monkey/releases/latest)
