@@ -6,9 +6,8 @@ import type { SurfaceDefinition } from '../../../types/surfaces';
 import { containerFromParent } from '../surface-manager';
 
 const HBO_MAX_TITLE_PATTERNS = Object.freeze([
-    /^Number \d+: (.+)\. \d+ of \d+\.?$/u,
+    /^(?:Number \d+: )?(.+)\. \d+ of \d+(?=\.|$)/u,
     /^(.+)\. Row \d+ of \d+, Column \d+ of \d+\.?/u,
-    /^(.+)\. \d+ of \d+(?:\. (?:Just Added|New|New Episode|Leaving Soon))?\.?$/u,
 ]);
 const HBO_MAX_WATCH_TITLE_PATTERNS = Object.freeze([
     /^Watch (.+)\. Season \d+(?=, |: |\. |$)/u,

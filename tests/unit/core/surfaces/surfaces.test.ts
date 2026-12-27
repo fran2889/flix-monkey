@@ -373,10 +373,15 @@ describe('surfaces', () => {
             ['\u2066\u2068Peacemaker\u2069\u2069. \u20682 of 20\u2069\u2069', 'Peacemaker'],
             ['Mr. & Mrs. Smith. 1 of 20.', 'Mr. & Mrs. Smith'],
             ['Outcry. 8 of 20. Just Added', 'Outcry'],
+            ['Dune: Part Two. 1 of 20. Top Ten', 'Dune: Part Two'],
+            ['Signal. 8 of 20. New Episodes. Top Ten', 'Signal'],
+            ['The Pitt. 12 of 20. S3 Coming Soon', 'The Pitt'],
+            ['The Gilded Age. 16 of 20. New Episode. Season Finale', 'The Gilded Age'],
             ['Rooster. Row 1 of 8, Column 1 of 4', 'Rooster'],
             ['Watch Peacemaker. Season 1, Episode 2: Best Friends for Never. 1 of 2.', 'Peacemaker'],
             ['Watch Mel Brooks: The 99 Year Old Man!, Episode 2. 2 of 2.', 'Mel Brooks: The 99 Year Old Man!'],
             ['Number 1: House of the Dragon. 1 of 10.', 'House of the Dragon'],
+            ['Number 1: House of the Dragon. 1 of 10. Top Ten', 'House of the Dragon'],
         ])('extracts a title from a supported HBO Max label: "%s"', (ariaLabel, expected) => {
             const tile = document.createElement('a');
             tile.dataset.sonicType = ariaLabel.startsWith('Watch ') ? 'video' : 'show';
