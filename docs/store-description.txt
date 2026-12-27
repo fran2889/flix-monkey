@@ -1,9 +1,11 @@
-FlixMonkey adds title ratings directly to Netflix, HBO Max, and Disney+, helping you decide what to watch before you press play.
+FlixMonkey adds IMDb ratings directly to Netflix, HBO Max, and Disney+, helping you decide what to watch before you press play.
+
+Metacritic and Rotten Tomatoes scores are only available from certain rating providers, and not every title has one.
 
 Available as a Chrome extension, Firefox add-on, and Tampermonkey/Violentmonkey/Greasemonkey userscript.
 
 ⭐ FEATURES
-• View IMDb ratings directly on Netflix, HBO Max, and Disney+ titles, with Metacritic and Rotten Tomatoes when available
+• View IMDb ratings directly on Netflix, HBO Max, and Disney+ titles, plus Metacritic and Rotten Tomatoes scores when your provider has them
 • Rating badges use gradient that transitions from red to green based on the rating
 • Click the IMDb badge to open the title on IMDb, or search IMDb when no match is found
 • Fade titles rated below your chosen IMDb threshold
@@ -17,8 +19,8 @@ Available as a Chrome extension, Firefox add-on, and Tampermonkey/Violentmonkey/
 📊 RATING PROVIDERS
 FlixMonkey supports multiple data sources:
 • Agregarr (default): IMDb ratings with no setup needed
-• OMDb: Recommended for full IMDb, Metacritic, and Rotten Tomatoes support with a free API key
-• XMDb: Supports IMDb and Metacritic with a free API key
+• OMDb: Recommended for IMDb, Metacritic, and Rotten Tomatoes when available, with a free API key
+• XMDb: Supports IMDb and Metacritic when available, with a free API key
 
 ⚡ CACHING
 Ratings are cached locally for instant loading:
