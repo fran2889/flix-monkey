@@ -6,7 +6,7 @@ import type { SurfaceDefinition } from '../../../types/surfaces';
 import { containerFromParent } from '../surface-manager';
 
 const HBO_MAX_TITLE_PATTERNS = Object.freeze([
-    /^(?:Number \d+: )?(.+)\.\s+\d+\s+of\s+\d+(?=\.|$)/u,
+    /^(?:Number \d+: )?(.+)\. \d+ of \d+(?=\.|$)/u,
     /^(.+)\. Row \d+ of \d+, Column \d+ of \d+\.?/u,
 ]);
 const HBO_MAX_WATCH_TITLE_PATTERNS = Object.freeze([
