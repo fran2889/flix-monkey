@@ -73,7 +73,7 @@ keep the old `decode` wording.
   em-dashes.
 - Unit tests use the adapter mock and make no live API calls. The separate
   `tests/integration/` suite may add live wire-shape checks; it runs only via
-  `npm run test:integration` and the Nightly Integration workflow.
+  `npm run test:integration` and the Nightly workflow.
 
 ## Approaches considered
 
