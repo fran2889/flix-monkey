@@ -46,6 +46,7 @@ body:
               - HBO Max
               - Disney+
               - Other
+              - Not service-specific
       validations:
           required: true
     - type: dropdown
