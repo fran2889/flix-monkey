@@ -1,4 +1,4 @@
-name: Nightly Integration
+name: Nightly
 
 on:
     schedule:
@@ -9,7 +9,7 @@ permissions:
     contents: read
 
 concurrency:
-    group: nightly-integration
+    group: nightly
     cancel-in-progress: false
 
 jobs:

@@ -114,8 +114,9 @@ The conventions ESLint cannot check are reviewed by hand:
 
 Every issue and pull request template under [`.github/`](.github/) follows these
 rules. Issue templates for [bugs](.github/ISSUE_TEMPLATE/bug-report.yml) and
-[enhancements](.github/ISSUE_TEMPLATE/enhancement.md) live in `.github/`; choose
-the template that matches the report and fill in the requested details.
+[enhancements](.github/ISSUE_TEMPLATE/enhancement.md) live in
+`.github/ISSUE_TEMPLATE/`; choose the template that matches the report and fill
+in the requested details.
 
 - Reference related issues and pull requests by number, for example `#123`.
   Write `Resolves #123` so the issue closes when the pull request merges. Do not
