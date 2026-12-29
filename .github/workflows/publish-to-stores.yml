@@ -4,7 +4,7 @@ on:
     workflow_dispatch:
         inputs:
             tag:
-                description: 'Release tag to publish (e.g. v1.0.0)'
+                description: Release tag to publish, for example v1.0.0
                 required: true
                 type: string
 
@@ -28,7 +28,7 @@ jobs:
               run: |
                   if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
                       echo "Invalid tag: '$TAG'." >&2
-                      echo "Expected vMAJOR.MINOR.PATCH, for example v1.7.0." >&2
+                      echo "Expected vMAJOR.MINOR.PATCH, for example v1.0.0." >&2
                       exit 1
                   fi
 
