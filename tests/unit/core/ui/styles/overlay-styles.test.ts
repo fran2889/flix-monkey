@@ -112,6 +112,9 @@ describe('buildOverlayStyles', () => {
         });
 
         expect(css).toMatch(/\.fm-rating-overlay \.fm-ratings-wrapper\s*\{[^}]*align-items:\s*flex-start;/);
+        expect(css).not.toMatch(
+            new RegExp(`\\.fm-rating-overlay\\.fm-${corner}\\s+\\.fm-ratings-wrapper[^}]*align-items:\\s*flex-end;`)
+        );
     });
 
     it('includes base overlay and fade toggle styles', () => {
