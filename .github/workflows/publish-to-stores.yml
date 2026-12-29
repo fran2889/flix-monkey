@@ -16,8 +16,8 @@ concurrency:
     cancel-in-progress: false
 
 jobs:
-    # One gate for every target: a bad tag must stop the run before any job can
-    # reach the store credentials.
+    # One gate for every publish target: a bad tag must stop the run before
+    # any job can reach publish credentials.
     verify-release:
         runs-on: ubuntu-latest
         timeout-minutes: 5
