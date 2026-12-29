@@ -128,6 +128,10 @@ function buildRatingsWrapperStyles(overlayClass: string): string {
                 gap: 4px;
                 align-items: flex-start;
             }
+            .${overlayClass}.fm-top-right .fm-ratings-wrapper,
+            .${overlayClass}.fm-bottom-right .fm-ratings-wrapper {
+                align-items: flex-end;
+            }
         `;
 }
 

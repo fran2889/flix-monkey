@@ -94,6 +94,29 @@ describe('buildOverlayStyles', () => {
         expect(css).not.toContain('[data-uia="custom-ranked-card"] .fm-rating-overlay');
     });
 
+    it.each(['top-right', 'bottom-right'])('right-aligns the ratings wrapper for %s corners', (corner: string) => {
+        const css = buildOverlayStyles({
+            overlayClass: 'fm-rating-overlay',
+            corner: corner as 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right',
+        });
+
+        expect(css).toMatch(
+            new RegExp(`\\.fm-rating-overlay\\.fm-${corner}\\s+\\.fm-ratings-wrapper[^}]*align-items:\\s*flex-end;`)
+        );
+    });
+
+    it.each(['top-left', 'bottom-left'])('left-aligns the ratings wrapper for %s corners', (corner: string) => {
+        const css = buildOverlayStyles({
+            overlayClass: 'fm-rating-overlay',
+            corner: corner as 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right',
+        });
+
+        expect(css).toMatch(/\.fm-rating-overlay \.fm-ratings-wrapper\s*\{[^}]*align-items:\s*flex-start;/);
+        expect(css).not.toMatch(
+            new RegExp(`\\.fm-rating-overlay\\.fm-${corner}\\s+\\.fm-ratings-wrapper[^}]*align-items:\\s*flex-end;`)
+        );
+    });
+
     it('includes base overlay and fade toggle styles', () => {
         const css = buildOverlayStyles({ overlayClass: 'fm-rating-overlay', corner: 'top-left' });
 
