@@ -32,9 +32,9 @@ jobs:
                   advanced-security: false
                   version: '1.33.1'
             - uses: $/.github/actions/setup
-            - run: npm run audit
-            - run: npm run lint
             - run: npm run format:check
+            - run: npm run lint
+            - run: npm run audit
 
     type-check:
         runs-on: ubuntu-latest
