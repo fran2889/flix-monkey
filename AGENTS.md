@@ -6,12 +6,13 @@ commands, branch and PR rules, tests, and issue bodies. This file adds the
 constraints agents tend to violate or that are easy to miss, plus pointers to
 the code that owns each rule.
 
-**FlixMonkey** is a browser extension and userscript that overlays IMDb,
-Metacritic, and Rotten Tomatoes ratings on Netflix, HBO Max, and Disney+
-thumbnails and banners. A shared TypeScript codebase in `src/` is bundled by
-Rollup into three targets: a userscript (`dist/FlixMonkey.user.js`), a Firefox
-MV3 extension (`dist/firefox/`), and a Chrome MV3 extension (`dist/chrome/`).
-Platform differences are hidden behind a `PlatformAdapter` abstraction.
+**FlixMonkey** is a browser extension and userscript that overlays IMDb ratings
+on Netflix, HBO Max, and Disney+ thumbnails and banners. Some rating providers
+also supply Metacritic and Rotten Tomatoes scores, but not every title has them.
+A shared TypeScript codebase in `src/` is bundled by Rollup into three targets:
+a userscript (`dist/FlixMonkey.user.js`), a Firefox MV3 extension
+(`dist/firefox/`), and a Chrome MV3 extension (`dist/chrome/`). Platform
+differences are hidden behind a `PlatformAdapter` abstraction.
 
 Stack: TypeScript (ES2022, ESM), Node.js 24.x, Rollup, ESLint, Prettier,
 Vitest + jsdom.

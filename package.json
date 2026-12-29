@@ -2,7 +2,7 @@
     "name": "flix-monkey",
     "displayName": "FlixMonkey",
     "version": "1.10.0",
-    "description": "See IMDb, Metacritic, and Rotten Tomatoes ratings while browsing Netflix, HBO Max, and Disney+.",
+    "description": "See IMDb ratings while browsing Netflix, HBO Max, and Disney+.",
     "license": "GPL-3.0-only",
     "author": "fran",
     "homepage": "https://github.com/fran2889/flix-monkey",

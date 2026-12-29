@@ -9,8 +9,10 @@
 [![Nightly](https://img.shields.io/github/actions/workflow/status/fran2889/flix-monkey/nightly.yml?label=Nightly)](https://github.com/fran2889/flix-monkey/actions/workflows/nightly.yml)
 [![License: GPLv3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-See IMDb, Metacritic, and Rotten Tomatoes ratings while browsing Netflix, HBO
-Max, and Disney+.
+See IMDb ratings while browsing Netflix, HBO Max, and Disney+.
+
+Metacritic and Rotten Tomatoes scores are only available from certain rating
+providers, and not every title has one.
 
 ---
 
@@ -54,7 +56,7 @@ Use the links below to install FlixMonkey for your browser.
 
 - **Rating Badges**: View IMDb ratings on titles, title previews, detail pages,
   and More Like This recommendations. Metacritic and Rotten Tomatoes scores
-  appear when the selected provider supplies them
+  appear when your provider has them
 - **Color-Coded Ratings**: Rating badges use a gradient from red (IMDb 5.0 or
   below; RT/MC 50% or below) to green (IMDb 8.5 or above; RT/MC 85% or above)
 - **Click to Open**: Click the IMDb badge to open the title on IMDb, or search
