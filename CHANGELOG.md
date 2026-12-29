@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.11.0](https://github.com/fran2889/flix-monkey/compare/v1.10.0...v1.11.0) (2026-12-29)
+
+
+### Features
+
+* update extension icon ([#430](https://github.com/fran2889/flix-monkey/issues/430)) ([bcdd365](https://github.com/fran2889/flix-monkey/commit/bcdd3655052ef5dc9f7b548a9325d88f137b37a6))
+
+
+### Bug Fixes
+
+* **ui:** right-align rating badges in right corners ([#436](https://github.com/fran2889/flix-monkey/issues/436)) ([01bdf19](https://github.com/fran2889/flix-monkey/commit/01bdf1970302a59df68b4efc31ccb0f1148bff90))
+
 ## [1.10.0](https://github.com/fran2889/flix-monkey/compare/v1.9.0...v1.10.0) (2026-12-27)
 
 
