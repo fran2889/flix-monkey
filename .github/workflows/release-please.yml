@@ -8,6 +8,8 @@ on:
 permissions:
     contents: read
 
+# Never cancel a release run halfway: a cancelled run can leave a tag with no
+# artifacts, which is the state this workflow is built to avoid.
 concurrency:
     group: release-please
     cancel-in-progress: false
