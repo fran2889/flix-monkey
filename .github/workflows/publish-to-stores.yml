@@ -4,7 +4,7 @@ on:
     workflow_dispatch:
         inputs:
             tag:
-                description: 'Release tag to publish (e.g. v1.0.0)'
+                description: Release tag to publish, for example v1.0.0
                 required: true
                 type: string
 
@@ -16,8 +16,6 @@ concurrency:
     cancel-in-progress: false
 
 jobs:
-    # One gate for every target: a bad tag must stop the run before any job can
-    # reach the store credentials.
     verify-release:
         runs-on: ubuntu-latest
         timeout-minutes: 5
@@ -28,7 +26,7 @@ jobs:
               run: |
                   if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
                       echo "Invalid tag: '$TAG'." >&2
-                      echo "Expected vMAJOR.MINOR.PATCH, for example v1.7.0." >&2
+                      echo "Expected vMAJOR.MINOR.PATCH, for example v1.0.0." >&2
                       exit 1
                   fi
 

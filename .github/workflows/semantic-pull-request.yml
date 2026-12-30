@@ -20,8 +20,6 @@ jobs:
               env:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               with:
-                  # The action defaults to the Conventional Commits types, which
-                  # match @commitlint/config-conventional.
                   subjectPattern: '^(?![A-Z])(?:.*[^.]|.*\.\.\.)$'
                   subjectPatternError: >-
                       The subject "{subject}" in "{title}" must not start with
