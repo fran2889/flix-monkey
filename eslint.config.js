@@ -276,7 +276,7 @@ export default [
                     path: 'LICENSE_HEADER.template',
                     patterns: {
                         year: {
-                            pattern: String.raw`20\d{2}(?:-\d{4})?`,
+                            pattern: String.raw`20\d{2}(?:-20\d{2})?`,
                             defaultValue: new Date().getFullYear().toString(),
                         },
                     },
