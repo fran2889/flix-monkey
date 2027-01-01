@@ -101,16 +101,9 @@ export class ApiClientManager {
             return Title.notFound(displayTitle, this.#client.source);
         }
 
+        let data: Title | undefined;
         try {
-            const data: Title | undefined = await this.#client.fetch(displayTitle, imdbId);
-            if (!data) {
-                const notFound: Title = Title.notFound(displayTitle, this.#client.source);
-                await this.#cache.write(displayTitle, notFound);
-                return notFound;
-            }
-            await this.#cache.write(displayTitle, data);
-            this.#logger.debug(`Successfully retrieved ratings for "${displayTitle}" from ${data.source}`);
-            return data;
+            data = await this.#client.fetch(displayTitle, imdbId);
         } catch (err: unknown) {
             const { message, url, status: httpStatus, body } = getErrorDetails(err);
             const isHttpError = httpStatus !== undefined && Number.isInteger(httpStatus) && httpStatus >= 400;
@@ -123,6 +116,23 @@ export class ApiClientManager {
                 body,
             });
             return Title.notFound(displayTitle, this.#client.source);
+        }
+
+        if (!data) {
+            const notFound: Title = Title.notFound(displayTitle, this.#client.source);
+            await this.#writeCache(displayTitle, notFound);
+            return notFound;
+        }
+        await this.#writeCache(displayTitle, data);
+        this.#logger.debug(`Successfully retrieved ratings for "${displayTitle}" from ${data.source}`);
+        return data;
+    }
+
+    async #writeCache(displayTitle: string, titleObj: Title): Promise<void> {
+        try {
+            await this.#cache.write(displayTitle, titleObj);
+        } catch (error: unknown) {
+            this.#logger.warn(`Failed to persist cache entry for "${displayTitle}"`, { error });
         }
     }
 
