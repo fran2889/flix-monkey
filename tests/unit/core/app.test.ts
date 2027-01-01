@@ -4,6 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 
+import type { ApiClient } from '../../../src/core/api/base-api-client';
 import { AgregarrApiClient, type ApiClientDeps } from '../../../src/core/api/index';
 import { ApiClientManager } from '../../../src/core/api-manager';
 import { FlixMonkeyApp, startApp } from '../../../src/core/app';
@@ -19,13 +20,15 @@ import { DisneyPlusService, HboMaxService, NetflixService } from '../../../src/c
 import { NETFLIX_SURFACES, SurfaceManager } from '../../../src/core/surfaces/index';
 import type { Title } from '../../../src/core/title';
 import { flushAsyncWork } from '../../helpers/async';
-import { buildMockAdapter } from '../../mocks/adapter';
+import { buildMockAdapter, type MockPlatformAdapter } from '../../mocks/adapter';
 import { buildLogger } from '../../mocks/logger';
 import { buildTitle } from '../../mocks/title';
 
 type MockMutationCallback = (_mutations: MutationRecord[], _observer: MutationObserver) => void;
 
 function buildAppDependencies(): {
+    adapter: MockPlatformAdapter;
+    client: ApiClient;
     logger: Logger;
     cache: CacheManager;
     fadeManager: FadeManager;
@@ -43,6 +46,8 @@ function buildAppDependencies(): {
     const deps: ApiClientDeps = { adapter, config, disabledManager, logger, overrideManager };
     const client = new AgregarrApiClient(deps);
     return {
+        adapter,
+        client,
         logger,
         cache,
         fadeManager: new FadeManager(adapter, config),
@@ -929,6 +934,8 @@ describe('FlixMonkeyApp', () => {
         let mockOverrideManager: { getImdbId: Mock; setImdbId: Mock };
         let mockCache: { delete: Mock };
         let mockRenderer: Record<string, { mock: { calls: unknown[][] } }>;
+        let adapter: MockPlatformAdapter;
+        let client: ApiClient;
         let appLogger: Logger;
         let cache: CacheManager;
         let fadeManager: FadeManager;
@@ -942,36 +949,46 @@ describe('FlixMonkeyApp', () => {
          * the overlay. That wiring is the only production path to the private handlers.
          *
          * @param container - Element to decorate.
-         * @returns Captured click callbacks and the app logger.
+         * @param displayTitle - Display title discovered for the container.
+         * @returns Captured click callbacks, overlay spy, and the app logger.
          */
         const decorateAndCaptureActions = async (
-            container: HTMLElement
+            container: HTMLElement,
+            displayTitle: string = 'Test Movie'
         ): Promise<{
             onEditClick: (_displayTitle: string) => Promise<void>;
             onRefreshClick: (_displayTitle: string) => Promise<void>;
+            injectOverlay: Mock;
             logger: Logger;
         }> => {
+            const injectOverlay = vi.spyOn(renderer, 'injectOverlay').mockImplementation(() => undefined);
             mockRenderer = {
                 hasOverlay: vi.spyOn(renderer, 'hasOverlay').mockReturnValue(false),
                 isLoading: vi.spyOn(renderer, 'isLoading').mockReturnValue(false),
                 ensureRelative: vi.spyOn(renderer, 'ensureRelative').mockImplementation(() => undefined),
                 injectLoadingOverlay: vi.spyOn(renderer, 'injectLoadingOverlay').mockImplementation(() => undefined),
-                injectOverlay: vi.spyOn(renderer, 'injectOverlay').mockImplementation(() => undefined),
+                injectOverlay,
                 injectStyles: vi.spyOn(renderer, 'injectStyles').mockImplementation(() => undefined),
                 removeLoadingOverlay: vi.spyOn(renderer, 'removeLoadingOverlay').mockImplementation(() => undefined),
                 applyFade: vi.spyOn(renderer, 'applyFade').mockImplementation(() => undefined),
             };
             vi.spyOn(surfaces, 'discover').mockReturnValue([
-                { container, title: 'Test Movie', fadeable: false, showFadeToggle: false },
+                { container, title: displayTitle, fadeable: false, showFadeToggle: false },
             ]);
-            vi.spyOn(api, 'getData').mockResolvedValue(buildTitle.ratedMovie());
+            vi.spyOn(api, 'getData').mockResolvedValue(
+                buildTitle()
+                    .withDisplayTitle(displayTitle)
+                    .withApiTitle(displayTitle)
+                    .withImdbId('tt1234567')
+                    .withImdbRating(7.5)
+                    .withYear(2024)
+                    .withSource('agregarr')
+                    .build()
+            );
 
             const app = new FlixMonkeyApp(appLogger, cache, fadeManager, overrideManager, renderer, surfaces, api);
             app.init();
 
-            const { injectOverlay } = mockRenderer;
-            // Narrow the Record index (noUncheckedIndexedAccess) before using the spy.
-            if (injectOverlay === undefined) throw new Error('injectOverlay spy is not configured');
             await vi.runAllTimersAsync();
             const [firstCall] = injectOverlay.mock.calls;
             if (firstCall === undefined) throw new Error('injectOverlay was not called');
@@ -979,6 +996,7 @@ describe('FlixMonkeyApp', () => {
             return {
                 onEditClick: interaction.onEditClick as (_displayTitle: string) => Promise<void>,
                 onRefreshClick: interaction.onRefreshClick as (_displayTitle: string) => Promise<void>,
+                injectOverlay,
                 logger: appLogger,
             };
         };
@@ -1015,6 +1033,8 @@ describe('FlixMonkeyApp', () => {
 
         beforeEach(() => {
             ({
+                adapter,
+                client,
                 logger: appLogger,
                 cache,
                 fadeManager,
@@ -1104,6 +1124,54 @@ describe('FlixMonkeyApp', () => {
 
             expect(mockCache.delete).toHaveBeenCalledWith('Test Movie');
             expect(mockRenderer.removeLoadingOverlay).toHaveBeenCalled();
+        });
+
+        it('evicts the encoded cache entry and refetches a non-ASCII title on refresh', async () => {
+            mockCache.delete.mockRestore();
+            const container = document.createElement('div');
+            container.setAttribute('data-fm-key', 'caf%C3%A9');
+            document.body.appendChild(container);
+            const { onRefreshClick, injectOverlay } = await decorateAndCaptureActions(container, 'Café');
+            const fresh = buildTitle()
+                .withDisplayTitle('Café')
+                .withImdbId('tt0133093')
+                .withImdbRating(9)
+                .withSource('agregarr')
+                .build();
+            const fetch = vi.spyOn(client, 'fetch').mockResolvedValue(fresh);
+            injectOverlay.mockClear();
+
+            await onRefreshClick('Café');
+            await flushAsyncWork();
+
+            expect(adapter.storageDelete).toHaveBeenCalledWith('fmc:caf%C3%A9');
+            expect(fetch).toHaveBeenCalledWith('Café', undefined);
+            expect(injectOverlay).toHaveBeenCalledWith(container, fresh, expect.anything());
+        });
+
+        it('evicts the encoded cache entry and refetches a non-ASCII title after an IMDb ID edit', async () => {
+            mockCache.delete.mockRestore();
+            const container = document.createElement('div');
+            document.body.appendChild(container);
+            const { onEditClick, injectOverlay } = await decorateAndCaptureActions(container, 'Café');
+            const fresh = buildTitle()
+                .withDisplayTitle('Café')
+                .withImdbId('tt0133093')
+                .withImdbRating(9)
+                .withSource('agregarr')
+                .build();
+            const fetch = vi.spyOn(client, 'fetch').mockResolvedValue(fresh);
+            injectOverlay.mockClear();
+
+            await withPromptResult('tt0133093', async () => {
+                await onEditClick('Café');
+                await flushAsyncWork();
+            });
+
+            expect(mockOverrideManager.setImdbId).toHaveBeenCalledWith('Café', 'tt0133093');
+            expect(adapter.storageDelete).toHaveBeenCalledWith('fmc:caf%C3%A9');
+            expect(fetch).toHaveBeenCalledWith('Café', undefined);
+            expect(injectOverlay).toHaveBeenCalledWith(container, fresh, expect.anything());
         });
 
         it('does not set an override or evict the cache and logs when editing the IMDb ID fails', async () => {
