@@ -78,7 +78,8 @@
         "webextension-polyfill": "^0.12.0"
     },
     "overrides": {
-        "glob": "^14.0.7",
+        "glob": "^15.0.16",
+        "js-yaml": "^4.3.3",
         "minimatch": "^11.0.25"
     },
     "engines": {
