@@ -1,5 +1,6 @@
 {
     "name": "flix-monkey",
+    "private": true,
     "displayName": "FlixMonkey",
     "version": "1.11.0",
     "description": "See IMDb, Metacritic, and Rotten Tomatoes ratings while browsing Netflix, HBO Max, and Disney+.",
