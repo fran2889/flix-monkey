@@ -18,13 +18,14 @@ export type {
 export {
     CONFIG_DEFAULTS,
     CONFIG_FIELDS,
-    CONFIG_SELECT_ALLOWED,
     GROUPS,
     isActionField,
     isCompleteSettingsMap,
     isSecretField,
     isSettingField,
+    resolveSettingValues,
     ROW_LABELS,
+    validateSettingValue,
 } from './config-fields';
 export type { ConfigKey } from './config-manager';
 export { ConfigManager } from './config-manager';

@@ -19,6 +19,13 @@ const configFields: readonly ConfigField[] = CONFIG_FIELDS;
 
 const settingFields = configFields.filter(isSettingField);
 
+const validStoredTextValues: Record<string, string> = {
+    fadeRatingThreshold: '5.0',
+    cacheTtlRatedOldYear: '7',
+    cacheTtlRatedNewYear: '45',
+    cacheTtlNoRating: '9',
+};
+
 function storedValueFor(field: SettingConfigField): boolean | string {
     if (field.type === 'checkbox') return !field.default;
     if (field.type === 'select') {
@@ -29,7 +36,7 @@ function storedValueFor(field: SettingConfigField): boolean | string {
         }
         return storedValue;
     }
-    return `stored-${field.key}`;
+    return validStoredTextValues[field.key] ?? `stored-${field.key}`;
 }
 
 describe('SettingsView', () => {
@@ -239,6 +246,26 @@ describe('SettingsView', () => {
             const value = field.type === 'checkbox' ? (input as HTMLInputElement).checked : input.value;
 
             expect(value).toBe(storedValue);
+        });
+
+        it('revalidates stored values and falls back to defaults when invalid', () => {
+            view.render(container, {
+                fadeRatingThreshold: 'not-a-number',
+                cacheTtlNoRating: '5.5',
+                overlayCorner: 'invalid-corner',
+                showRtRating: 'yes',
+                apiClient: 'unknown-provider',
+                xmdbApiKey: 'stored-key',
+                omdbApiKey: true,
+            });
+
+            expect((container.querySelector('#fm-fadeRatingThreshold') as HTMLInputElement).value).toBe('6.0');
+            expect((container.querySelector('#fm-cacheTtlNoRating') as HTMLInputElement).value).toBe('1');
+            expect((container.querySelector('#fm-overlayCorner') as HTMLSelectElement).value).toBe('top-left');
+            expect((container.querySelector('#fm-showRtRating') as HTMLInputElement).checked).toBe(false);
+            expect((container.querySelector('#fm-apiClient') as HTMLSelectElement).value).toBe('agregarr');
+            expect((container.querySelector('#fm-xmdbApiKey') as HTMLInputElement).value).toBe('stored-key');
+            expect((container.querySelector('#fm-omdbApiKey') as HTMLInputElement).value).toBe('');
         });
 
         it('renders secret fields as password inputs with autocomplete disabled', () => {

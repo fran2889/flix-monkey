@@ -12,7 +12,15 @@ import type {
     SelectOption,
     SettingConfigField,
 } from '../config/index';
-import { GROUPS, isActionField, isSecretField, isSettingField, ROW_LABELS } from '../config/index';
+import {
+    GROUPS,
+    isActionField,
+    isSecretField,
+    isSettingField,
+    resolveSettingValues,
+    ROW_LABELS,
+    validateSettingValue,
+} from '../config/index';
 import { AUTOSAVE_DEBOUNCE_MS } from '../constants';
 import { SETTINGS_STYLES } from './styles';
 
@@ -68,11 +76,13 @@ export class SettingsView {
         this.#injectStyles();
         container.className = 'fm-settings-container';
 
+        const resolvedSettings = resolveSettingValues(this.#fields.filter(isSettingField), settings);
+
         const layout = document.createElement('div');
         layout.className = 'settings-layout';
 
         for (const group of this.#buildGroups()) {
-            layout.appendChild(this.#createGroupElement(group, settings));
+            layout.appendChild(this.#createGroupElement(group, resolvedSettings));
         }
 
         layout.appendChild(this.#createStatus());
@@ -435,7 +445,7 @@ export class SettingsView {
     #validateField(field: SettingConfigField, values: Record<string, ConfigValueType>): string | undefined {
         const input = this.#fieldInput(field);
         if (!input) return undefined;
-        const error = field.validate ? field.validate(values[field.key], values) : undefined;
+        const error = validateSettingValue(field, values[field.key], values);
         input.classList.toggle('error', Boolean(error));
         return error;
     }

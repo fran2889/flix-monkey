@@ -5,7 +5,7 @@
 import type { PlatformAdapter } from '../../platform/adapter';
 import type { Logger } from '../logger';
 import { FlixMonkeyError } from '../utils/index';
-import { CONFIG_DEFAULTS, CONFIG_SELECT_ALLOWED, type SettingKey } from './config-fields';
+import { CONFIG_DEFAULTS, getSettingField, resolveSettingValue, type SettingKey } from './config-fields';
 
 /** Key of a user-configurable setting. Action-only fields are not settings and are excluded. */
 export type ConfigKey = SettingKey;
@@ -25,9 +25,12 @@ export class ConfigManager {
     /**
      * Returns the configured value for a known key.
      *
-     * Throws FlixMonkeyError for an unknown key. Absent values, invalid select
-     * values, and adapter read failures fall back to CONFIG_DEFAULTS. Returned
-     * values are normalized to strings; use the typed accessors for conversion.
+     * Throws FlixMonkeyError for an unknown key. Absent values, values rejected
+     * by the field's shared validator, and adapter read failures fall back to
+     * CONFIG_DEFAULTS. Validators run without cross-field values on read;
+     * cross-field requirements are enforced when saving settings.
+     * Returned values are normalized to strings; use the typed accessors for
+     * conversion.
      *
      * @param key - The configuration key to retrieve.
      * @returns The configured value as a string, or the default if not set or invalid.
@@ -35,17 +38,16 @@ export class ConfigManager {
      */
     get(key: ConfigKey): string {
         if (!(key in CONFIG_DEFAULTS)) throw new FlixMonkeyError(`ConfigManager: unknown config key "${key}"`);
+        const defaultValue = String(CONFIG_DEFAULTS[key]);
         try {
             const val = this.#adapter.configGet(key);
-            const defaultValue = String(CONFIG_DEFAULTS[key]);
             if (val === undefined || val === null) return defaultValue;
-            const normalizedVal = String(val);
-            const allowed = CONFIG_SELECT_ALLOWED[key];
-            if (allowed && !allowed.includes(normalizedVal)) return defaultValue;
-            return normalizedVal;
+            const field = getSettingField(key);
+            if (!field) return defaultValue;
+            return String(resolveSettingValue(field, val));
         } catch (err) {
             this.#logger.warn('ConfigManager.get error, using fallback', { key, err });
-            return String(CONFIG_DEFAULTS[key]);
+            return defaultValue;
         }
     }
 

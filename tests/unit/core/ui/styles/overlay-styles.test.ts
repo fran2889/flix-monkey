@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { CONFIG_SELECT_ALLOWED } from '../../../../../src/core/config/index';
+import { CONFIG_FIELDS } from '../../../../../src/core/config/index';
 import { buildOverlayStyles, isOverlayCorner, OVERLAY_CORNERS } from '../../../../../src/core/ui/overlay-styles';
 
 describe('buildOverlayStyles', () => {
@@ -17,7 +17,10 @@ describe('buildOverlayStyles', () => {
     });
 
     it('matches the overlay corner select options', () => {
-        expect(CONFIG_SELECT_ALLOWED.overlayCorner).toEqual(OVERLAY_CORNERS);
+        const field = CONFIG_FIELDS.find(entry => entry.key === 'overlayCorner');
+        if (field?.type !== 'select') throw new Error('Missing overlayCorner select field');
+
+        expect(field.options.map(option => (typeof option === 'string' ? option : option[0]))).toEqual(OVERLAY_CORNERS);
     });
 
     it('builds bottom-corner positioning and direction', () => {
