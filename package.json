@@ -1,6 +1,5 @@
 {
     "name": "flix-monkey",
-    "private": true,
     "displayName": "FlixMonkey",
     "version": "1.11.0",
     "description": "See IMDb, Metacritic, and Rotten Tomatoes ratings while browsing Netflix, HBO Max, and Disney+.",
@@ -11,6 +10,7 @@
         "type": "git",
         "url": "git+https://github.com/fran2889/flix-monkey.git"
     },
+    "private": true,
     "type": "module",
     "scripts": {
         "prepare": "husky",
