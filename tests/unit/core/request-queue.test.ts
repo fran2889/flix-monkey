@@ -73,16 +73,7 @@ describe('RequestQueue', () => {
             expect(rejected).toEqual(['first', 'second']);
         });
         it('drops a queued request cleared during a processing pass', async () => {
-            let reads = 0;
-            let releaseRead: () => void = () => undefined;
             const adapter = buildMockAdapter().withStorageSetResolvingTo(undefined).build();
-            adapter.storageGet = vi.fn(() => {
-                reads += 1;
-                if (reads <= 3) return Promise.resolve('0');
-                return new Promise<string>(resolve => {
-                    releaseRead = () => resolve('0');
-                });
-            });
             const logger = buildLogger().build();
             const queue = buildQueue(0, adapter, logger);
             const firstFetch = vi.fn().mockResolvedValue('first');
@@ -90,10 +81,15 @@ describe('RequestQueue', () => {
 
             await queue.enqueue('url1', 0, firstFetch);
 
+            let releaseRead: () => void = () => undefined;
+            const blockedRead = new Promise<string>(resolve => {
+                releaseRead = () => resolve('0');
+            });
+            adapter.storageGet.mockImplementation(() => blockedRead);
+
             const second = queue.enqueue('url2', 0, secondFetch);
             const secondResult = second.catch((error: unknown) => error);
             await flushAsyncWork();
-            expect(adapter.storageGet).toHaveBeenCalledTimes(4);
             expect(secondFetch).not.toHaveBeenCalled();
 
             expect(queue.clear()).toBe(1);
@@ -186,45 +182,57 @@ describe('RequestQueue', () => {
 
         const p3 = queue.enqueue('high', 10, fetchFn);
 
+        await flushAsyncWork();
+        expect(dispatchOrder).toEqual(['high']);
+
+        await vi.advanceTimersByTimeAsync(interval - 1);
+        expect(dispatchOrder).toEqual(['high']);
+
+        await vi.advanceTimersByTimeAsync(1);
+        expect(dispatchOrder).toEqual(['high', 'first']);
+
         // Three dispatches at one interval each need two pacing gaps.
-        await vi.advanceTimersByTimeAsync(interval * 2);
+        await vi.advanceTimersByTimeAsync(interval);
         await Promise.all([p1, p2, p3]);
 
-        // The storage read keeps the queue from dequeuing until all three requests
-        // are enqueued, so priority decides the first dispatch.
         expect(dispatchOrder).toEqual(['high', 'first', 'low']);
     });
 
     describe('storage synchronization', () => {
-        it('recovers when a storage read fails during processing', async () => {
-            let storageReads = 0;
+        it('settles pending work with local-only pacing after a storage failure', async () => {
+            const interval = 100;
             const adapter = buildMockAdapter()
-                .withStorageGetResolvingTo(() => {
-                    storageReads += 1;
-                    return storageReads === 1
-                        ? Promise.reject(new Error('storage failed'))
-                        : Promise.resolve(undefined);
-                })
+                .withStorageGetRejectingWith(new Error('storage failed'))
+                .withStorageSetRejectingWith(new Error('storage failed'))
                 .build();
             const logger = buildLogger().build();
-            const queue = buildQueue(0, adapter, logger);
-            const firstFetch = vi.fn(() => Promise.resolve('first'));
-            const secondFetch = vi.fn(() => Promise.resolve('second'));
-
-            void queue.enqueue('url1', 1, firstFetch);
-            await flushAsyncWork();
-            expect(storageReads).toBe(1);
-            expect(logger.warn).toHaveBeenCalledWith('RequestQueue pass aborted after a storage failure', {
-                key: SYNC_KEY,
-                pending: 1,
-                err: expect.any(Error),
+            const queue = buildQueue(interval, adapter, logger);
+            const dispatchOrder: string[] = [];
+            const fetchFn = vi.fn(async (url: string) => {
+                dispatchOrder.push(url);
+                return url;
             });
-            expect(firstFetch).not.toHaveBeenCalled();
 
-            void queue.enqueue('url2', 1, secondFetch);
+            const first = queue.enqueue('url1', 0, fetchFn);
+            const second = queue.enqueue('url2', 0, fetchFn);
+
             await flushAsyncWork();
-            expect(firstFetch).toHaveBeenCalledOnce();
-            expect(secondFetch).toHaveBeenCalledOnce();
+            expect(dispatchOrder).toEqual(['url1']);
+
+            await vi.advanceTimersByTimeAsync(interval - 1);
+            expect(dispatchOrder).toEqual(['url1']);
+
+            await vi.advanceTimersByTimeAsync(1);
+            await expect(Promise.all([first, second])).resolves.toEqual(['url1', 'url2']);
+            expect(dispatchOrder).toEqual(['url1', 'url2']);
+            expect(logger.warn).toHaveBeenCalledWith(
+                'RequestQueue continuing with local-only pacing after a storage failure',
+                {
+                    key: SYNC_KEY,
+                    pending: 2,
+                    err: expect.any(Error),
+                }
+            );
         });
         it('synchronizes across instances using storage', async () => {
             // Seed the shared slot in the past so queue1 dispatches at once and
@@ -234,22 +242,60 @@ describe('RequestQueue', () => {
             const mockAdapter = buildMockAdapter().build();
             mockAdapter.storageGet = vi.fn(async () => sharedTime);
             mockAdapter.storageSet = vi.fn(async (_k: string, v: string | boolean) => {
-                sharedTime = v as string;
+                sharedTime = String(v);
             });
 
             const interval = 100;
             const queue1 = buildQueue(interval, mockAdapter);
             const queue2 = buildQueue(interval, mockAdapter);
-            const fetchFn = vi.fn().mockResolvedValue({ ok: true });
+            const dispatchOrder: string[] = [];
+            const fetchFn = async (url: string) => {
+                dispatchOrder.push(url);
+                return { url };
+            };
 
             await queue1.enqueue('url1', 0, fetchFn);
-            const second = queue2.enqueue('url2', 0, fetchFn);
+            expect(dispatchOrder).toEqual(['url1']);
 
+            const second = queue2.enqueue('url2', 0, fetchFn);
             await vi.advanceTimersByTimeAsync(interval - 1);
-            expect(fetchFn).toHaveBeenCalledTimes(1);
+            expect(dispatchOrder).toEqual(['url1']);
 
             await vi.advanceTimersByTimeAsync(1);
             await second;
+            expect(dispatchOrder).toEqual(['url1', 'url2']);
+        });
+        it('resumes cross-tab pacing after storage recovers', async () => {
+            const interval = 100;
+            let storageAvailable = false;
+            let sharedTime = '0';
+            const adapter = buildMockAdapter().build();
+            adapter.storageGet = vi.fn(async () => {
+                if (!storageAvailable) throw new Error('storage failed');
+                return sharedTime;
+            });
+            adapter.storageSet = vi.fn(async (_key: string, value: string | boolean) => {
+                if (!storageAvailable) throw new Error('storage failed');
+                sharedTime = String(value);
+            });
+            const fetchFn = vi.fn().mockResolvedValue({ ok: true });
+
+            const degraded = buildQueue(interval, adapter);
+            await degraded.enqueue('url1', 0, fetchFn);
+            expect(fetchFn).toHaveBeenCalledOnce();
+
+            storageAvailable = true;
+            sharedTime = Date.now().toString();
+            const otherQueue = buildQueue(interval, adapter);
+            const paced = otherQueue.enqueue('url2', 0, fetchFn);
+            await flushAsyncWork();
+            expect(fetchFn).toHaveBeenCalledOnce();
+
+            await vi.advanceTimersByTimeAsync(interval - 1);
+            expect(fetchFn).toHaveBeenCalledOnce();
+
+            await vi.advanceTimersByTimeAsync(1);
+            await paced;
             expect(fetchFn).toHaveBeenCalledTimes(2);
         });
         it('falls back to 0 when the stored timestamp is not a valid number', async () => {
@@ -259,37 +305,32 @@ describe('RequestQueue', () => {
             await queue.enqueue('url', 0, fetchFn);
             expect(fetchFn).toHaveBeenCalledOnce();
         });
-        it('re-reads global storage twice per request on the no-wait path', async () => {
-            const mockAdapter = buildMockAdapter()
-                .withStorageGetResolvingTo('0')
-                .withStorageSetResolvingTo(undefined)
-                .build();
-            const queue = buildQueue(0, mockAdapter);
-            const fetchFn = vi.fn().mockResolvedValue({ ok: true });
-
-            await queue.enqueue('url1', 0, fetchFn);
-            await queue.enqueue('url2', 0, fetchFn);
-
-            // Two reads per request (loop-start + pre-claim), two requests = four total
-            expect(mockAdapter.storageGet).toHaveBeenCalledTimes(4);
-            expect(fetchFn).toHaveBeenCalledTimes(2);
-        });
-        it('re-loops when a pre-claim read shows another tab fired recently', async () => {
-            let callCount = 0;
-            const recentTime = Date.now();
-            const staleTime = (recentTime - 2000).toString();
+        it('waits when another tab claims the slot before dispatch', async () => {
+            const interval = 100;
+            const now = Date.now();
+            const staleTime = (now - interval * 2).toString();
+            const recentTime = now.toString();
+            let firstRead = true;
             const mockAdapter = buildMockAdapter().withStorageSetResolvingTo(undefined).build();
             mockAdapter.storageGet = vi.fn(async () => {
-                callCount++;
-                // 2nd call is the pre-claim re-read - simulate another tab just fired
-                return callCount === 2 ? recentTime.toString() : staleTime;
+                if (firstRead) {
+                    firstRead = false;
+                    return staleTime;
+                }
+                return recentTime;
             });
-            const queue = buildQueue(100, mockAdapter);
+            const queue = buildQueue(interval, mockAdapter);
             const fetchFn = vi.fn().mockResolvedValue({ ok: true });
-            await queue.enqueue('url', 0, fetchFn);
-            // loop1-start -> stale (wait=0), pre-claim -> recent (re-loop),
-            // loop2-start -> stale (wait=0), pre-claim -> stale (Date.now()-stale>100 -> proceed)
-            expect(mockAdapter.storageGet).toHaveBeenCalledTimes(4);
+
+            const request = queue.enqueue('url', 0, fetchFn);
+            await flushAsyncWork();
+            expect(fetchFn).not.toHaveBeenCalled();
+
+            await vi.advanceTimersByTimeAsync(interval - 1);
+            expect(fetchFn).not.toHaveBeenCalled();
+
+            await vi.advanceTimersByTimeAsync(1);
+            await request;
             expect(fetchFn).toHaveBeenCalledOnce();
         });
     });
