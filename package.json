@@ -10,6 +10,7 @@
         "type": "git",
         "url": "git+https://github.com/fran2889/flix-monkey.git"
     },
+    "private": true,
     "type": "module",
     "scripts": {
         "prepare": "husky",
