@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.1](https://github.com/fran2889/flix-monkey/compare/v1.11.0...v1.11.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* constrain license header year range ([#440](https://github.com/fran2889/flix-monkey/issues/440)) ([7c95187](https://github.com/fran2889/flix-monkey/commit/7c951871aeb738d245432213ebf8db5b2cd37265))
+
 ## [1.11.0](https://github.com/fran2889/flix-monkey/compare/v1.10.0...v1.11.0) (2026-12-29)
 
 
