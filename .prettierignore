@@ -1,6 +1,6 @@
 CHANGELOG.md
-dist/
-coverage/
-web-ext-artifacts/
-.chromium-debug-profile/
+/dist/
+/coverage/
+/web-ext-artifacts/
+/.chromium-debug-profile/
 tests/fixtures/
