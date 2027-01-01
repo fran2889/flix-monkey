@@ -63,9 +63,9 @@ Use the links below to install FlixMonkey for your browser.
 - **IMDb ID Overrides**: Hover a rating badge and click the pencil button to
   correct a mismatched IMDb ID
 - **Smart Caching**: Cached ratings make repeat lookups instant
-- **Auto-Disable**: A rating provider that returns a client error, such as an
-  invalid API key or rate limit, is disabled for 1 hour to avoid repeated
-  failing requests
+- **Auto-Disable**: A rating provider that returns an authentication or
+  authorization error (HTTP 401 or 403) is disabled for 1 hour to avoid repeated
+  failing requests. Rate limits (HTTP 429) pause requests briefly instead
 - **Customizable**: Change badge position, choose rating provider, and more
 
 ---
@@ -172,7 +172,8 @@ it did not find the title. If the problem persists, select a different provider.
 
 1. Open browser developer tools (F12) and check the Console tab for errors.
 2. Check whether your provider was automatically disabled. Providers are
-   disabled for 1 hour after client errors.
+   disabled for 1 hour after HTTP 401 or 403 errors; rate limits pause requests
+   briefly.
 3. Use **Debug > Reset Providers** to re-enable a disabled provider.
 4. Select a different rating provider to see whether the issue is
    provider-specific.

@@ -86,6 +86,25 @@ describe('handleFetchMessage', () => {
         expect(result.body).toHaveLength(200);
     });
 
+    it('includes the Retry-After header on an HTTP error', async () => {
+        stubFetch({
+            ok: false,
+            status: 429,
+            headers: new Headers({ 'Retry-After': '30' }),
+            text: () => Promise.resolve('slow down'),
+        });
+
+        const result = await handleFetchMessage(ALLOWED_URL, { responseType: 'json' });
+
+        expect(result).toEqual({
+            ok: false,
+            error: 'HTTP 429',
+            status: 429,
+            body: 'slow down',
+            retryAfter: '30',
+        });
+    });
+
     it('omits the body when an error response has none', async () => {
         stubFetch({ ok: false, status: 500, text: () => Promise.resolve('') });
 

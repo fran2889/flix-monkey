@@ -6,12 +6,13 @@ import { IDLE_CALLBACK_TIMEOUT_MS } from '../constants';
 
 /**
  * Error used at application boundaries. HTTP request failures may include the
- * request URL, response status, and response body metadata.
+ * request URL, response status, response body metadata, and Retry-After header.
  */
 export class FlixMonkeyError extends Error {
     url: string | undefined;
     status: number | undefined;
     body: string | undefined;
+    retryAfter: string | undefined;
 
     /**
      * Creates a FlixMonkeyError with optional request details.
@@ -27,6 +28,7 @@ export class FlixMonkeyError extends Error {
         this.url = url;
         this.status = status;
         this.body = body;
+        this.retryAfter = undefined;
     }
 }
 

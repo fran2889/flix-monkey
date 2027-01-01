@@ -119,7 +119,9 @@ export class UserscriptAdapter extends PlatformAdapter {
                         }
                     } else {
                         const body = responseText ? responseText.slice(0, 200) : undefined;
-                        reject(new FlixMonkeyError(`HTTP ${status}`, url, status, body));
+                        const error = new FlixMonkeyError(`HTTP ${status}`, url, status, body);
+                        error.retryAfter = readHeader(resp.responseHeaders, 'retry-after');
+                        reject(error);
                         return;
                     }
                 },
@@ -156,4 +158,16 @@ export class UserscriptAdapter extends PlatformAdapter {
     override registerMenuCommand(label: string, fn: () => void): void {
         GM_registerMenuCommand(label, fn);
     }
+}
+
+function readHeader(headers: string | undefined, name: string): string | undefined {
+    if (!headers) return undefined;
+    for (const line of headers.split(/\r?\n/)) {
+        const separator = line.indexOf(':');
+        if (separator === -1) continue;
+        if (line.slice(0, separator).trim().toLowerCase() !== name) continue;
+        const value = line.slice(separator + 1).trim();
+        return value === '' ? undefined : value;
+    }
+    return undefined;
 }
