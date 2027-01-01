@@ -1,3 +1,6 @@
 CHANGELOG.md
-docs/reviews/
+dist/
+coverage/
+web-ext-artifacts/
+.chromium-debug-profile/
 tests/fixtures/
