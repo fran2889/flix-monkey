@@ -1,23 +1,37 @@
-# IDE settings
+# Editors
 .idea/
+.vscode/
 
-# OS metadata
+# Tooling
+/.worktrees/
+/.agents/
+/skills-lock.json
+
+# macOS metadata
 .DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Windows metadata
 Thumbs.db
+ehthumbs.db
+desktop.ini
 
-# Build
+# Logs
+*.log
+
+# Secrets
 .env
-coverage/
-dist/
-node_modules/
-test-results/
-web-ext-artifacts/
+.env.*
+!.env.example
 
-# TypeScript
+# Node.js / TypeScript
+node_modules/
+/dist/
+/coverage/
+/web-ext-artifacts/
+/.chromium-debug-profile/
 *.tsbuildinfo
 .eslintcache
-
-.chromium-debug-profile/
-.worktrees/
-.agents/
-skills-lock.json
+npm-debug.log*
